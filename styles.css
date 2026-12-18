@@ -52,6 +52,53 @@ html, body {
   flex-direction: column;
 }
 
+@media (min-width: 880px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1040px;
+    padding: 36px 28px;
+    display: grid;
+    grid-template-columns: 1.05fr 24px 1fr;
+    grid-template-rows: auto auto;
+    align-items: stretch;
+  }
+
+  .hero-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 34px 30px;
+  }
+
+  .pixel-divider {
+    height: auto !important;
+    width: 24px !important;
+    background:
+      linear-gradient(180deg, var(--off-white) 50%, transparent 50%) 0 0 / 12px 24px repeat-y,
+      linear-gradient(180deg, transparent 50%, var(--off-white) 50%) 12px 0 / 12px 24px repeat-y !important;
+    background-color: var(--navy-panel) !important;
+  }
+
+  .verify-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 34px 30px;
+    border-bottom: none;
+    border-right: 6px solid var(--gold);
+  }
+
+  .footer-bar {
+    grid-column: 1 / -1;
+  }
+}
+
 /* HERO ESTILO MOMENTUM */
 .hero-panel {
   position: relative;
