@@ -22,7 +22,7 @@ function normalizeName(text) {
 }
 
 function normalizeInscricao(text) {
-  return String(text || '').trim().toLowerCase();
+  return String(text || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 }
 
 function encryptForStudent(nome, inscricao, whatsappUrl) {
