@@ -8,8 +8,14 @@ Uso:
 import sys
 import re
 import json
+import unicodedata
 from pathlib import Path
 from pypdf import PdfReader
+
+
+def normalize_upper(text: str) -> str:
+    nfd = unicodedata.normalize("NFD", text)
+    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn").upper()
 
 if len(sys.argv) < 2:
     print("Uso: python extrair_ifrn_pdf.py <arquivo.pdf>")
@@ -23,8 +29,8 @@ seen = set()
 
 for page in reader.pages:
     txt = page.extract_text() or ""
-    upper = txt.upper()
-    if "JOÃO CÂMARA" not in upper or "INFORMÁTICA" not in upper or "VESPERTINO" not in upper:
+    upper = normalize_upper(txt)
+    if "JOAO CAMARA" not in upper or "INFORMATICA" not in upper or "VESPERTINO" not in upper:
         continue
     for line in txt.splitlines():
         m = re.match(r"^\s*(\d{5,9}-\d)\s+(.+?)\s+\d+º\s+(Aprovado|Em espera)\b", line, re.I)

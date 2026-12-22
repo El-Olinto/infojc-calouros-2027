@@ -1,26 +1,4 @@
 {
   "version": 1,
-  "records": [
-    {
-      "id": "0322b097021ab276eaa35aac03772df52a4ce6332ca75a276e0c3ae32888603c",
-      "salt": "hE6bu9bjRbMFY1ghaUkaIA==",
-      "iv": "YQPrT/66O1D2dQsC",
-      "iterations": 100000,
-      "ciphertext": "z5Bf9wy6nrBo4K7hFpxDX53dguBHARLSkIu7snJ0vnP3/ulPwxY70eyPVD2sdwaf0N++OS1bdFUZuIcNw6Q6p4L+GwyjiUr6q3mBcDGAlaqf8Yv03CP1rnMu+iTp5dapEVPzcVpgy385g0zT"
-    },
-    {
-      "id": "3a5bd575d25d78dd44e9510ecfd029c2e28973ab85096e183f3ccca5b33b2597",
-      "salt": "LLxRqCm+PbuLk+462wCaMg==",
-      "iv": "pXK1ypBIDJF+nknw",
-      "iterations": 100000,
-      "ciphertext": "esrKrwbpLKaIJ8C3oDeAOVejbd9kf89oUmOZW9vKEmJyqPCC9wKsIMnDJtX6WfWDfHVh7P6AQGhOJEcevuBj7DGEBRYDc7/Gp6MRZb2XOqpe9D6ZbuFwbQIk4IJQXbd0RxgXX4heNiY8bFEgtWsiFZg="
-    },
-    {
-      "id": "0be46df26ee7de4e2ca1fdb573167300f6cc42183469b2e9e81328b95cce441e",
-      "salt": "f3uaTozHB7MdYiYrCKaPMA==",
-      "iv": "bXlDVA1oe6QeLUdg",
-      "iterations": 100000,
-      "ciphertext": "Dj/7mvKnyv0XiycV1qc5fKHtnfKDOly2YFbpnlCAsaJ2bjanfZtEQU6HfdOWZekB1cn6kg8woCtVPnbEDcVIf+uSA2hdpjCy5c3t1I//nGgg5GNYrG6RN6OziN7qVVUD5LtaAe+V1o1fvpgXm/AIP5U="
-    }
-  ]
+  "records": []
 }

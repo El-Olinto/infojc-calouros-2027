@@ -84,9 +84,12 @@ function clearError() {
 
 function setLoading(loading) {
   submitBtn.disabled = loading;
-  btnLabel.textContent = loading ? 'Verificando...' : 'Verificar aprovação';
+  btnLabel.textContent = loading ? 'Verificando...' : 'VALIDAR APROVAÇÃO';
   btnSpinner.classList.toggle('hidden', !loading);
 }
+
+nomeInput.addEventListener('input', clearError);
+inscricaoInput.addEventListener('input', clearError);
 
 async function loadRecords() {
   if (cachedRecords) return cachedRecords;
@@ -134,10 +137,11 @@ form.addEventListener('submit', async (e) => {
     if (normInsc) candidateKeys.push(`${normName}|${normInsc}`);
     candidateKeys.push(normName);
 
+    const records = Array.isArray(db?.records) ? db.records : [];
     let unlocked = null;
     for (const secretKey of candidateKeys) {
       const lookupId = await sha256Hex(secretKey);
-      const record = db.records.find((r) => r.id === lookupId);
+      const record = records.find((r) => r.id === lookupId);
       if (record) {
         unlocked = await decryptRecord(record, secretKey);
         break;
