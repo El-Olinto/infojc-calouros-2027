@@ -8,6 +8,8 @@ const btnSpinner = submitBtn.querySelector('.btn-spinner');
 const successCard = document.getElementById('success-card');
 const approvedNameEl = document.getElementById('approved-name');
 const whatsappLinkEl = document.getElementById('whatsapp-link');
+const telaoTrack = document.getElementById('telao-track');
+const telaoStatus = document.getElementById('telao-status');
 
 let attempts = 0;
 let lockUntil = 0;
@@ -98,6 +100,58 @@ async function loadRecords() {
   cachedRecords = await res.json();
   return cachedRecords;
 }
+
+function renderTelao(names) {
+  if (!telaoTrack) return;
+  const hasNames = Array.isArray(names) && names.length > 0;
+  const items = hasNames
+    ? names.map((nome) => `PARABÉNS, ${String(nome).toUpperCase()}!`)
+    : [
+        'PARABÉNS AOS FUTUROS CALOUROS DE INFORMÁTICA VESPERTINO 2027!',
+        'BEM-VINDOS AO IFRN CAMPUS JOÃO CÂMARA',
+        'EM BREVE A LISTA OFICIAL DOS APROVADOS PASSANDO AQUI',
+      ];
+
+  if (telaoStatus) {
+    telaoStatus.textContent = hasNames
+      ? `${names.length} APROVADOS • PARABÉNS!`
+      : 'INFORMÁTICA VESPERTINO • 2027';
+  }
+
+  // Duplica os itens para criar um loop contínuo suave no telão
+  const loopItems = [...items, ...items];
+  telaoTrack.replaceChildren(
+    ...loopItems.map((text) => {
+      const span = document.createElement('span');
+      span.className = 'telao-item';
+
+      const star = document.createElement('span');
+      star.className = 'telao-star';
+      star.setAttribute('aria-hidden', 'true');
+      star.textContent = '★';
+
+      const label = document.createElement('span');
+      label.textContent = text;
+
+      span.append(star, label);
+      return span;
+    })
+  );
+
+  const durationSecs = Math.max(22, items.length * 4);
+  telaoTrack.style.setProperty('--telao-duration', `${durationSecs}s`);
+}
+
+async function initTelao() {
+  try {
+    const db = await loadRecords();
+    renderTelao(db.publicNames);
+  } catch {
+    renderTelao([]);
+  }
+}
+
+initTelao();
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();

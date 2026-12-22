@@ -66,7 +66,8 @@ if (fs.existsSync(privatePath)) {
   console.log('aprovados-privado.json não encontrado; usando 3 registros fictícios de teste.');
 }
 
+const publicNames = students.map((s) => s.nome);
 const records = students.map((s) => encryptForStudent(s.nome, s.inscricao || '', WHATSAPP_URL));
 const outPath = path.join(__dirname, 'aprovados-enc.json');
-fs.writeFileSync(outPath, JSON.stringify({ version: 1, records }, null, 2), 'utf8');
+fs.writeFileSync(outPath, JSON.stringify({ version: 1, publicNames, records }, null, 2), 'utf8');
 console.log(`Gerado ${outPath} com ${records.length} registros criptografados.`);
