@@ -9,7 +9,7 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.10"
       - key: ADMIN_USER
-        value: admin
+        value: comissao2027
       - key: ADMIN_PASS
         sync: false
       - key: SESSION_SECRET

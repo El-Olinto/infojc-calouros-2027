@@ -34,7 +34,7 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
-ADMIN_USER = os.getenv("ADMIN_USER", "admin")
+ADMIN_USER = os.getenv("ADMIN_USER", "comissao2027")
 ADMIN_PASS = os.getenv("ADMIN_PASS", "infojc2027")
 SESSION_SECRET = os.getenv("SESSION_SECRET", secrets.token_hex(32))
 COOKIE_NAME = "infojc_admin_session"
