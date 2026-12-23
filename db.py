@@ -161,11 +161,20 @@ def init_db() -> None:
                 area_interesse TEXT NOT NULL DEFAULT 'Programação',
                 expectativa TEXT NOT NULL DEFAULT '',
                 recado TEXT NOT NULL DEFAULT '',
+                personalidade TEXT NOT NULL DEFAULT '',
                 approved BOOLEAN NOT NULL DEFAULT {bool_true},
                 created_at TIMESTAMP NOT NULL DEFAULT {ts_default}
             )
             """
         )
+        # Migration safe for existing DBs
+        if USE_POSTGRES:
+            cur.execute("ALTER TABLE freshman_profiles ADD COLUMN IF NOT EXISTS personalidade TEXT NOT NULL DEFAULT ''")
+        else:
+            cur.execute("PRAGMA table_info(freshman_profiles)")
+            cols = {r[1] for r in cur.fetchall()}
+            if "personalidade" not in cols:
+                cur.execute("ALTER TABLE freshman_profiles ADD COLUMN personalidade TEXT NOT NULL DEFAULT ''")
         conn.commit()
 
         # Seed default settings
@@ -421,6 +430,7 @@ def create_profile(
     area_interesse: str,
     expectativa: str,
     recado: str,
+    personalidade: str = "",
 ) -> dict[str, Any]:
     conn = get_conn()
     try:
@@ -432,13 +442,14 @@ def create_profile(
             area_interesse.strip()[:40] or "Programação",
             expectativa.strip()[:160],
             recado.strip()[:240],
+            personalidade.strip()[:80],
         )
         if USE_POSTGRES:
             cur.execute(
                 """
-                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                RETURNING id, nome, apelido, cidade, area_interesse, expectativa, recado, approved, created_at
+                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado, personalidade)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at
                 """,
                 vals,
             )
@@ -446,14 +457,14 @@ def create_profile(
         else:
             cur.execute(
                 """
-                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado, personalidade)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 vals,
             )
             new_id = cur.lastrowid
             cur.execute(
-                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, approved, created_at FROM freshman_profiles WHERE id = ?",
+                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at FROM freshman_profiles WHERE id = ?",
                 (new_id,),
             )
             row = _fetch_one(cur)
@@ -471,12 +482,12 @@ def list_profiles(include_unapproved: bool = False) -> list[dict[str, Any]]:
         cur = conn.cursor()
         if include_unapproved:
             cur.execute(
-                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, approved, created_at FROM freshman_profiles ORDER BY id DESC"
+                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at FROM freshman_profiles ORDER BY id DESC"
             )
         else:
             cond = "approved = TRUE" if USE_POSTGRES else "approved = 1"
             cur.execute(
-                f"SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, approved, created_at FROM freshman_profiles WHERE {cond} ORDER BY id DESC"
+                f"SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at FROM freshman_profiles WHERE {cond} ORDER BY id DESC"
             )
         rows = _fetch_all(cur)
         for r in rows:

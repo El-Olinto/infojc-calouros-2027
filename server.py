@@ -93,6 +93,8 @@ class ProfileCreateRequest(BaseModel):
     area_interesse: str = Field(default="Programação", max_length=40)
     expectativa: str = Field(default="", max_length=160)
     recado: str = Field(default="", max_length=240)
+    reacao_erro: str = Field(default="", max_length=40)
+    combustivel: str = Field(default="", max_length=40)
 
 
 class LoginRequest(BaseModel):
@@ -148,8 +150,97 @@ def verify_student(body: VerifyRequest):
     return {"ok": True, "student": match}
 
 
+PERSONALIDADES_TI = {
+    "darkmode": {
+        "title": "Arquiteto(a) do Dark Mode",
+        "code": "LAUDO TÉCNICO INFOJC-01",
+        "study": "Estudos do Laboratório de Ergonomia Cromática do IFJC apontam que 94,7% dos estudantes que alinham botões às 23h desenvolvem senso estético avançado e intolerância imediata a tema claro.",
+    },
+    "pontovirgula": {
+        "title": "Domador(a) de Ponto e Vírgula",
+        "code": "NOTA TÉCNICA Nº 404/IFJC",
+        "study": "Pesquisas empíricas em compiladores mostram que 87,3% dos bugs misteriosos desaparecem após três goles de café e um print('chegou aqui') posicionado com precisão cirúrgica.",
+    },
+    "caboazul": {
+        "title": "Mago(a) do Cabo Azul",
+        "code": "RELATÓRIO DE LATÊNCIA 2027.1",
+        "study": "Dados da Comissão de Conectividade Acadêmica indicam que perfis como o seu detectam se a culpa é do roteador, do DNS ou do cabo mal encaixado antes mesmo do primeiro ping retornar.",
+    },
+    "gambiarra": {
+        "title": "Cientista da Gambiarra Elegante",
+        "code": "ESTUDO DE BANCADA VOL. III",
+        "study": "Evidências de laboratório confirmam que, na presença de um Arduino, fita isolante e dois jumpers, seu cérebro atinge eficiência equivalente a um servidor refrigerado a ventilador.",
+    },
+    "oraculo": {
+        "title": "Oráculo do Banco de Dados",
+        "code": "PARECER ANALÍTICO SELECT-ALL",
+        "study": "Análises estatísticas revelam que 99,2% dos indivíduos desse arquétipo já olham para planilhas pensando em JOIN e mantêm memória implacável para padrões bem indexados.",
+    },
+    "speedrunner": {
+        "title": "Speedrunner de Frame Rate",
+        "code": "DOSSIÊ DE RENDERIZAÇÃO 60FPS",
+        "study": "Testes psicométricos apontam que seu córtex visual percebe quedas de 60 para 58 FPS instantaneamente e encara qualquer trabalho escolar como uma missão secundária de RPG.",
+    },
+}
+
+
+def compute_personality(body: ProfileCreateRequest) -> dict[str, str]:
+    scores = {k: 0 for k in PERSONALIDADES_TI}
+    area_map = {
+        "Web & Design": "darkmode",
+        "Programação": "pontovirgula",
+        "Redes & Infra": "caboazul",
+        "Robótica & Hardware": "gambiarra",
+        "IA & Dados": "oraculo",
+        "Jogos Digitais": "speedrunner",
+    }
+    if body.area_interesse in area_map:
+        scores[area_map[body.area_interesse]] += 3
+
+    react_map = {
+        "print": "pontovirgula",
+        "inspecionar": "darkmode",
+        "reiniciar": "caboazul",
+        "desmontar": "gambiarra",
+        "planilha": "oraculo",
+        "fps": "speedrunner",
+    }
+    if body.reacao_erro in react_map:
+        scores[react_map[body.reacao_erro]] += 2
+
+    fuel_map = {
+        "cafe": "pontovirgula",
+        "lofi": "darkmode",
+        "energetico": "speedrunner",
+        "cabo": "caboazul",
+        "solda": "gambiarra",
+        "dados": "oraculo",
+    }
+    if body.combustivel in fuel_map:
+        scores[fuel_map[body.combustivel]] += 2
+
+    text = f"{body.expectativa} {body.recado}".lower()
+    if any(w in text for w in ("site", "design", "css", "bonito", "tela", "ui")):
+        scores["darkmode"] += 1
+    if any(w in text for w in ("codigo", "program", "app", "python", "java", "bug")):
+        scores["pontovirgula"] += 1
+    if any(w in text for w in ("rede", "servidor", "wifi", "internet", "linux")):
+        scores["caboazul"] += 1
+    if any(w in text for w in ("robo", "arduino", "placa", "hardware", "pc")):
+        scores["gambiarra"] += 1
+    if any(w in text for w in ("dados", "ia", "inteligencia", "banco", "sql")):
+        scores["oraculo"] += 1
+    if any(w in text for w in ("jogo", "game", "fps", "unity", "godot")):
+        scores["speedrunner"] += 1
+
+    best_key = max(scores, key=lambda k: scores[k])
+    info = PERSONALIDADES_TI[best_key]
+    return {"key": best_key, **info}
+
+
 @app.post("/api/profiles")
 def submit_profile(body: ProfileCreateRequest):
+    pers = compute_personality(body)
     profile = db.create_profile(
         nome=body.nome,
         apelido=body.apelido,
@@ -157,8 +248,9 @@ def submit_profile(body: ProfileCreateRequest):
         area_interesse=body.area_interesse,
         expectativa=body.expectativa,
         recado=body.recado,
+        personalidade=pers["title"],
     )
-    return {"ok": True, "profile": profile}
+    return {"ok": True, "profile": profile, "personality": pers}
 
 
 # --- Admin Auth & API ---

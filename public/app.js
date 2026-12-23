@@ -188,7 +188,10 @@ function renderProfiles(profiles) {
         <article class="profile-card">
           <div class="profile-top">
             <span class="profile-name">${escapeHtml(p.nome)}</span>
-            <span class="pixel-tag tag-gold-small">${escapeHtml(p.area_interesse)}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${p.personalidade ? `<span class="pixel-tag tag-gold" style="font-size:0.65rem;">${escapeHtml(p.personalidade)}</span>` : ''}
+              <span class="pixel-tag tag-gold-small">${escapeHtml(p.area_interesse)}</span>
+            </div>
           </div>
           ${meta ? `<div class="profile-meta">${escapeHtml(meta)}</div>` : ''}
           ${p.expectativa ? `<div class="profile-msg"><strong>Expectativa:</strong> ${escapeHtml(p.expectativa)}</div>` : ''}
@@ -399,9 +402,11 @@ document.getElementById('reset-verify-btn')?.addEventListener('click', () => {
   verifyForm.reset();
 });
 
-// Formulário de apresentação dos calouros
+// Formulário de apresentação dos calouros + personalidade TI
 const profileForm = document.getElementById('profile-form');
 const profileFeedback = document.getElementById('profile-feedback');
+const personalityBox = document.getElementById('personality-result');
+let lastShareText = '';
 
 profileForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -412,6 +417,8 @@ profileForm?.addEventListener('submit', async (e) => {
     apelido: document.getElementById('prof-apelido').value.trim(),
     cidade: document.getElementById('prof-cidade').value.trim(),
     area_interesse: document.getElementById('prof-area').value,
+    reacao_erro: document.getElementById('prof-reacao').value,
+    combustivel: document.getElementById('prof-combustivel').value,
     expectativa: document.getElementById('prof-expectativa').value.trim(),
     recado: document.getElementById('prof-recado').value.trim(),
   };
@@ -435,14 +442,38 @@ profileForm?.addEventListener('submit', async (e) => {
 
     state.profiles.unshift(data.profile);
     renderProfiles(state.profiles);
+
+    if (data.personality && personalityBox) {
+      document.getElementById('pers-code').textContent = data.personality.code;
+      document.getElementById('pers-title').textContent = data.personality.title;
+      document.getElementById('pers-study').textContent = data.personality.study;
+      personalityBox.classList.remove('hidden');
+      lastShareText = `🎓 *Laudo Oficial INFOJC 2027*\nSou *${payload.nome}* e minha personalidade no curso é: *${data.personality.title}*!\n\n_${data.personality.study}_\n\nE a sua, qual deu? Confere lá no site!`;
+    }
+
     profileForm.reset();
-    profileFeedback.textContent = 'Publicado! Seu card já aparece no Mural da Turma.';
+    profileFeedback.textContent = 'Publicado! Confira seu laudo abaixo e mande no grupo!';
     profileFeedback.className = 'alert-ok';
   } catch (err) {
     profileFeedback.textContent = err.message;
     profileFeedback.className = 'alert-error';
   } finally {
     btn.disabled = false;
+  }
+});
+
+document.getElementById('copy-pers-btn')?.addEventListener('click', async () => {
+  if (!lastShareText) return;
+  try {
+    await navigator.clipboard.writeText(lastShareText);
+    const btn = document.getElementById('copy-pers-btn');
+    btn.textContent = 'COPIADO! COLE NO GRUPO';
+    setTimeout(() => {
+      btn.textContent = 'COPIAR RESULTADO PRO GRUPO';
+    }, 2500);
+  } catch {
+    profileFeedback.textContent = 'Não foi possível copiar automaticamente.';
+    profileFeedback.className = 'alert-error';
   }
 });
 

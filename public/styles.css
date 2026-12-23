@@ -902,3 +902,29 @@ body {
 .footer-links a:hover {
   text-decoration: underline;
 }
+
+/* LAUDO DE PERSONALIDADE TI */
+.personality-box {
+  background: var(--navy-panel);
+  color: var(--off-white);
+  border: 2px solid var(--gold);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.personality-box h3 {
+  font-size: 1.15rem;
+  color: var(--gold-light);
+}
+
+.pers-study {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #e2e8f0;
+  font-style: italic;
+  border-left: 3px solid var(--blue-glow);
+  padding-left: 10px;
+}
+

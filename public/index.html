@@ -202,6 +202,31 @@
             </div>
           </div>
 
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="prof-reacao">Quando dá erro no PC/código, você...</label>
+              <select id="prof-reacao">
+                <option value="print">Coloca print/console.log em tudo</option>
+                <option value="inspecionar">Abre o Inspecionar e ajusta o layout</option>
+                <option value="reiniciar">Checa o cabo, Wi-Fi e dá um ping</option>
+                <option value="desmontar">Pega a chave de fenda e abre o PC</option>
+                <option value="planilha">Investiga os dados e tabelas</option>
+                <option value="fps">Culpa o lag / queda de FPS</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="prof-combustivel">Seu combustível oficial de estudo</label>
+              <select id="prof-combustivel">
+                <option value="cafe">Café forte + tela cheia</option>
+                <option value="lofi">Lo-fi + tema escuro</option>
+                <option value="energetico">Energético + RGB</option>
+                <option value="cabo">Terminal aberto + cabo de rede</option>
+                <option value="solda">Fio, placa e curiosidade</option>
+                <option value="dados">Planilha organizada + lógica</option>
+              </select>
+            </div>
+          </div>
+
           <div class="field-group">
             <label for="prof-expectativa">Sua maior expectativa no IFRN</label>
             <input type="text" id="prof-expectativa" maxlength="160" placeholder="Ex.: Aprender a programar e participar dos projetos!" />
@@ -214,8 +239,15 @@
 
           <div id="profile-feedback" class="hidden"></div>
 
+          <div id="personality-result" class="personality-box hidden">
+            <span class="pixel-tag tag-gold" id="pers-code">LAUDO TÉCNICO</span>
+            <h3 id="pers-title"></h3>
+            <p class="pers-study" id="pers-study"></p>
+            <button type="button" id="copy-pers-btn" class="btn btn-gold">COPIAR RESULTADO PRO GRUPO</button>
+          </div>
+
           <button type="submit" id="profile-submit-btn" class="btn btn-primary">
-            PUBLICAR NO MURAL DA TURMA
+            DESCOBRIR MINHA PERSONALIDADE &amp; PUBLICAR
           </button>
         </form>
 

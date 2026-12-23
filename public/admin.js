@@ -80,7 +80,7 @@ function renderAdminProfiles(items) {
       (p) => `
       <div class="admin-row">
         <div style="flex:1;">
-          <strong>${esc(p.nome)}</strong> <span class="mono-mini">(${esc(p.area_interesse)})</span>
+          <strong>${esc(p.nome)}</strong> <span class="mono-mini">(${esc(p.personalidade || p.area_interesse)})</span>
           <p class="muted-small">${esc(p.cidade)} ${p.apelido ? '• ' + esc(p.apelido) : ''}</p>
           ${p.recado ? `<p class="muted-small" style="color:#fff;">“${esc(p.recado)}”</p>` : ''}
         </div>
