@@ -19,11 +19,16 @@
 
 html {
   scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* IDENTIDADE VISUAL GRID SEMADEC (BLUEPRINT ROYAL BLUE + TECHNICAL GRID) */
 body {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   font-family: 'Poppins', system-ui, sans-serif;
   color: var(--off-white);
   background-color: var(--grid-blue);
@@ -34,6 +39,7 @@ body {
   background-size: 38px 38px, 38px 38px, 100% 100%;
   background-attachment: fixed;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* FAIXA DOURADA TOPO */
@@ -153,12 +159,23 @@ body {
 }
 
 .page-wrap {
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
   padding: 26px 20px 44px;
   display: flex;
   flex-direction: column;
   gap: 30px;
+}
+
+/* Impede qualquer filho de CSS Grid/Flex de estourar a largura da tela mobile */
+.page-wrap > *,
+.hero-grid > *,
+.split-section > *,
+.interaction-grid > *,
+.form-row-2 > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* TAGS & BUTTONS */
@@ -430,7 +447,8 @@ body {
 .video-frame video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #0a1f4a;
   display: block;
   border-radius: 20px;
 }
@@ -691,6 +709,8 @@ body {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .quota-tab {
