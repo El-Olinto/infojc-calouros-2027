@@ -583,6 +583,7 @@ const CUSTOM_AVATAR_PNGS = {
   mente_analitica: '/assets/avatars/mente_analitica.png',
   comunicador: '/assets/avatars/comunicador.png',
   cafe_e_foco: '/assets/avatars/cafe_e_foco.png',
+  guardiao_empatico: '/assets/avatars/guardiao_empatico.png',
 };
 
 const CUSTOM_AVATAR_GIFS = {
@@ -593,6 +594,7 @@ const CUSTOM_AVATAR_GIFS = {
   mente_analitica: '/assets/avatars/mente_analitica_anim.gif',
   comunicador: '/assets/avatars/comunicador_anim.gif',
   cafe_e_foco: '/assets/avatars/cafe_e_foco_anim.gif',
+  guardiao_empatico: '/assets/avatars/guardiao_empatico_anim.gif',
 };
 
 function getCharacterSvg(key) {
