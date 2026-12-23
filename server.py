@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import secrets
 import time
@@ -107,6 +108,128 @@ PERSONALIDADES_CURSO = {
     },
 }
 
+PSYCH_DIMENSIONS = [
+    {"key": "abertura", "label": "Abertura & Criatividade"},
+    {"key": "conscienciosidade", "label": "Organização & Método"},
+    {"key": "extroversao", "label": "Comunicação & Socialização"},
+    {"key": "resiliencia", "label": "Regulação Emocional"},
+    {"key": "analise", "label": "Pensamento Analítico"},
+    {"key": "foco", "label": "Imersão & Persistência"},
+]
+
+ARCHETYPE_VECTORS = {
+    "criativo_madrugada": {"abertura": 95, "conscienciosidade": 45, "extroversao": 50, "resiliencia": 60, "analise": 55, "foco": 82},
+    "resolvedor_bo": {"abertura": 62, "conscienciosidade": 58, "extroversao": 64, "resiliencia": 96, "analise": 78, "foco": 74},
+    "estrategista": {"abertura": 55, "conscienciosidade": 96, "extroversao": 70, "resiliencia": 76, "analise": 72, "foco": 68},
+    "curioso_sem_freio": {"abertura": 92, "conscienciosidade": 42, "extroversao": 68, "resiliencia": 64, "analise": 68, "foco": 60},
+    "mente_analitica": {"abertura": 68, "conscienciosidade": 76, "extroversao": 28, "resiliencia": 74, "analise": 97, "foco": 84},
+    "comunicador": {"abertura": 72, "conscienciosidade": 60, "extroversao": 97, "resiliencia": 78, "analise": 48, "foco": 54},
+    "cafe_e_foco": {"abertura": 58, "conscienciosidade": 82, "extroversao": 42, "resiliencia": 70, "analise": 80, "foco": 97},
+}
+
+PSYCH_QUESTIONS = [
+    {
+        "id": "q1",
+        "facet": "Tomada de Decisão & Ambiguidade",
+        "prompt": "Você recebe um desafio novo sem um passo a passo pronto. Qual é o seu primeiro impulso mental?",
+        "options": [
+            {"id": "a", "label": "Imagino possibilidades diferentes e começo rascunhando uma visão própria de como aquilo poderia ficar.", "weights": {"abertura": 20, "foco": 8, "conscienciosidade": -4}},
+            {"id": "b", "label": "Divido o problema em etapas pequenas, listo o que falta saber e monto um cronograma mental.", "weights": {"conscienciosidade": 22, "analise": 10, "abertura": -4}},
+            {"id": "c", "label": "Saio testando na prática, mexendo nas opções e aprendendo com os erros até fazer sentido.", "weights": {"abertura": 16, "resiliencia": 10, "conscienciosidade": -8}},
+            {"id": "d", "label": "Paro em silêncio para entender a lógica por trás do problema antes de dar o primeiro passo.", "weights": {"analise": 22, "foco": 10, "extroversao": -6}},
+            {"id": "e", "label": "Chamo alguém para trocar uma ideia rápida — pensar em voz alta clareia meu raciocínio.", "weights": {"extroversao": 20, "abertura": 6, "resiliencia": 6}},
+        ],
+    },
+    {
+        "id": "q2",
+        "facet": "Regulação Emocional sob Pressão",
+        "prompt": "Faltam 10 minutos para uma entrega importante e algo inesperado quebra tudo. O que acontece com você por dentro?",
+        "options": [
+            {"id": "a", "label": "Meu cérebro entra em modo frio: ignoro o pânico ao redor e vou direto isolar a causa do erro.", "weights": {"resiliencia": 24, "analise": 14, "extroversao": -4}},
+            {"id": "b", "label": "Fico tenso(a) no primeiro segundo, mas transformo a adrenalina em foco absoluto para não desistir.", "weights": {"foco": 20, "resiliencia": 10, "conscienciosidade": 6}},
+            {"id": "c", "label": "Respiro, reorganizo as prioridades e aciono meu plano B ou redistribuo o que ainda dá tempo.", "weights": {"conscienciosidade": 18, "resiliencia": 14, "extroversao": 6}},
+            {"id": "d", "label": "Uso o improviso a meu favor: adapto a ideia original para algo diferente que ainda funcione.", "weights": {"abertura": 20, "resiliencia": 12, "conscienciosidade": -6}},
+            {"id": "e", "label": "Tento manter o clima leve e acalmar quem está desesperado para o grupo não travar.", "weights": {"extroversao": 20, "resiliencia": 14, "analise": -4}},
+        ],
+    },
+    {
+        "id": "q3",
+        "facet": "Bateria Social & Posicionamento",
+        "prompt": "Em um ambiente cheio de pessoas que você acabou de conhecer (como a primeira semana no campus), como você se sente e age?",
+        "options": [
+            {"id": "a", "label": "Puxo assunto naturalmente, apresento pessoas umas às outras e logo já sei o nome de metade da sala.", "weights": {"extroversao": 26, "resiliencia": 6, "analise": -4}},
+            {"id": "b", "label": "Observo mais do que falo no começo; prefiro conversas profundas com 1 ou 2 pessoas do que roda grande.", "weights": {"analise": 16, "foco": 10, "extroversao": -16}},
+            {"id": "c", "label": "Fico atento(a) ao que precisa ser combinado no grupo e acabo tomando a frente na organização.", "weights": {"conscienciosidade": 18, "extroversao": 12, "resiliencia": 6}},
+            {"id": "d", "label": "Procuro gente que curta trocar referências, curiosidades ou ideias diferentes das comuns.", "weights": {"abertura": 18, "extroversao": 6, "foco": 4}},
+            {"id": "e", "label": "Interajo bem na hora, mas depois preciso de um tempo só meu, com fone ou silêncio, para recarregar.", "weights": {"foco": 14, "abertura": 10, "extroversao": -8}},
+        ],
+    },
+    {
+        "id": "q4",
+        "facet": "Atenção & Estilo Cognitivo",
+        "prompt": "Quando você analisa o projeto ou a apresentação de outra pessoa, o que seu olhar nota primeiro?",
+        "options": [
+            {"id": "a", "label": "A estética, a harmonia, os detalhes visuais e se aquilo passa uma sensação autêntica.", "weights": {"abertura": 22, "foco": 6, "analise": -2}},
+            {"id": "b", "label": "A falha de lógica, a inconsistência escondida ou o detalhe técnico que ninguém percebeu.", "weights": {"analise": 24, "conscienciosidade": 8, "extroversao": -4}},
+            {"id": "c", "label": "Como aquilo funciona nos bastidores e o que aconteceria se alguém testasse fora do padrão.", "weights": {"abertura": 14, "analise": 14, "resiliencia": 6}},
+            {"id": "d", "label": "Se o objetivo está claro, se os prazos fazem sentido e o que precisa ser ajustado na execução.", "weights": {"conscienciosidade": 22, "resiliencia": 8}},
+            {"id": "e", "label": "Como o público vai reagir e de que jeito aquilo poderia ser comunicado de forma mais envolvente.", "weights": {"extroversao": 20, "abertura": 10}},
+        ],
+    },
+    {
+        "id": "q5",
+        "facet": "Motivação Intrínseca",
+        "prompt": "O que te traz mais satisfação genuína ao concluir um trabalho difícil?",
+        "options": [
+            {"id": "a", "label": "Olhar para o resultado e sentir que ficou único, bonito e com a minha assinatura.", "weights": {"abertura": 22, "foco": 10}},
+            {"id": "b", "label": "A sensação de dever cumprido: meta batida, tudo no prazo e sem pendências.", "weights": {"conscienciosidade": 20, "foco": 14}},
+            {"id": "c", "label": "Ver o problema que parecia impossível finalmente destravado e funcionando.", "weights": {"resiliencia": 16, "analise": 14, "foco": 8}},
+            {"id": "d", "label": "Ter descoberto um caminho ou ferramenta nova que eu nem sabia que existia antes.", "weights": {"abertura": 18, "analise": 8, "conscienciosidade": -4}},
+            {"id": "e", "label": "O reconhecimento da equipe e saber que todo mundo cresceu junto no processo.", "weights": {"extroversao": 22, "resiliencia": 8}},
+        ],
+    },
+    {
+        "id": "q6",
+        "facet": "Relação com Regras vs. Experimentação",
+        "prompt": "Sobre seguir roteiros, normas e padrões prontos:",
+        "options": [
+            {"id": "a", "label": "Gosto de regras claras e checklists — eles me dão segurança para entregar com qualidade.", "weights": {"conscienciosidade": 24, "analise": 6, "abertura": -6}},
+            {"id": "b", "label": "Uso o roteiro como ponto de partida, mas quase sempre mudo algo para testar se fica melhor.", "weights": {"abertura": 18, "foco": 6, "conscienciosidade": -4}},
+            {"id": "c", "label": "Sigo o essencial, mas na prática confio mais na minha leitura do momento do que no papel.", "weights": {"resiliencia": 18, "extroversao": 8, "conscienciosidade": -8}},
+            {"id": "d", "label": "Questiono o porquê da regra: se a lógica dela fizer sentido, sigo à risca; se não, busco otimizar.", "weights": {"analise": 22, "foco": 8}},
+        ],
+    },
+    {
+        "id": "q7",
+        "facet": "Ritmo de Fluxo & Energia Mental",
+        "prompt": "Em qual cenário você entra no seu melhor estado de concentração (estado de fluxo)?",
+        "options": [
+            {"id": "a", "label": "De noite ou madrugada, com fone de ouvido e o mundo desligado ao redor.", "weights": {"foco": 20, "abertura": 14, "extroversao": -10}},
+            {"id": "b", "label": "Em blocos bem definidos durante o dia, riscando tarefa por tarefa da lista.", "weights": {"conscienciosidade": 22, "foco": 10, "resiliencia": 6}},
+            {"id": "c", "label": "Quando tenho um desafio competitivo ou um prazo apertado que exige superação.", "weights": {"foco": 18, "resiliencia": 16, "analise": 6}},
+            {"id": "d", "label": "No silêncio absoluto, sem interrupções, podendo pensar com profundidade.", "weights": {"analise": 18, "foco": 16, "extroversao": -12}},
+            {"id": "e", "label": "Em movimento, trocando ideia com pessoas ou alternando entre várias curiosidades.", "weights": {"extroversao": 18, "abertura": 12, "foco": -4}},
+        ],
+    },
+    {
+        "id": "q8",
+        "facet": "Reação ao Erro & Aprendizagem",
+        "prompt": "Quando você erra feio em algo que tentou fazer sozinho(a), qual é a sua reação mais honesta?",
+        "options": [
+            {"id": "a", "label": "Fico incomodado(a) até entender exatamente onde a lógica falhou e corrigir pela raiz.", "weights": {"analise": 20, "foco": 14}},
+            {"id": "b", "label": "Dou uma respirada, aceito que faz parte e já parto para tentar de outro jeito.", "weights": {"resiliencia": 22, "abertura": 8}},
+            {"id": "c", "label": "Anoto o que deu errado para não repetir o mesmo erro no próximo planejamento.", "weights": {"conscienciosidade": 20, "resiliencia": 8}},
+            {"id": "d", "label": "Peço feedback para alguém de confiança ou debato o erro para enxergar de fora.", "weights": {"extroversao": 18, "resiliencia": 10}},
+            {"id": "e", "label": "Encaro como um experimento que mostrou um caminho curioso e testo uma alternativa diferente.", "weights": {"abertura": 20, "resiliencia": 10, "conscienciosidade": -4}},
+        ],
+    },
+]
+
+_PSYCH_WEIGHT_INDEX = {
+    q["id"]: {opt["id"]: opt["weights"] for opt in q["options"]}
+    for q in PSYCH_QUESTIONS
+}
+
 
 def _sign_token(username: str) -> str:
     payload = json.dumps({"u": username, "exp": int(time.time()) + SESSION_TTL}).encode("utf-8")
@@ -163,6 +286,7 @@ class ProfileCreateRequest(BaseModel):
     estilo_grupo: str = Field(default="", max_length=40)
     reacao_imprevisto: str = Field(default="", max_length=40)
     horario_pico: str = Field(default="", max_length=40)
+    respostas: dict[str, str] = Field(default_factory=dict)
 
 
 class LoginRequest(BaseModel):
@@ -198,83 +322,124 @@ class CommissionMemberRequest(BaseModel):
     sort_order: int = 99
 
 
+def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
 def compute_personality(body: ProfileCreateRequest) -> dict:
-    scores = {k: 0 for k in PERSONALIDADES_CURSO}
+    dim_keys = [d["key"] for d in PSYCH_DIMENSIONS]
+    raw_dims = {k: 45.0 for k in dim_keys}
 
-    group_map = {
-        "visual": "criativo_madrugada",
-        "salvar": "resolvedor_bo",
-        "organizar": "estrategista",
-        "testar": "curioso_sem_freio",
-        "analisar": "mente_analitica",
-        "apresentar": "comunicador",
-        "focar": "cafe_e_foco",
-    }
-    if body.estilo_grupo in group_map:
-        scores[group_map[body.estilo_grupo]] += 4
+    # 1. Score multi-dimensional answers from the 8 psychological questions
+    answered_count = 0
+    for q_id, opt_id in (body.respostas or {}).items():
+        weights = _PSYCH_WEIGHT_INDEX.get(q_id, {}).get(opt_id)
+        if not weights:
+            continue
+        answered_count += 1
+        for dim, delta in weights.items():
+            if dim in raw_dims:
+                raw_dims[dim] += float(delta)
 
-    react_map = {
-        "criativo": "criativo_madrugada",
-        "desenrolar": "resolvedor_bo",
-        "plano_b": "estrategista",
-        "fuçar": "curioso_sem_freio",
-        "observar": "mente_analitica",
-        "acalmar": "comunicador",
-        "insistir": "cafe_e_foco",
-    }
-    if body.reacao_imprevisto in react_map:
-        scores[react_map[body.reacao_imprevisto]] += 3
+    # Fallback compatibility if legacy fields are sent without respostas
+    if answered_count == 0:
+        legacy_boosts = {
+            "visual": {"abertura": 25, "foco": 10},
+            "salvar": {"resiliencia": 25, "analise": 10},
+            "organizar": {"conscienciosidade": 25, "extroversao": 8},
+            "testar": {"abertura": 22, "extroversao": 8, "conscienciosidade": -8},
+            "analisar": {"analise": 25, "foco": 10, "extroversao": -10},
+            "apresentar": {"extroversao": 25, "resiliencia": 8},
+            "focar": {"foco": 25, "conscienciosidade": 12},
+            "criativo": {"abertura": 18, "resiliencia": 8},
+            "desenrolar": {"resiliencia": 22, "analise": 8},
+            "plano_b": {"conscienciosidade": 20, "resiliencia": 10},
+            "fuçar": {"abertura": 16, "resiliencia": 10},
+            "observar": {"analise": 20, "resiliencia": 10},
+            "acalmar": {"extroversao": 18, "resiliencia": 12},
+            "insistir": {"foco": 22, "resiliencia": 10},
+            "madrugada": {"foco": 16, "abertura": 12},
+            "pressao": {"resiliencia": 16, "foco": 10},
+            "planejado": {"conscienciosidade": 18},
+            "qualquer_hora": {"abertura": 14, "extroversao": 6},
+            "silencio": {"analise": 16, "foco": 12, "extroversao": -10},
+            "com_gente": {"extroversao": 18},
+            "cafe": {"foco": 18, "conscienciosidade": 10},
+        }
+        for val in (body.estilo_grupo, body.reacao_imprevisto, body.horario_pico):
+            for dim, delta in legacy_boosts.get(val, {}).items():
+                raw_dims[dim] += float(delta)
 
-    time_map = {
-        "madrugada": "criativo_madrugada",
-        "pressao": "resolvedor_bo",
-        "planejado": "estrategista",
-        "qualquer_hora": "curioso_sem_freio",
-        "silencio": "mente_analitica",
-        "com_gente": "comunicador",
-        "cafe": "cafe_e_foco",
-    }
-    if body.horario_pico in time_map:
-        scores[time_map[body.horario_pico]] += 2
+    # Clamp dimensions to [10, 100]
+    user_dims = {k: round(max(10.0, min(100.0, raw_dims[k])), 1) for k in dim_keys}
+    user_vec = [user_dims[k] for k in dim_keys]
 
-    area_bonus = {
-        "Web & Design": "criativo_madrugada",
-        "Programação": "cafe_e_foco",
-        "Redes & Infra": "resolvedor_bo",
-        "Robótica & Hardware": "curioso_sem_freio",
-        "IA & Dados": "mente_analitica",
-        "Jogos Digitais": "criativo_madrugada",
-        "Projetos & Gestão": "estrategista",
-        "Comunicação & Eventos": "comunicador",
+    # 2. Hybrid psychometric matching: Cosine Similarity (shape) + Inverse Euclidean Distance (magnitude)
+    max_dist = math.sqrt(len(dim_keys) * (90.0 ** 2))
+    affinities: dict[str, float] = {}
+    for arch_key, centroid in ARCHETYPE_VECTORS.items():
+        arch_vec = [float(centroid[k]) for k in dim_keys]
+        cos_sim = _cosine_similarity(user_vec, arch_vec)
+        euc_dist = math.sqrt(sum((u - a) ** 2 for u, a in zip(user_vec, arch_vec)))
+        inv_euc = max(0.0, 1.0 - (euc_dist / max_dist))
+        affinities[arch_key] = (0.55 * cos_sim + 0.45 * inv_euc) * 100.0
+
+    # 3. Subtle calibration from area_interesse and free-text signals (never overrides psychology)
+    area_nudge = {
+        "Web & Design": ("criativo_madrugada", 3.0),
+        "Jogos Digitais": ("criativo_madrugada", 2.5),
+        "Programação": ("cafe_e_foco", 2.5),
+        "Redes & Infra": ("resolvedor_bo", 3.0),
+        "Robótica & Hardware": ("curioso_sem_freio", 3.0),
+        "IA & Dados": ("mente_analitica", 3.0),
+        "Projetos & Gestão": ("estrategista", 3.0),
+        "Comunicação & Eventos": ("comunicador", 3.0),
     }
-    if body.area_interesse in area_bonus:
-        scores[area_bonus[body.area_interesse]] += 2
+    if body.area_interesse in area_nudge:
+        k_nudge, bonus = area_nudge[body.area_interesse]
+        affinities[k_nudge] += bonus
 
     text = f"{body.expectativa} {body.recado}".lower()
-    if any(w in text for w in ("design", "arte", "bonito", "criativ", "video", "foto")):
-        scores["criativo_madrugada"] += 1
-    if any(w in text for w in ("amizade", "conhecer", "galera", "turma", "conversar")):
-        scores["comunicador"] += 1
-    if any(w in text for w in ("desafio", "meta", "melhor", "foco", "passar")):
-        scores["cafe_e_foco"] += 1
-    if any(w in text for w in ("organiza", "projeto", "equipe", "planej")):
-        scores["estrategista"] += 1
-    if any(w in text for w in ("curios", "aprender", "novo", "testar", "robo")):
-        scores["curioso_sem_freio"] += 1
-    if any(w in text for w in ("lógica", "logica", "resolver", "pensar", "dados")):
-        scores["mente_analitica"] += 1
+    keyword_nudges = [
+        ("criativo_madrugada", ("design", "arte", "bonito", "criativ", "video", "foto", "visual")),
+        ("comunicador", ("amizade", "conhecer", "galera", "turma", "conversar", "apresentar")),
+        ("cafe_e_foco", ("desafio", "meta", "melhor", "foco", "passar", "vencer")),
+        ("estrategista", ("organiza", "projeto", "equipe", "planej", "lider")),
+        ("curioso_sem_freio", ("curios", "aprender", "novo", "testar", "robo", "explorar")),
+        ("mente_analitica", ("lógica", "logica", "resolver", "pensar", "dados", "analis")),
+        ("resolvedor_bo", ("problema", "consertar", "ajudar", "salvar", "pressao", "pressão")),
+    ]
+    for arch_key, words in keyword_nudges:
+        if any(w in text for w in words):
+            affinities[arch_key] += 1.5
 
-    # Deterministic tiebreaker based on student name
-    keys = list(PERSONALIDADES_CURSO.keys())
-    max_score = max(scores.values())
-    tied = [k for k in keys if scores[k] == max_score]
-    if len(tied) == 1:
-        best_key = tied[0]
-    else:
-        idx = int(hashlib.sha256(body.nome.lower().encode("utf-8")).hexdigest(), 16) % len(tied)
-        best_key = tied[idx]
+    ranked = sorted(
+        affinities.items(),
+        key=lambda item: (-round(item[1], 4), hashlib.sha256(f"{body.nome}:{item[0]}".encode("utf-8")).hexdigest()),
+    )
+    best_key, best_score = ranked[0]
+    sec_key, sec_score = ranked[1]
 
-    return {"key": best_key, **PERSONALIDADES_CURSO[best_key]}
+    return {
+        "key": best_key,
+        **PERSONALIDADES_CURSO[best_key],
+        "affinity": min(99, max(55, round(best_score))),
+        "secondary": {
+            "key": sec_key,
+            "title": PERSONALIDADES_CURSO[sec_key]["title"],
+            "short": PERSONALIDADES_CURSO[sec_key]["short"],
+            "affinity": min(98, max(50, round(sec_score))),
+        },
+        "dimensions": [
+            {"key": d["key"], "label": d["label"], "score": round(user_dims[d["key"]])}
+            for d in PSYCH_DIMENSIONS
+        ],
+    }
 
 
 # --- Public API ---
@@ -298,6 +463,8 @@ def get_site_data():
         "quotaCounts": quota_counts,
         "quotaLabels": db.COTA_LABELS,
         "personalities": PERSONALIDADES_CURSO,
+        "psychQuestions": PSYCH_QUESTIONS,
+        "psychDimensions": PSYCH_DIMENSIONS,
         "commission": db.list_commission(),
         "profiles": db.list_profiles(include_unapproved=False),
     }

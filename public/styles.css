@@ -967,6 +967,207 @@ body {
   flex-wrap: wrap;
 }
 
+/* AVALIAÇÃO PSICOMÉTRICA (8 PERGUNTAS) + RAIO-X 6 DIMENSÕES */
+.psych-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(15, 44, 103, 0.05);
+  border: 1px solid rgba(15, 44, 103, 0.14);
+}
+
+.psych-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.psych-title {
+  margin: 4px 0 0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 1rem;
+  color: #0f2c67;
+}
+
+.psych-progress-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 44, 103, 0.14);
+  overflow: hidden;
+}
+
+.psych-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d4ed8, #e6b641);
+  transition: width 0.25s ease;
+}
+
+.psych-questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.psych-q-card {
+  border: 1px solid rgba(15, 44, 103, 0.16);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  margin: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.psych-q-card.unanswered-highlight {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+.psych-q-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1e40af;
+}
+
+.psych-q-num {
+  background: #0f2c67;
+  color: #f8d872;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+}
+
+.psych-q-prompt {
+  margin: 6px 0 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.psych-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.psych-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 44, 103, 0.16);
+  background: #f8fafc;
+  font-size: 0.82rem;
+  line-height: 1.38;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.psych-option:hover {
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+
+.psych-option.selected {
+  background: #dbeafe;
+  border-color: #1d4ed8;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.psych-option input[type="radio"] {
+  margin-top: 2px;
+  accent-color: #1d4ed8;
+  flex-shrink: 0;
+}
+
+.pers-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pers-secondary {
+  font-size: 0.78rem;
+  color: #bfdbfe;
+  margin-top: 2px;
+}
+
+.pers-dimensions {
+  background: rgba(7, 23, 56, 0.55);
+  border: 1px solid rgba(248, 216, 114, 0.25);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pers-dims-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--gold-light);
+  font-weight: 700;
+}
+
+.pers-dims-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+@media (max-width: 600px) {
+  .pers-dims-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pers-dim-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pers-dim-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.73rem;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.pers-dim-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.pers-dim-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #60a5fa, #f8d872);
+}
+
 /* MURAL DA TURMA */
 .profiles-wall {
   display: flex;

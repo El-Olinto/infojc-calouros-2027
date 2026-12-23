@@ -233,44 +233,18 @@
             </div>
           </div>
 
-          <div class="form-row-2">
-            <div class="field-group">
-              <label for="prof-grupo">Num trabalho em grupo, você costuma...</label>
-              <select id="prof-grupo">
-                <option value="visual">Caprichar no visual e deixar tudo lindo</option>
-                <option value="salvar">Aparecer na hora H pra salvar o projeto</option>
-                <option value="organizar">Dividir as tarefas e garantir o prazo</option>
-                <option value="testar">Testar ferramentas novas e ideias malucas</option>
-                <option value="analisar">Revisar tudo e achar o detalhe escondido</option>
-                <option value="apresentar">Pegar o microfone e apresentar na frente</option>
-                <option value="focar">Mergulhar de cabeça até bater a meta</option>
-              </select>
+          <div class="psych-section">
+            <div class="psych-header">
+              <div>
+                <span class="pixel-tag tag-gold-small">AVALIAÇÃO PSICOMÉTRICA • 6 DIMENSÕES</span>
+                <h4 class="psych-title">Perguntas de Perfil Psicológico</h4>
+              </div>
+              <span class="mono-mini" id="psych-progress-text">0/8 respondidas</span>
             </div>
-            <div class="field-group">
-              <label for="prof-imprevisto">Se algo dá errado 5 min antes da entrega...</label>
-              <select id="prof-imprevisto">
-                <option value="criativo">Improviso algo ainda mais criativo</option>
-                <option value="desenrolar">Mantenho a calma e resolvo o B.O.</option>
-                <option value="plano_b">Já tinha um plano B salvo na pasta</option>
-                <option value="fuçar">Saio clicando em tudo até voltar</option>
-                <option value="observar">Respiro, analiso a causa e conserto</option>
-                <option value="acalmar">Acalmo o grupo e seguro a onda na fala</option>
-                <option value="insistir">Não saio dali enquanto não vencer</option>
-              </select>
+            <div class="psych-progress-bar" aria-hidden="true">
+              <div class="psych-progress-fill" id="psych-progress-fill" style="width: 0%"></div>
             </div>
-          </div>
-
-          <div class="field-group">
-            <label for="prof-horario">Quando seu cérebro rende no nível máximo?</label>
-            <select id="prof-horario">
-              <option value="madrugada">De noite / madrugada com fone no talo</option>
-              <option value="pressao">Na adrenalina da reta final</option>
-              <option value="planejado">Com tudo planejado e lista checada</option>
-              <option value="qualquer_hora">Qualquer hora que descubro algo novo</option>
-              <option value="silencio">No silêncio total, pensando com calma</option>
-              <option value="com_gente">Trocando ideia com a galera</option>
-              <option value="cafe">Com café (ou água gelada) e foco total</option>
-            </select>
+            <div class="psych-questions-list" id="psych-quiz-container"></div>
           </div>
 
           <div class="field-group">
@@ -290,13 +264,18 @@
             <div class="pers-header">
               <div class="pers-avatar-wrap" id="pers-avatar"></div>
               <div class="pers-meta">
-                <span class="pixel-tag tag-gold" id="pers-code">ESTUDO OFICIAL</span>
+                <div class="pers-badges-row">
+                  <span class="pixel-tag tag-gold" id="pers-code">ESTUDO OFICIAL</span>
+                  <span class="pixel-tag tag-gold-small hidden" id="pers-affinity"></span>
+                </div>
                 <div class="pers-student-name" id="pers-student-name"></div>
                 <h3 id="pers-title"></h3>
                 <p class="pers-tagline" id="pers-tagline"></p>
+                <p class="pers-secondary hidden" id="pers-secondary"></p>
               </div>
             </div>
             <p class="pers-study" id="pers-study"></p>
+            <div class="pers-dimensions hidden" id="pers-dimensions"></div>
             <div class="pers-traits" id="pers-traits"></div>
             <div class="export-actions">
               <button type="button" id="download-png-btn" class="btn btn-gold">⬇ BAIXAR CARD PNG</button>

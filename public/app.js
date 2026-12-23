@@ -4,6 +4,8 @@ const state = {
   quotaLabels: {},
   activeQuota: 'ALL',
   personalities: {},
+  psychQuestions: [],
+  psychAnswers: {},
   commission: [],
   commissionGridMode: false,
   profiles: [],
@@ -157,6 +159,67 @@ function renderApprovedMural(filter = '') {
     `
     )
     .join('');
+}
+
+function updatePsychProgress() {
+  const total = state.psychQuestions.length || 8;
+  const answered = Object.keys(state.psychAnswers).length;
+  const pct = total ? Math.round((answered / total) * 100) : 0;
+  const txt = document.getElementById('psych-progress-text');
+  const fill = document.getElementById('psych-progress-fill');
+  if (txt) txt.textContent = `${answered}/${total} respondidas`;
+  if (fill) fill.style.width = `${pct}%`;
+}
+
+function renderPsychQuiz(questions) {
+  const container = document.getElementById('psych-quiz-container');
+  if (!container) return;
+
+  if (!questions.length) {
+    container.innerHTML = '<p class="muted-small">Carregando avaliação psicológica...</p>';
+    return;
+  }
+
+  container.innerHTML = questions
+    .map(
+      (q, idx) => `
+      <fieldset class="psych-q-card" data-qid="${escapeHtml(q.id)}">
+        <legend class="psych-q-legend">
+          <span class="psych-q-num">${idx + 1}/${questions.length}</span>
+          <span class="psych-q-facet">${escapeHtml(q.facet)}</span>
+        </legend>
+        <p class="psych-q-prompt">${escapeHtml(q.prompt)}</p>
+        <div class="psych-options">
+          ${q.options
+            .map(
+              (opt) => `
+              <label class="psych-option ${state.psychAnswers[q.id] === opt.id ? 'selected' : ''}">
+                <input type="radio" name="psych-${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" ${state.psychAnswers[q.id] === opt.id ? 'checked' : ''} />
+                <span>${escapeHtml(opt.label)}</span>
+              </label>
+            `
+            )
+            .join('')}
+        </div>
+      </fieldset>
+    `
+    )
+    .join('');
+
+  container.querySelectorAll('input[type="radio"]').forEach((radio) => {
+    radio.addEventListener('change', (e) => {
+      const card = e.target.closest('.psych-q-card');
+      const qid = card?.dataset.qid;
+      if (!qid) return;
+      state.psychAnswers[qid] = e.target.value;
+      card.classList.remove('unanswered-highlight');
+      card.querySelectorAll('.psych-option').forEach((lbl) => lbl.classList.remove('selected'));
+      e.target.closest('.psych-option')?.classList.add('selected');
+      updatePsychProgress();
+    });
+  });
+
+  updatePsychProgress();
 }
 
 function renderCharactersStrip() {
@@ -355,6 +418,7 @@ async function loadSiteData() {
   state.quotaCounts = data.quotaCounts || {};
   state.quotaLabels = data.quotaLabels || {};
   state.personalities = data.personalities || {};
+  state.psychQuestions = data.psychQuestions || [];
   state.commission = data.commission || [];
   state.profiles = data.profiles || [];
   state.faq = data.faq || [];
@@ -367,6 +431,7 @@ async function loadSiteData() {
   renderQuotaFilters();
   renderApprovedMural();
   renderCharactersStrip();
+  renderPsychQuiz(state.psychQuestions);
   renderProfiles(state.profiles);
   renderCommission(state.commission);
   renderFaq(state.faq);
@@ -452,15 +517,23 @@ profileForm?.addEventListener('submit', async (e) => {
     apelido: document.getElementById('prof-apelido').value.trim(),
     cidade: document.getElementById('prof-cidade').value.trim(),
     area_interesse: document.getElementById('prof-area').value,
-    estilo_grupo: document.getElementById('prof-grupo').value,
-    reacao_imprevisto: document.getElementById('prof-imprevisto').value,
-    horario_pico: document.getElementById('prof-horario').value,
+    respostas: { ...state.psychAnswers },
     expectativa: document.getElementById('prof-expectativa').value.trim(),
     recado: document.getElementById('prof-recado').value.trim(),
   };
 
   if (payload.nome.length < 2) {
     profileFeedback.textContent = 'Informe seu nome para gerar seu card e publicar no mural.';
+    profileFeedback.className = 'alert-error';
+    return;
+  }
+
+  const missingQ = state.psychQuestions.find((q) => !state.psychAnswers[q.id]);
+  if (missingQ) {
+    const missingCard = document.querySelector(`.psych-q-card[data-qid="${missingQ.id}"]`);
+    missingCard?.classList.add('unanswered-highlight');
+    missingCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    profileFeedback.textContent = `Responda todas as ${state.psychQuestions.length} perguntas psicológicas para calcular sua personalidade com precisão.`;
     profileFeedback.className = 'alert-error';
     return;
   }
@@ -488,6 +561,55 @@ profileForm?.addEventListener('submit', async (e) => {
         : data.profile.nome;
       document.getElementById('pers-title').textContent = data.personality.title;
       document.getElementById('pers-tagline').textContent = data.personality.tagline || '';
+
+      const affEl = document.getElementById('pers-affinity');
+      if (affEl) {
+        if (data.personality.affinity) {
+          affEl.textContent = `${data.personality.affinity}% DE AFINIDADE`;
+          affEl.classList.remove('hidden');
+        } else {
+          affEl.classList.add('hidden');
+        }
+      }
+
+      const secEl = document.getElementById('pers-secondary');
+      if (secEl) {
+        if (data.personality.secondary) {
+          secEl.textContent = `Traço secundário: ${data.personality.secondary.short} (${data.personality.secondary.affinity}%)`;
+          secEl.classList.remove('hidden');
+        } else {
+          secEl.classList.add('hidden');
+        }
+      }
+
+      const dimsEl = document.getElementById('pers-dimensions');
+      if (dimsEl) {
+        const dims = data.personality.dimensions || [];
+        if (dims.length) {
+          dimsEl.innerHTML = `
+            <div class="pers-dims-title">RAIO-X PSICOLÓGICO (6 DIMENSÕES)</div>
+            <div class="pers-dims-grid">
+              ${dims
+                .map(
+                  (d) => `
+                  <div class="pers-dim-item">
+                    <div class="pers-dim-top">
+                      <span>${escapeHtml(d.label)}</span>
+                      <span>${Number(d.score)}%</span>
+                    </div>
+                    <div class="pers-dim-bar"><div class="pers-dim-fill" style="width:${Math.min(100, Math.max(0, Number(d.score)))}%"></div></div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          `;
+          dimsEl.classList.remove('hidden');
+        } else {
+          dimsEl.classList.add('hidden');
+        }
+      }
+
       document.getElementById('pers-study').textContent = `“${data.personality.study}”`;
       document.getElementById('pers-traits').innerHTML = (data.personality.traits || [])
         .map((t) => `<span class="pixel-tag tag-gold-small">✦ ${escapeHtml(t)}</span>`)
@@ -497,6 +619,8 @@ profileForm?.addEventListener('submit', async (e) => {
     }
 
     profileForm.reset();
+    state.psychAnswers = {};
+    renderPsychQuiz(state.psychQuestions);
     profileFeedback.textContent = 'Card gerado e publicado! Baixe em PNG ou PDF para mandar no grupo.';
     profileFeedback.className = 'alert-ok';
   } catch (err) {
