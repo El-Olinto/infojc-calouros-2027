@@ -586,6 +586,7 @@ const CUSTOM_AVATAR_PNGS = {
   guardiao_empatico: '/assets/avatars/guardiao_empatico.png',
   espirito_livre: '/assets/avatars/espirito_livre.png',
   perfeccionista: '/assets/avatars/perfeccionista.png',
+  visionario: '/assets/avatars/visionario.png',
 };
 
 const CUSTOM_AVATAR_GIFS = {
@@ -599,6 +600,7 @@ const CUSTOM_AVATAR_GIFS = {
   guardiao_empatico: '/assets/avatars/guardiao_empatico_anim.gif',
   espirito_livre: '/assets/avatars/espirito_livre_anim.gif',
   perfeccionista: '/assets/avatars/perfeccionista_anim.gif',
+  visionario: '/assets/avatars/visionario_anim.gif',
 };
 
 function getCharacterSvg(key) {
