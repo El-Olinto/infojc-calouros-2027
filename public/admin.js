@@ -44,6 +44,7 @@ async function loadDashboard() {
   renderAdminFaq(data.faq || []);
   renderAdminProfiles(data.profiles || []);
   renderAdminStudents(data.students || []);
+  renderAdminCommission(data.commission || []);
 }
 
 function renderAdminFaq(items) {
@@ -137,6 +138,85 @@ function renderAdminStudents(items) {
   });
 }
 
+function resizeImageToDataUrl(file, maxSize = 320) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderAdminCommission(items) {
+  const count = document.getElementById('admin-commission-count');
+  const box = document.getElementById('admin-commission-list');
+  if (!box) return;
+  if (count) count.textContent = String(items.length);
+
+  box.innerHTML = items
+    .map(
+      (m) => `
+      <div class="admin-row" style="align-items:center;">
+        <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:200px;">
+          ${
+            m.photo_url
+              ? `<img src="${esc(m.photo_url)}" alt="${esc(m.nome)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1.5px solid var(--gold);" />`
+              : `<div style="width:44px;height:44px;border-radius:10px;background:#17448e;display:grid;place-items:center;font-weight:700;color:var(--gold-light);border:1.5px solid var(--gold);">FOTO</div>`
+          }
+          <div>
+            <strong>${esc(m.nome)}</strong>
+            <div class="muted-small">${esc(m.cargo)}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <label class="btn btn-sm btn-gold" style="cursor:pointer;">
+            ${m.photo_url ? 'Trocar Foto' : 'Enviar Foto'}
+            <input type="file" accept="image/*" style="display:none;" data-upload-comm="${m.id}" data-nome="${esc(m.nome)}" data-cargo="${esc(m.cargo)}" />
+          </label>
+          <button type="button" class="btn btn-sm btn-danger" data-del-comm="${m.id}">Remover</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+
+  box.querySelectorAll('[data-upload-comm]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const photoUrl = await resizeImageToDataUrl(file, 320);
+      await api(`/api/admin/commission/${input.dataset.uploadComm}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          nome: input.dataset.nome,
+          cargo: input.dataset.cargo,
+          photo_url: photoUrl,
+        }),
+      });
+      loadDashboard();
+    });
+  });
+
+  box.querySelectorAll('[data-del-comm]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api(`/api/admin/commission/${btn.dataset.delComm}`, { method: 'DELETE' });
+      loadDashboard();
+    });
+  });
+}
+
 async function checkSession() {
   try {
     await api('/api/admin/me');
@@ -163,7 +243,22 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         password: document.getElementById('login-pass').value,
       }),
     });
-    await checkSession();
+    await document.getElementById('commission-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('/api/admin/commission', {
+    method: 'POST',
+    body: JSON.stringify({
+      nome: document.getElementById('comm-nome').value,
+      cargo: document.getElementById('comm-cargo').value,
+      photo_url: '',
+      sort_order: 99,
+    }),
+  });
+  e.target.reset();
+  loadDashboard();
+});
+
+checkSession();
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -172,7 +267,22 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
 
 logoutBtn.addEventListener('click', async () => {
   await api('/api/admin/logout', { method: 'POST' });
-  checkSession();
+  document.getElementById('commission-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('/api/admin/commission', {
+    method: 'POST',
+    body: JSON.stringify({
+      nome: document.getElementById('comm-nome').value,
+      cargo: document.getElementById('comm-cargo').value,
+      photo_url: '',
+      sort_order: 99,
+    }),
+  });
+  e.target.reset();
+  loadDashboard();
+});
+
+checkSession();
 });
 
 document.getElementById('settings-form').addEventListener('submit', async (e) => {
@@ -214,6 +324,21 @@ document.getElementById('student-form').addEventListener('submit', async (e) => 
       inscricao: document.getElementById('stu-insc').value,
       cota: document.getElementById('stu-cota').value,
       colocacao: document.getElementById('stu-pos').value,
+    }),
+  });
+  e.target.reset();
+  loadDashboard();
+});
+
+document.getElementById('commission-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('/api/admin/commission', {
+    method: 'POST',
+    body: JSON.stringify({
+      nome: document.getElementById('comm-nome').value,
+      cargo: document.getElementById('comm-cargo').value,
+      photo_url: '',
+      sort_order: 99,
     }),
   });
   e.target.reset();

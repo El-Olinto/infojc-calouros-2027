@@ -191,6 +191,13 @@ class ProfileApproveRequest(BaseModel):
     approved: bool
 
 
+class CommissionMemberRequest(BaseModel):
+    nome: str = Field(..., min_length=2, max_length=80)
+    cargo: str = Field(..., min_length=2, max_length=120)
+    photo_url: str = Field(default="", max_length=350000)
+    sort_order: int = 99
+
+
 def compute_personality(body: ProfileCreateRequest) -> dict:
     scores = {k: 0 for k in PERSONALIDADES_CURSO}
 
@@ -291,6 +298,7 @@ def get_site_data():
         "quotaCounts": quota_counts,
         "quotaLabels": db.COTA_LABELS,
         "personalities": PERSONALIDADES_CURSO,
+        "commission": db.list_commission(),
         "profiles": db.list_profiles(include_unapproved=False),
     }
 
@@ -357,6 +365,7 @@ def admin_dashboard(_user: str = Depends(require_admin)):
         "settings": db.get_settings(),
         "faq": db.list_faq(),
         "students": db.list_approved_students(),
+        "commission": db.list_commission(),
         "profiles": db.list_profiles(include_unapproved=True),
     }
 
@@ -410,6 +419,26 @@ def admin_toggle_profile(profile_id: int, body: ProfileApproveRequest, _user: st
 def admin_delete_profile(profile_id: int, _user: str = Depends(require_admin)):
     if not db.delete_profile(profile_id):
         raise HTTPException(status_code=404, detail="Perfil não encontrado.")
+    return {"ok": True}
+
+
+@app.post("/api/admin/commission")
+def admin_add_commission(body: CommissionMemberRequest, _user: str = Depends(require_admin)):
+    member = db.create_commission_member(body.nome, body.cargo, body.photo_url, body.sort_order)
+    return {"ok": True, "member": member}
+
+
+@app.put("/api/admin/commission/{member_id}")
+def admin_update_commission(member_id: int, body: CommissionMemberRequest, _user: str = Depends(require_admin)):
+    if not db.update_commission_member(member_id, body.nome, body.cargo, body.photo_url):
+        raise HTTPException(status_code=404, detail="Membro não encontrado.")
+    return {"ok": True}
+
+
+@app.delete("/api/admin/commission/{member_id}")
+def admin_delete_commission(member_id: int, _user: str = Depends(require_admin)):
+    if not db.delete_commission_member(member_id):
+        raise HTTPException(status_code=404, detail="Membro não encontrado.")
     return {"ok": True}
 
 

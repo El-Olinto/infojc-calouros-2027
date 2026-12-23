@@ -4,6 +4,8 @@ const state = {
   quotaLabels: {},
   activeQuota: 'ALL',
   personalities: {},
+  commission: [],
+  commissionGridMode: false,
   profiles: [],
   faq: [],
   settings: {},
@@ -230,6 +232,46 @@ function renderProfiles(profiles) {
   });
 }
 
+function getInitials(name) {
+  const parts = String(name || '').replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'IF';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function renderCommission(members) {
+  const track = document.getElementById('commission-track');
+  const viewport = document.getElementById('commission-viewport');
+  if (!track || !viewport) return;
+
+  if (!members.length) {
+    track.innerHTML = '<p class="muted-small">Comissão ainda não cadastrada.</p>';
+    return;
+  }
+
+  const list = state.commissionGridMode ? members : [...members, ...members];
+  viewport.classList.toggle('grid-mode', state.commissionGridMode);
+
+  track.innerHTML = list
+    .map((m) => {
+      const photoHtml = m.photo_url
+        ? `<img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.nome)}" loading="lazy" />`
+        : `<span class="commission-initials">${escapeHtml(getInitials(m.nome))}</span>`;
+      return `
+        <article class="commission-card">
+          <div class="commission-photo">${photoHtml}</div>
+          <div class="commission-info">
+            <div class="commission-name">${escapeHtml(m.nome)}</div>
+            <div class="commission-role">${escapeHtml(m.cargo)}</div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  track.style.setProperty('--commission-duration', `${Math.max(28, members.length * 3.8)}s`);
+}
+
 function renderFaq(items) {
   const list = document.getElementById('faq-list');
   if (!list) return;
@@ -313,6 +355,7 @@ async function loadSiteData() {
   state.quotaCounts = data.quotaCounts || {};
   state.quotaLabels = data.quotaLabels || {};
   state.personalities = data.personalities || {};
+  state.commission = data.commission || [];
   state.profiles = data.profiles || [];
   state.faq = data.faq || [];
 
@@ -325,6 +368,7 @@ async function loadSiteData() {
   renderApprovedMural();
   renderCharactersStrip();
   renderProfiles(state.profiles);
+  renderCommission(state.commission);
   renderFaq(state.faq);
 }
 
@@ -501,6 +545,14 @@ navLinks?.querySelectorAll('a').forEach((link) => {
     navLinks.classList.remove('open');
     navToggle?.setAttribute('aria-expanded', 'false');
   });
+});
+
+// Toggle carrossel / grade da Comissão
+const toggleCommBtn = document.getElementById('toggle-commission-view');
+toggleCommBtn?.addEventListener('click', () => {
+  state.commissionGridMode = !state.commissionGridMode;
+  toggleCommBtn.textContent = state.commissionGridMode ? 'VOLTAR A PASSAR NA TELA' : 'VER TODOS EM GRADE';
+  renderCommission(state.commission);
 });
 
 // Init

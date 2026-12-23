@@ -165,6 +165,24 @@
         </form>
         <div class="admin-list" id="admin-students-list"></div>
       </div>
+
+      <!-- COMISSÃO DE INFORMÁTICA -->
+      <div class="admin-card">
+        <h2>5. Comissão de Informática (<span id="admin-commission-count">0</span>)</h2>
+        <p class="muted-small">Envie a foto de cada integrante diretamente abaixo (ela é redimensionada e salva no banco de dados).</p>
+        <form id="commission-form" class="form-row-2" style="align-items:end;">
+          <div class="field-group">
+            <label for="comm-nome">Nome</label>
+            <input type="text" id="comm-nome" required placeholder="Ex.: Fulano (Apelido)" />
+          </div>
+          <div class="field-group">
+            <label for="comm-cargo">Cargo / Núcleo</label>
+            <input type="text" id="comm-cargo" required placeholder="Ex.: Comunicação & Design" />
+          </div>
+          <button type="submit" class="btn btn-gold">ADICIONAR INTEGRANTE</button>
+        </form>
+        <div class="admin-list" id="admin-commission-list"></div>
+      </div>
     </section>
   </main>
 

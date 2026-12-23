@@ -125,6 +125,24 @@ DEFAULT_FAQ = [
 ]
 
 
+DEFAULT_COMMISSION = [
+    {"nome": "Rafael Barbosa (Rafão)", "cargo": "Representação Geral • Financeiro/Logística", "photo_url": "", "sort_order": 1},
+    {"nome": "Guilherme Olinto", "cargo": "Representação Geral", "photo_url": "", "sort_order": 2},
+    {"nome": "Carine Ruane", "cargo": "Representação Geral", "photo_url": "", "sort_order": 3},
+    {"nome": "Nycolle Pryscilla", "cargo": "Representação Geral", "photo_url": "", "sort_order": 4},
+    {"nome": "D'Lucca", "cargo": "Líder de Turma • Acadêmico e Apoio Técnico", "photo_url": "", "sort_order": 5},
+    {"nome": "Maryna", "cargo": "Líder de Turma • Comunicação & Design", "photo_url": "", "sort_order": 6},
+    {"nome": "Baixinha", "cargo": "Comunicação & Design", "photo_url": "", "sort_order": 7},
+    {"nome": "Samuel", "cargo": "Comunicação & Design", "photo_url": "", "sort_order": 8},
+    {"nome": "João Frango", "cargo": "Eventos & Esportes", "photo_url": "", "sort_order": 9},
+    {"nome": "Mariana Kelly", "cargo": "Eventos & Esportes", "photo_url": "", "sort_order": 10},
+    {"nome": "Mariane Eloise", "cargo": "Eventos & Esportes", "photo_url": "", "sort_order": 11},
+    {"nome": "Rebeca", "cargo": "Acadêmico e Apoio Técnico", "photo_url": "", "sort_order": 12},
+    {"nome": "Naycha", "cargo": "Acadêmico e Apoio Técnico", "photo_url": "", "sort_order": 13},
+    {"nome": "Endryws Bernardo (Maguila)", "cargo": "Financeiro/Logística", "photo_url": "", "sort_order": 14},
+]
+
+
 def _ensure_column(cur, table: str, col: str, col_def: str) -> None:
     if USE_POSTGRES:
         cur.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {col_def}")
@@ -191,6 +209,18 @@ def init_db() -> None:
             """
         )
 
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS commission_members (
+                id {pk_type},
+                nome TEXT NOT NULL,
+                cargo TEXT NOT NULL,
+                photo_url TEXT NOT NULL DEFAULT '',
+                sort_order INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
+
         # Safe migrations for existing DBs
         _ensure_column(cur, "approved_students", "cota", "TEXT NOT NULL DEFAULT 'AC'")
         _ensure_column(cur, "approved_students", "colocacao", "TEXT NOT NULL DEFAULT ''")
@@ -224,6 +254,14 @@ def init_db() -> None:
             seed_students(cur)
         else:
             backfill_student_quotas(cur)
+
+        cur.execute("SELECT COUNT(*) FROM commission_members")
+        if cur.fetchone()[0] == 0:
+            for m in DEFAULT_COMMISSION:
+                cur.execute(
+                    f"INSERT INTO commission_members (nome, cargo, photo_url, sort_order) VALUES ({_ph(4)})",
+                    (m["nome"], m["cargo"], m["photo_url"], m["sort_order"]),
+                )
 
         conn.commit()
     finally:
@@ -564,6 +602,65 @@ def delete_profile(profile_id: int) -> bool:
     try:
         cur = conn.cursor()
         cur.execute(f"DELETE FROM freshman_profiles WHERE id = {_ph(1)}", (int(profile_id),))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def list_commission() -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id, nome, cargo, photo_url, sort_order FROM commission_members ORDER BY sort_order ASC, id ASC")
+        return _fetch_all(cur)
+    finally:
+        conn.close()
+
+
+def create_commission_member(nome: str, cargo: str, photo_url: str = "", sort_order: int = 99) -> dict[str, Any]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        vals = (nome.strip()[:80], cargo.strip()[:120], photo_url.strip(), int(sort_order))
+        if USE_POSTGRES:
+            cur.execute(
+                "INSERT INTO commission_members (nome, cargo, photo_url, sort_order) VALUES (%s, %s, %s, %s) RETURNING id, nome, cargo, photo_url, sort_order",
+                vals,
+            )
+            row = _fetch_one(cur)
+        else:
+            cur.execute(
+                "INSERT INTO commission_members (nome, cargo, photo_url, sort_order) VALUES (?, ?, ?, ?)",
+                vals,
+            )
+            cur.execute("SELECT id, nome, cargo, photo_url, sort_order FROM commission_members WHERE id = ?", (cur.lastrowid,))
+            row = _fetch_one(cur)
+        conn.commit()
+        return row or {}
+    finally:
+        conn.close()
+
+
+def update_commission_member(member_id: int, nome: str, cargo: str, photo_url: str) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"UPDATE commission_members SET nome = {_ph(1)}, cargo = {_ph(1)}, photo_url = {_ph(1)} WHERE id = {_ph(1)}",
+            (nome.strip()[:80], cargo.strip()[:120], photo_url.strip(), int(member_id)),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def delete_commission_member(member_id: int) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM commission_members WHERE id = {_ph(1)}", (int(member_id),))
         conn.commit()
         return cur.rowcount > 0
     finally:
