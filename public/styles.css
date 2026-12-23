@@ -1204,3 +1204,281 @@ body {
 }
 
 .footer-links a:hover { text-decoration: underline; }
+
+/* ANCHOR OFFSET FOR STICKY NAV */
+section[id],
+div[id] {
+  scroll-margin-top: 78px;
+}
+
+/* =========================================================
+   OTIMIZAÇÃO COMPLETA PARA MOBILE (iOS & ANDROID)
+   ========================================================= */
+@media (max-width: 768px) {
+  body {
+    /* Evita engasgos e esticamento do grid no iOS Safari / Android Chrome */
+    background-attachment: scroll;
+    background-size: 32px 32px, 32px 32px, 100% 100%;
+  }
+
+  .speed-stripe {
+    width: 120px;
+  }
+
+  .nav-inner {
+    padding: 8px 14px;
+    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-brand {
+    justify-content: center;
+    font-size: 0.98rem;
+  }
+
+  /* Barra de navegação horizontal deslizável (evita navbar gigante no mobile) */
+  .nav-links {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+    padding-bottom: 2px;
+    justify-content: flex-start;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links a {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 0.8rem;
+  }
+
+  .page-wrap {
+    padding: 16px 12px 36px;
+    gap: 20px;
+  }
+
+  .hero-panel {
+    padding: 20px 16px;
+    border-radius: 18px;
+    gap: 14px;
+  }
+
+  .deco-code {
+    top: 56px;
+    left: 12px;
+    font-size: 1.05rem;
+    opacity: 0.6;
+  }
+
+  .deco-braces {
+    top: 56px;
+    right: 12px;
+    font-size: 1.1rem;
+    opacity: 0.6;
+  }
+
+  .deco-tetris,
+  .deco-spark.s2 {
+    display: none;
+  }
+
+  .hero-logo-img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .gold-display {
+    font-size: clamp(2.25rem, 11vw, 3.1rem);
+  }
+
+  .script-accent {
+    font-size: clamp(1.7rem, 8vw, 2.3rem);
+    margin-top: -12px;
+  }
+
+  .hero-sub {
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .notice-pill {
+    font-size: 0.78rem;
+    padding: 9px 12px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  /* Vídeo 2027.1 vertical perfeitamente enquadrado na tela do celular */
+  .video-panel {
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .video-frame {
+    max-width: 300px;
+    max-height: 68vh;
+    border-radius: 20px;
+  }
+
+  .verify-panel,
+  .mural-panel,
+  .card-section,
+  .light-card,
+  .dark-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  /* Previne zoom automático indesejado no iOS ao focar inputs */
+  .field-group input,
+  .field-group select,
+  .field-group textarea,
+  .search-box input {
+    font-size: 16px;
+    padding: 11px 12px;
+  }
+
+  .step-block {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .mono-index {
+    padding-top: 0;
+    font-size: 0.72rem;
+  }
+
+  .quota-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .quota-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quota-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 7px 11px;
+  }
+
+  .approved-grid {
+    grid-template-columns: 1fr;
+    max-height: 290px;
+  }
+
+  /* Carrossel horizontal com snap para os 7 personagens 2D no mobile */
+  .chars-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+
+  .chars-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .char-mini {
+    flex: 0 0 118px;
+    scroll-snap-align: start;
+    padding: 10px 8px;
+  }
+
+  .pers-header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .pers-meta {
+    align-items: center;
+  }
+
+  .pers-traits {
+    justify-content: center;
+  }
+
+  .export-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .export-actions .btn {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .profile-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .profile-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .course-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .tab-btn {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .lineage-bar {
+    font-size: 0.78rem;
+    gap: 6px;
+    padding: 12px 10px;
+  }
+
+  .footer-bar {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .footer-links {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .profile-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
