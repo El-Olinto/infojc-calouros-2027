@@ -3,28 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#050C26" />
-  <title>INFOJC • Portal dos Calouros 2027 (IFRN João Câmara)</title>
+  <meta name="theme-color" content="#17448E" />
+  <title>INFOJC 2027.1 • Portal dos Calouros (IFRN João Câmara)</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="pixel-bg-left" aria-hidden="true"></div>
-  <div class="pixel-bg-right" aria-hidden="true"></div>
+  <!-- Faixa diagonal dourada estilo Grid SEMADEC -->
+  <div class="semadec-top-bar" aria-hidden="true">
+    <div class="speed-stripe"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+  </div>
 
   <header class="top-nav">
     <div class="nav-inner">
       <a href="#" class="nav-brand">
-        <span class="brand-dot"></span>
-        <span>INFOJC <strong>2027</strong></span>
+        <span class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="#E6B641" stroke-width="2" stroke-dasharray="3 2"/>
+            <path d="M12 12 H28 V22 C28 27 20 31 20 31 C20 31 12 27 12 22 Z" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+            <line x1="20" y1="12" x2="20" y2="30" stroke="#FFFFFF" stroke-width="1.5"/>
+            <line x1="12" y1="20" x2="28" y2="20" stroke="#FFFFFF" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <span>INFOJC <strong>2027.1</strong></span>
       </a>
       <nav class="nav-links" aria-label="Navegação principal">
-        <a href="#consulta">Aprovação</a>
-        <a href="#mural-aprovados">37 Aprovados</a>
-        <a href="#apresentacao">Apresentação</a>
+        <a href="#consulta">Aprovação &amp; Cotas</a>
+        <a href="#personalidades">7 Personalidades</a>
         <a href="#curso">O Curso</a>
         <a href="#faq">FAQ IFJC</a>
         <a href="/admin" class="nav-admin">Admin</a>
@@ -33,24 +44,45 @@
   </header>
 
   <main class="page-wrap">
-    <!-- BLOCO 1: HERO + VÍDEO 2027.1 VERTICAL -->
+    <!-- BLOCO 1: HERO GRID SEMADEC + VÍDEO 2027.1 VERTICAL -->
     <section class="hero-grid">
       <div class="hero-panel">
-        <div class="pixel-corner-tl" aria-hidden="true"></div>
-        <div class="pixel-corner-br" aria-hidden="true"></div>
+        <!-- Motivos decorativos do PSD Grid SEMADEC -->
+        <span class="deco-code" aria-hidden="true">&lt;/&gt;</span>
+        <span class="deco-braces" aria-hidden="true">{ }</span>
+        <span class="deco-spark s1" aria-hidden="true">✦</span>
+        <span class="deco-spark s2" aria-hidden="true">✦</span>
+        <span class="deco-tetris t1" aria-hidden="true"></span>
+        <span class="deco-tetris t2" aria-hidden="true"></span>
 
         <div class="hero-top-row">
-          <span class="pixel-tag tag-gold" id="hero-badge">TURNO TARDE • VESPERTINO</span>
+          <span class="pixel-tag tag-gold" id="hero-badge">TURMA 2027.1 • TURNO VESPERTINO</span>
           <span class="pixel-tag tag-outline" id="approved-badge">37 APROVADOS</span>
         </div>
 
-        <div class="momentum-lockup">
-          <div class="bg-giant-word" aria-hidden="true">INFOJC</div>
-          <h1 class="fg-headline" id="hero-title">BEM-VINDOS, CALOUROS 2027!</h1>
+        <div class="semadec-hero-center">
+          <!-- Brasão Oficial Estilizado -->
+          <div class="hero-crest" aria-hidden="true">
+            <svg viewBox="0 0 96 96" width="66" height="66">
+              <path d="M22 72 C10 56 12 30 28 16 M74 72 C86 56 84 30 68 16" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5"/>
+              <path d="M30 24 H66 V48 C66 64 48 74 48 74 C48 74 30 64 30 48 Z" fill="rgba(12,36,82,0.75)" stroke="#FFFFFF" stroke-width="3"/>
+              <line x1="48" y1="24" x2="48" y2="73" stroke="#FFFFFF" stroke-width="2"/>
+              <line x1="30" y1="46" x2="66" y2="46" stroke="#FFFFFF" stroke-width="2"/>
+              <circle cx="39" cy="35" r="3" fill="#F8D872"/>
+              <circle cx="57" cy="35" r="3" fill="#F8D872"/>
+              <rect x="35" y="52" width="8" height="6" rx="1" fill="#F8D872"/>
+              <rect x="53" y="52" width="8" height="6" rx="1" fill="#FFFFFF"/>
+            </svg>
+          </div>
+
+          <div class="semadec-lockup">
+            <h1 class="gold-display" id="hero-title">BEM-VINDOS!</h1>
+            <div class="script-accent" id="hero-script">calouros!</div>
+          </div>
         </div>
 
         <p class="hero-sub" id="hero-subtitle">
-          Parabéns pela aprovação em Informática no IFRN Campus João Câmara! Explore o curso, conheça a turma e tire suas dúvidas.
+          O curso de Informática do IFRN Campus João Câmara parabeniza os 37 novos aprovados no Exame de Seleção 2027. Descubra sua personalidade na turma, exporte seu card e conheça tudo sobre o IFJC!
         </p>
 
         <div class="notice-pill" id="notice-banner">
@@ -58,8 +90,8 @@
         </div>
 
         <div class="hero-actions">
-          <a href="#consulta" class="btn btn-gold">CONFERIR MINHA VAGA</a>
-          <a href="#apresentacao" class="btn btn-ghost">ME APRESENTAR À TURMA</a>
+          <a href="#personalidades" class="btn btn-gold">DESCOBRIR MINHA PERSONALIDADE</a>
+          <a href="#consulta" class="btn btn-ghost">VER 37 APROVADOS &amp; COTAS</a>
         </div>
       </div>
 
@@ -81,7 +113,7 @@
           </video>
         </div>
         <p class="video-caption" id="video-caption">
-          Dê o play para sentir a energia da sua nova turma no IFJC!
+          Aperte o play e sinta o clima da sua nova turma!
         </p>
       </aside>
     </section>
@@ -89,7 +121,7 @@
     <!-- TELÃO ANIMADO -->
     <section class="telao-panel" aria-label="Telão dos aprovados">
       <div class="telao-header">
-        <span class="pixel-tag tag-gold-small">TELÃO DOS APROVADOS</span>
+        <span class="pixel-tag tag-gold-small">TELÃO OFICIAL • INFOJC 2027.1</span>
         <span class="telao-status" id="telao-status">CARREGANDO APROVADOS...</span>
       </div>
       <div class="telao-viewport">
@@ -97,12 +129,12 @@
       </div>
     </section>
 
-    <!-- BLOCO 2: CONSULTA DE APROVAÇÃO + MURAL DOS 37 -->
+    <!-- BLOCO 2: CONSULTA OFICIAL + MURAL DOS 37 APROVADOS COM COTAS -->
     <section id="consulta" class="split-section">
       <div class="verify-panel" aria-live="polite">
         <div class="panel-header">
           <div>
-            <span class="mono-step">[ CONSULTA OFICIAL ]</span>
+            <span class="mono-step">[ CONSULTA OFICIAL • RESULTADO FINAL ]</span>
             <h2>CONFIRA SUA APROVAÇÃO</h2>
           </div>
           <div class="arrow-badge" aria-hidden="true">★</div>
@@ -128,34 +160,39 @@
           <div id="error-box" class="alert-error hidden" role="alert"></div>
 
           <button type="submit" id="submit-btn" class="btn btn-primary">
-            <span class="btn-label">VALIDAR APROVAÇÃO</span>
+            <span class="btn-label">VALIDAR MINHA VAGA</span>
             <span class="btn-spinner hidden" aria-hidden="true"></span>
           </button>
         </form>
 
         <div id="success-card" class="success-card hidden">
-          <div class="pixel-tag tag-gold">VAGA CONFIRMADA • IFJC 2027</div>
+          <div class="success-badges">
+            <span class="pixel-tag tag-gold">VAGA CONFIRMADA • 2027.1</span>
+            <span class="quota-badge" id="approved-quota-badge">AC</span>
+          </div>
           <h3>Parabéns, <span id="approved-name"></span>!</h3>
-          <p class="success-msg">
+          <p class="success-msg" id="approved-details">
             Seu nome está confirmado na lista oficial de <strong>Informática — Vespertino</strong> do IFRN Campus João Câmara.
-            Seja muito bem-vindo(a) à turma 2027.1!
           </p>
           <div class="success-actions">
-            <a href="#apresentacao" class="btn btn-primary">PREENCHER PERFIL DE CALOURO</a>
+            <a href="#personalidades" class="btn btn-primary">GERAR MEU CARD DE PERSONALIDADE</a>
             <button type="button" id="reset-verify-btn" class="btn btn-outline-dark">CONSULTAR OUTRO NOME</button>
           </div>
         </div>
       </div>
 
-      <!-- MURAL DOS 37 APROVADOS -->
+      <!-- MURAL DOS 37 APROVADOS DIFERENCIADO POR COTA -->
       <div id="mural-aprovados" class="mural-panel">
         <div class="mural-top">
           <div>
-            <span class="mono-step">[ LISTA OFICIAL • 2027.1 ]</span>
-            <h2>MURAL DOS APROVADOS</h2>
+            <span class="mono-step">[ 37 APROVADOS • DIFERENCIADOS POR COTA ]</span>
+            <h2>MURAL OFICIAL DA TURMA</h2>
           </div>
           <span class="count-pill" id="mural-count">37</span>
         </div>
+
+        <div class="quota-filters" id="quota-filters" role="tablist" aria-label="Filtrar por cota"></div>
+
         <div class="search-box">
           <input type="search" id="search-approved" placeholder="Buscar seu nome ou de um colega..." aria-label="Filtrar aprovados" />
         </div>
@@ -163,23 +200,26 @@
       </div>
     </section>
 
-    <!-- BLOCO 3: FORMULÁRIO INTERATIVO + MURAL DA TURMA -->
-    <section id="apresentacao" class="card-section">
+    <!-- BLOCO 3: 7 PERSONALIDADES + FORMULÁRIO INTERATIVO + EXPORT PNG/PDF + MURAL -->
+    <section id="personalidades" class="card-section">
       <div class="section-head">
-        <span class="pixel-tag tag-gold">INTERAÇÃO DA TURMA</span>
-        <h2>APRESENTE-SE PARA OS COLEGAS!</h2>
-        <p>Conte de onde você vem e o que mais te empolga em Informática. Seu card aparece aqui no Mural da Turma.</p>
+        <span class="pixel-tag tag-gold">TESTE OFICIAL DA TURMA 2027.1</span>
+        <h2>DESCUBRA SUA PERSONALIDADE NO CURSO!</h2>
+        <p>Responda o formulário abaixo para receber seu personagem 2D, seu laudo oficial e exportar o card em <strong>PNG</strong> ou <strong>PDF</strong> para mandar no grupo!</p>
       </div>
+
+      <!-- Vitrine dos 7 Personagens 2D -->
+      <div class="chars-strip" id="chars-strip" aria-label="As 7 personalidades do curso"></div>
 
       <div class="interaction-grid">
         <form id="profile-form" class="light-card" novalidate>
           <div class="form-row-2">
             <div class="field-group">
-              <label for="prof-nome">Seu nome <span class="req">*</span></label>
-              <input type="text" id="prof-nome" required maxlength="80" placeholder="Ex.: Maria Clara" />
+              <label for="prof-nome">Nome completo (ou como prefere ser chamado) <span class="req">*</span></label>
+              <input type="text" id="prof-nome" required maxlength="80" placeholder="Ex.: Maria Clara Silva" />
             </div>
             <div class="field-group">
-              <label for="prof-apelido">Apelido / @insta</label>
+              <label for="prof-apelido">Apelido ou @insta</label>
               <input type="text" id="prof-apelido" maxlength="40" placeholder="Ex.: @mariaclara" />
             </div>
           </div>
@@ -190,70 +230,100 @@
               <input type="text" id="prof-cidade" maxlength="60" placeholder="Ex.: João Câmara / Poço Branco" />
             </div>
             <div class="field-group">
-              <label for="prof-area">O que mais te chama atenção?</label>
+              <label for="prof-area">O que mais te empolga no curso?</label>
               <select id="prof-area">
-                <option value="Programação">Programação &amp; Apps</option>
-                <option value="Web & Design">Web &amp; Design</option>
-                <option value="Jogos Digitais">Jogos Digitais</option>
-                <option value="Redes & Infra">Redes &amp; Servidores</option>
-                <option value="Robótica & Hardware">Robótica &amp; Hardware</option>
-                <option value="IA & Dados">IA &amp; Dados</option>
+                <option value="Web & Design">Criar sites, apps &amp; visual bonito</option>
+                <option value="Programação">Programar e resolver desafios</option>
+                <option value="Jogos Digitais">Jogos digitais &amp; criatividade</option>
+                <option value="Robótica & Hardware">Hardware, robótica &amp; testar tudo</option>
+                <option value="Redes & Infra">Internet, servidores &amp; bastidores</option>
+                <option value="IA & Dados">Inteligência Artificial &amp; análise</option>
+                <option value="Projetos & Gestão">Liderar e organizar projetos</option>
+                <option value="Comunicação & Eventos">Apresentar, eventos &amp; enturmar</option>
               </select>
             </div>
           </div>
 
           <div class="form-row-2">
             <div class="field-group">
-              <label for="prof-reacao">Quando dá erro no PC/código, você...</label>
-              <select id="prof-reacao">
-                <option value="print">Coloca print/console.log em tudo</option>
-                <option value="inspecionar">Abre o Inspecionar e ajusta o layout</option>
-                <option value="reiniciar">Checa o cabo, Wi-Fi e dá um ping</option>
-                <option value="desmontar">Pega a chave de fenda e abre o PC</option>
-                <option value="planilha">Investiga os dados e tabelas</option>
-                <option value="fps">Culpa o lag / queda de FPS</option>
+              <label for="prof-grupo">Num trabalho em grupo, você costuma...</label>
+              <select id="prof-grupo">
+                <option value="visual">Caprichar no visual e deixar tudo lindo</option>
+                <option value="salvar">Aparecer na hora H pra salvar o projeto</option>
+                <option value="organizar">Dividir as tarefas e garantir o prazo</option>
+                <option value="testar">Testar ferramentas novas e ideias malucas</option>
+                <option value="analisar">Revisar tudo e achar o detalhe escondido</option>
+                <option value="apresentar">Pegar o microfone e apresentar na frente</option>
+                <option value="focar">Mergulhar de cabeça até bater a meta</option>
               </select>
             </div>
             <div class="field-group">
-              <label for="prof-combustivel">Seu combustível oficial de estudo</label>
-              <select id="prof-combustivel">
-                <option value="cafe">Café forte + tela cheia</option>
-                <option value="lofi">Lo-fi + tema escuro</option>
-                <option value="energetico">Energético + RGB</option>
-                <option value="cabo">Terminal aberto + cabo de rede</option>
-                <option value="solda">Fio, placa e curiosidade</option>
-                <option value="dados">Planilha organizada + lógica</option>
+              <label for="prof-imprevisto">Se algo dá errado 5 min antes da entrega...</label>
+              <select id="prof-imprevisto">
+                <option value="criativo">Improviso algo ainda mais criativo</option>
+                <option value="desenrolar">Mantenho a calma e resolvo o B.O.</option>
+                <option value="plano_b">Já tinha um plano B salvo na pasta</option>
+                <option value="fuçar">Saio clicando em tudo até voltar</option>
+                <option value="observar">Respiro, analiso a causa e conserto</option>
+                <option value="acalmar">Acalmo o grupo e seguro a onda na fala</option>
+                <option value="insistir">Não saio dali enquanto não vencer</option>
               </select>
             </div>
+          </div>
+
+          <div class="field-group">
+            <label for="prof-horario">Quando seu cérebro rende no nível máximo?</label>
+            <select id="prof-horario">
+              <option value="madrugada">De noite / madrugada com fone no talo</option>
+              <option value="pressao">Na adrenalina da reta final</option>
+              <option value="planejado">Com tudo planejado e lista checada</option>
+              <option value="qualquer_hora">Qualquer hora que descubro algo novo</option>
+              <option value="silencio">No silêncio total, pensando com calma</option>
+              <option value="com_gente">Trocando ideia com a galera</option>
+              <option value="cafe">Com café (ou água gelada) e foco total</option>
+            </select>
           </div>
 
           <div class="field-group">
             <label for="prof-expectativa">Sua maior expectativa no IFRN</label>
-            <input type="text" id="prof-expectativa" maxlength="160" placeholder="Ex.: Aprender a programar e participar dos projetos!" />
+            <input type="text" id="prof-expectativa" maxlength="160" placeholder="Ex.: Fazer amizades, aprender muito e participar da SEMADEC!" />
           </div>
 
           <div class="field-group">
-            <label for="prof-recado">Recado para a turma 2027</label>
+            <label for="prof-recado">Recado para a turma 2027.1</label>
             <textarea id="prof-recado" rows="2" maxlength="240" placeholder="Mande um salve para os futuros colegas..."></textarea>
           </div>
 
           <div id="profile-feedback" class="hidden"></div>
 
+          <!-- CARD RESULTADO GERADO COM PERSONAGEM 2D + EXPORT PNG/PDF -->
           <div id="personality-result" class="personality-box hidden">
-            <span class="pixel-tag tag-gold" id="pers-code">LAUDO TÉCNICO</span>
-            <h3 id="pers-title"></h3>
+            <div class="pers-header">
+              <div class="pers-avatar-wrap" id="pers-avatar"></div>
+              <div class="pers-meta">
+                <span class="pixel-tag tag-gold" id="pers-code">ESTUDO OFICIAL</span>
+                <div class="pers-student-name" id="pers-student-name"></div>
+                <h3 id="pers-title"></h3>
+                <p class="pers-tagline" id="pers-tagline"></p>
+              </div>
+            </div>
             <p class="pers-study" id="pers-study"></p>
-            <button type="button" id="copy-pers-btn" class="btn btn-gold">COPIAR RESULTADO PRO GRUPO</button>
+            <div class="pers-traits" id="pers-traits"></div>
+            <div class="export-actions">
+              <button type="button" id="download-png-btn" class="btn btn-gold">⬇ BAIXAR CARD PNG</button>
+              <button type="button" id="download-pdf-btn" class="btn btn-primary-sm">⬇ BAIXAR CARD PDF</button>
+              <button type="button" id="copy-pers-btn" class="btn btn-ghost-sm">COPIAR TEXTO PRO GRUPO</button>
+            </div>
           </div>
 
           <button type="submit" id="profile-submit-btn" class="btn btn-primary">
-            DESCOBRIR MINHA PERSONALIDADE &amp; PUBLICAR
+            GERAR MINHA PERSONALIDADE &amp; PUBLICAR NO MURAL
           </button>
         </form>
 
         <div class="profiles-wall">
           <div class="wall-header">
-            <h3>MURAL DA TURMA</h3>
+            <h3>MURAL DA TURMA 2027.1</h3>
             <span class="mono-mini" id="profiles-count">0 calouros</span>
           </div>
           <div class="profiles-list" id="profiles-list"></div>
@@ -261,12 +331,12 @@
       </div>
     </section>
 
-    <!-- BLOCO 4: CONHEÇA O CURSO + MINI QUIZ + CHECKLIST -->
+    <!-- BLOCO 4: CONHEÇA O CURSO + CHECKLIST DE MATRÍCULA -->
     <section id="curso" class="card-section">
       <div class="section-head">
         <span class="pixel-tag tag-gold">CONHEÇA O CURSO</span>
-        <h2>TUDO SOBRE INFORMÁTICA NO IFJC</h2>
-        <p>Descubra o que você vai aprender do 1º ao 4º ano, faça o quiz de perfil e organize sua matrícula.</p>
+        <h2>TRILHA DE INFORMÁTICA &amp; PRÓXIMOS PASSOS</h2>
+        <p>Veja o que você vai viver do 1º ao 4º ano no IFJC e acompanhe seu checklist até o primeiro dia de aula.</p>
       </div>
 
       <div class="course-tabs" role="tablist">
@@ -277,26 +347,16 @@
       </div>
       <div class="tab-content" id="course-tab-content"></div>
 
-      <div class="tools-grid">
-        <!-- MINI QUIZ -->
-        <div class="dark-card">
-          <span class="pixel-tag tag-gold-small">MINI QUIZ</span>
-          <h3>Qual área de TI combina com você?</h3>
-          <div id="quiz-box"></div>
-        </div>
-
-        <!-- CHECKLIST DE MATRÍCULA -->
-        <div class="dark-card">
-          <div class="checklist-head">
-            <div>
-              <span class="pixel-tag tag-gold-small">PRÓXIMOS PASSOS</span>
-              <h3>Checklist de Matrícula</h3>
-            </div>
-            <span class="mono-mini" id="checklist-progress">0/6</span>
+      <div class="dark-card">
+        <div class="checklist-head">
+          <div>
+            <span class="pixel-tag tag-gold-small">CHECKLIST DO CALOURO</span>
+            <h3>Organize sua Matrícula</h3>
           </div>
-          <p class="muted-small">Seu progresso fica salvo neste dispositivo.</p>
-          <ul class="checklist" id="matricula-checklist"></ul>
+          <span class="mono-mini" id="checklist-progress">0/6</span>
         </div>
+        <p class="muted-small">Marque o que você já resolveu (fica salvo neste dispositivo).</p>
+        <ul class="checklist" id="matricula-checklist"></ul>
       </div>
     </section>
 
@@ -305,10 +365,23 @@
       <div class="section-head">
         <span class="pixel-tag tag-gold">DÚVIDAS FREQUENTES</span>
         <h2>FAQ DO IFJC</h2>
-        <p>Tudo o que todo calouro pergunta antes do primeiro dia de aula.</p>
+        <p>Tudo o que todo calouro pergunta antes do primeiro dia de aula no Campus João Câmara.</p>
       </div>
       <div class="faq-list" id="faq-list"></div>
     </section>
+
+    <!-- LINHAGEM GRID SEMADEC + FOOTER -->
+    <div class="lineage-bar">
+      <span>INFO 2024.1</span>
+      <span class="plus">+</span>
+      <span>INFO 2025.1</span>
+      <span class="plus">+</span>
+      <span>INFO 2026.1M</span>
+      <span class="plus">+</span>
+      <span>INFO 2026.1V</span>
+      <span class="plus">+</span>
+      <span class="lineage-now">INFO 2027.1</span>
+    </div>
 
     <footer class="footer-bar">
       <div class="footer-left">
@@ -323,6 +396,7 @@
     </footer>
   </main>
 
+  <script src="/characters.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

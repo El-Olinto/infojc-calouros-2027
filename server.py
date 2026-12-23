@@ -41,6 +41,73 @@ COOKIE_NAME = "infojc_admin_session"
 SESSION_TTL = 60 * 60 * 12  # 12h
 
 
+PERSONALIDADES_CURSO = {
+    "criativo_madrugada": {
+        "title": "O(a) Criativo(a) da Madrugada",
+        "short": "Criativo da Madrugada",
+        "code": "ESTUDO DE CRIATIVIDADE NOTURNA • IFJC-01",
+        "tagline": "47 abas abertas e uma estética impecável.",
+        "study": "Levantamentos do Observatório de Produtividade Estudantil indicam que 93,8% das pessoas com esse perfil têm as melhores ideias depois das 22h e transformam qualquer trabalho simples da escola em capa de revista.",
+        "traits": ["Olho clínico pro visual", "Ideias fora da caixa", "Rende melhor com fone"],
+        "accent": "#F8D872",
+    },
+    "resolvedor_bo": {
+        "title": "O(a) Resolvedor(a) de B.O.",
+        "short": "Resolvedor de B.O.",
+        "code": "RELATÓRIO DE CRISE ACADÊMICA • IFJC-02",
+        "tagline": "Calma sob pressão quando tudo resolve travar.",
+        "study": "Dados de campo no campus comprovam que, quando o computador trava 2 minutos antes da apresentação ou o projeto decide falhar, toda a sala olha automaticamente para você — e, por algum milagre estatístico, você dá um jeito.",
+        "traits": ["Sangue frio", "Desenrolado(a)", "Salva apresentações"],
+        "accent": "#60A5FA",
+    },
+    "estrategista": {
+        "title": "O(a) Estrategista do Grupo",
+        "short": "Estrategista do Grupo",
+        "code": "PARECER DE GESTÃO DE TURMA • IFJC-03",
+        "tagline": "Já chegou sabendo a data de todas as provas.",
+        "study": "Pesquisas longitudinais mostram que 96,4% dos grupos escolares só entregam no prazo graças a alguém com o seu perfil: você divide as tarefas, cobra os sumidos com educação e salva a nota da equipe inteira.",
+        "traits": ["Organização nível pro", "Liderança natural", "Zero atraso"],
+        "accent": "#34D399",
+    },
+    "curioso_sem_freio": {
+        "title": "O(a) Curioso(a) Sem Freio",
+        "short": "Curioso Sem Freio",
+        "code": "DOSSIÊ DE EXPLORAÇÃO PRÁTICA • IFJC-04",
+        "tagline": "Clica em tudo pra ver o que acontece.",
+        "study": "Evidências comportamentais revelam que você não consegue ver uma ferramenta nova, um site diferente ou um equipamento de laboratório sem testar tudo — sempre com um 'e se a gente fizesse assim?' na ponta da língua.",
+        "traits": ["Mão na massa", "Descobre novidades antes", "Aprende testando"],
+        "accent": "#FB923C",
+    },
+    "mente_analitica": {
+        "title": "O(a) Mente Analítica",
+        "short": "Mente Analítica",
+        "code": "NOTA OBSERVACIONAL • IFJC-05",
+        "tagline": "Fala pouco, mas quando fala resolve tudo.",
+        "study": "Estudos cognitivos apontam que você observa a situação em silêncio enquanto todo mundo debate, percebe o único detalhe que passou despercebido e solta a frase exata que fecha a questão.",
+        "traits": ["Observador(a)", "Lógica afiada", "Precisão cirúrgica"],
+        "accent": "#A78BFA",
+    },
+    "comunicador": {
+        "title": "O(a) Comunicador(a) da Turma",
+        "short": "Comunicador da Turma",
+        "code": "ÍNDICE DE CARISMA ESCOLAR • IFJC-06",
+        "tagline": "Faz amizade já na fila do intervalo.",
+        "study": "Análises sociais no campus confirmam que pessoas desse arquétipo enturmam todo mundo na primeira semana, dominam a fala na frente da sala e mantêm o grupo do WhatsApp vivo o semestre inteiro.",
+        "traits": ["Carisma instantâneo", "Boa oratória", "Une a turma"],
+        "accent": "#F472B6",
+    },
+    "cafe_e_foco": {
+        "title": "O(a) Competitivo(a) do Café & Foco",
+        "short": "Café & Foco",
+        "code": "PROTOCOLO DE ALTA PERFORMANCE • IFJC-07",
+        "tagline": "Encara cada desafio como uma fase pra zerar.",
+        "study": "Relatórios de desempenho acadêmico demonstram que você transforma cada matéria difícil em meta pessoal: se travou, respira fundo, toma um café (ou água gelada) e só sai quando fecha a missão.",
+        "traits": ["Determinação total", "Adora um desafio", "Modo foco ativado"],
+        "accent": "#FBBF24",
+    },
+}
+
+
 def _sign_token(username: str) -> str:
     payload = json.dumps({"u": username, "exp": int(time.time()) + SESSION_TTL}).encode("utf-8")
     b64 = base64.urlsafe_b64encode(payload).decode("ascii")
@@ -93,8 +160,9 @@ class ProfileCreateRequest(BaseModel):
     area_interesse: str = Field(default="Programação", max_length=40)
     expectativa: str = Field(default="", max_length=160)
     recado: str = Field(default="", max_length=240)
-    reacao_erro: str = Field(default="", max_length=40)
-    combustivel: str = Field(default="", max_length=40)
+    estilo_grupo: str = Field(default="", max_length=40)
+    reacao_imprevisto: str = Field(default="", max_length=40)
+    horario_pico: str = Field(default="", max_length=40)
 
 
 class LoginRequest(BaseModel):
@@ -115,10 +183,91 @@ class FaqRequest(BaseModel):
 class StudentCreateRequest(BaseModel):
     nome: str = Field(..., min_length=3, max_length=120)
     inscricao: str = Field(default="", max_length=30)
+    cota: str = Field(default="AC", max_length=20)
+    colocacao: str = Field(default="", max_length=10)
 
 
 class ProfileApproveRequest(BaseModel):
     approved: bool
+
+
+def compute_personality(body: ProfileCreateRequest) -> dict:
+    scores = {k: 0 for k in PERSONALIDADES_CURSO}
+
+    group_map = {
+        "visual": "criativo_madrugada",
+        "salvar": "resolvedor_bo",
+        "organizar": "estrategista",
+        "testar": "curioso_sem_freio",
+        "analisar": "mente_analitica",
+        "apresentar": "comunicador",
+        "focar": "cafe_e_foco",
+    }
+    if body.estilo_grupo in group_map:
+        scores[group_map[body.estilo_grupo]] += 4
+
+    react_map = {
+        "criativo": "criativo_madrugada",
+        "desenrolar": "resolvedor_bo",
+        "plano_b": "estrategista",
+        "fuçar": "curioso_sem_freio",
+        "observar": "mente_analitica",
+        "acalmar": "comunicador",
+        "insistir": "cafe_e_foco",
+    }
+    if body.reacao_imprevisto in react_map:
+        scores[react_map[body.reacao_imprevisto]] += 3
+
+    time_map = {
+        "madrugada": "criativo_madrugada",
+        "pressao": "resolvedor_bo",
+        "planejado": "estrategista",
+        "qualquer_hora": "curioso_sem_freio",
+        "silencio": "mente_analitica",
+        "com_gente": "comunicador",
+        "cafe": "cafe_e_foco",
+    }
+    if body.horario_pico in time_map:
+        scores[time_map[body.horario_pico]] += 2
+
+    area_bonus = {
+        "Web & Design": "criativo_madrugada",
+        "Programação": "cafe_e_foco",
+        "Redes & Infra": "resolvedor_bo",
+        "Robótica & Hardware": "curioso_sem_freio",
+        "IA & Dados": "mente_analitica",
+        "Jogos Digitais": "criativo_madrugada",
+        "Projetos & Gestão": "estrategista",
+        "Comunicação & Eventos": "comunicador",
+    }
+    if body.area_interesse in area_bonus:
+        scores[area_bonus[body.area_interesse]] += 2
+
+    text = f"{body.expectativa} {body.recado}".lower()
+    if any(w in text for w in ("design", "arte", "bonito", "criativ", "video", "foto")):
+        scores["criativo_madrugada"] += 1
+    if any(w in text for w in ("amizade", "conhecer", "galera", "turma", "conversar")):
+        scores["comunicador"] += 1
+    if any(w in text for w in ("desafio", "meta", "melhor", "foco", "passar")):
+        scores["cafe_e_foco"] += 1
+    if any(w in text for w in ("organiza", "projeto", "equipe", "planej")):
+        scores["estrategista"] += 1
+    if any(w in text for w in ("curios", "aprender", "novo", "testar", "robo")):
+        scores["curioso_sem_freio"] += 1
+    if any(w in text for w in ("lógica", "logica", "resolver", "pensar", "dados")):
+        scores["mente_analitica"] += 1
+
+    # Deterministic tiebreaker based on student name
+    keys = list(PERSONALIDADES_CURSO.keys())
+    max_score = max(scores.values())
+    tied = [k for k in keys if scores[k] == max_score]
+    if len(tied) == 1:
+        best_key = tied[0]
+    else:
+        idx = int(hashlib.sha256(body.nome.lower().encode("utf-8")).hexdigest(), 16) % len(tied)
+        best_key = tied[idx]
+
+    return {"key": best_key, **PERSONALIDADES_CURSO[best_key]}
 
 
 # --- Public API ---
@@ -129,12 +278,19 @@ def health():
 
 @app.get("/api/site")
 def get_site_data():
-    approved = db.list_approved_names()
+    students = db.list_approved_students()
+    quota_counts: dict[str, int] = {}
+    for s in students:
+        quota_counts[s["cota"]] = quota_counts.get(s["cota"], 0) + 1
     return {
         "settings": db.get_settings(),
         "faq": db.list_faq(),
-        "approvedNames": [s["nome"] for s in approved],
-        "approvedCount": len(approved),
+        "approvedStudents": students,
+        "approvedNames": [s["nome"] for s in students],
+        "approvedCount": len(students),
+        "quotaCounts": quota_counts,
+        "quotaLabels": db.COTA_LABELS,
+        "personalities": PERSONALIDADES_CURSO,
         "profiles": db.list_profiles(include_unapproved=False),
     }
 
@@ -150,94 +306,6 @@ def verify_student(body: VerifyRequest):
     return {"ok": True, "student": match}
 
 
-PERSONALIDADES_TI = {
-    "darkmode": {
-        "title": "Arquiteto(a) do Dark Mode",
-        "code": "LAUDO TÉCNICO INFOJC-01",
-        "study": "Estudos do Laboratório de Ergonomia Cromática do IFJC apontam que 94,7% dos estudantes que alinham botões às 23h desenvolvem senso estético avançado e intolerância imediata a tema claro.",
-    },
-    "pontovirgula": {
-        "title": "Domador(a) de Ponto e Vírgula",
-        "code": "NOTA TÉCNICA Nº 404/IFJC",
-        "study": "Pesquisas empíricas em compiladores mostram que 87,3% dos bugs misteriosos desaparecem após três goles de café e um print('chegou aqui') posicionado com precisão cirúrgica.",
-    },
-    "caboazul": {
-        "title": "Mago(a) do Cabo Azul",
-        "code": "RELATÓRIO DE LATÊNCIA 2027.1",
-        "study": "Dados da Comissão de Conectividade Acadêmica indicam que perfis como o seu detectam se a culpa é do roteador, do DNS ou do cabo mal encaixado antes mesmo do primeiro ping retornar.",
-    },
-    "gambiarra": {
-        "title": "Cientista da Gambiarra Elegante",
-        "code": "ESTUDO DE BANCADA VOL. III",
-        "study": "Evidências de laboratório confirmam que, na presença de um Arduino, fita isolante e dois jumpers, seu cérebro atinge eficiência equivalente a um servidor refrigerado a ventilador.",
-    },
-    "oraculo": {
-        "title": "Oráculo do Banco de Dados",
-        "code": "PARECER ANALÍTICO SELECT-ALL",
-        "study": "Análises estatísticas revelam que 99,2% dos indivíduos desse arquétipo já olham para planilhas pensando em JOIN e mantêm memória implacável para padrões bem indexados.",
-    },
-    "speedrunner": {
-        "title": "Speedrunner de Frame Rate",
-        "code": "DOSSIÊ DE RENDERIZAÇÃO 60FPS",
-        "study": "Testes psicométricos apontam que seu córtex visual percebe quedas de 60 para 58 FPS instantaneamente e encara qualquer trabalho escolar como uma missão secundária de RPG.",
-    },
-}
-
-
-def compute_personality(body: ProfileCreateRequest) -> dict[str, str]:
-    scores = {k: 0 for k in PERSONALIDADES_TI}
-    area_map = {
-        "Web & Design": "darkmode",
-        "Programação": "pontovirgula",
-        "Redes & Infra": "caboazul",
-        "Robótica & Hardware": "gambiarra",
-        "IA & Dados": "oraculo",
-        "Jogos Digitais": "speedrunner",
-    }
-    if body.area_interesse in area_map:
-        scores[area_map[body.area_interesse]] += 3
-
-    react_map = {
-        "print": "pontovirgula",
-        "inspecionar": "darkmode",
-        "reiniciar": "caboazul",
-        "desmontar": "gambiarra",
-        "planilha": "oraculo",
-        "fps": "speedrunner",
-    }
-    if body.reacao_erro in react_map:
-        scores[react_map[body.reacao_erro]] += 2
-
-    fuel_map = {
-        "cafe": "pontovirgula",
-        "lofi": "darkmode",
-        "energetico": "speedrunner",
-        "cabo": "caboazul",
-        "solda": "gambiarra",
-        "dados": "oraculo",
-    }
-    if body.combustivel in fuel_map:
-        scores[fuel_map[body.combustivel]] += 2
-
-    text = f"{body.expectativa} {body.recado}".lower()
-    if any(w in text for w in ("site", "design", "css", "bonito", "tela", "ui")):
-        scores["darkmode"] += 1
-    if any(w in text for w in ("codigo", "program", "app", "python", "java", "bug")):
-        scores["pontovirgula"] += 1
-    if any(w in text for w in ("rede", "servidor", "wifi", "internet", "linux")):
-        scores["caboazul"] += 1
-    if any(w in text for w in ("robo", "arduino", "placa", "hardware", "pc")):
-        scores["gambiarra"] += 1
-    if any(w in text for w in ("dados", "ia", "inteligencia", "banco", "sql")):
-        scores["oraculo"] += 1
-    if any(w in text for w in ("jogo", "game", "fps", "unity", "godot")):
-        scores["speedrunner"] += 1
-
-    best_key = max(scores, key=lambda k: scores[k])
-    info = PERSONALIDADES_TI[best_key]
-    return {"key": best_key, **info}
-
-
 @app.post("/api/profiles")
 def submit_profile(body: ProfileCreateRequest):
     pers = compute_personality(body)
@@ -249,6 +317,7 @@ def submit_profile(body: ProfileCreateRequest):
         expectativa=body.expectativa,
         recado=body.recado,
         personalidade=pers["title"],
+        personalidade_key=pers["key"],
     )
     return {"ok": True, "profile": profile, "personality": pers}
 
@@ -287,7 +356,7 @@ def admin_dashboard(_user: str = Depends(require_admin)):
     return {
         "settings": db.get_settings(),
         "faq": db.list_faq(),
-        "students": db.list_approved_names(),
+        "students": db.list_approved_students(),
         "profiles": db.list_profiles(include_unapproved=True),
     }
 
@@ -319,7 +388,7 @@ def admin_delete_faq(faq_id: int, _user: str = Depends(require_admin)):
 
 @app.post("/api/admin/students")
 def admin_add_student(body: StudentCreateRequest, _user: str = Depends(require_admin)):
-    student = db.add_approved_student(body.nome, body.inscricao)
+    student = db.add_approved_student(body.nome, body.inscricao, body.cota, body.colocacao)
     return {"ok": True, "student": student}
 
 

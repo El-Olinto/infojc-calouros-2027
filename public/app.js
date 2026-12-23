@@ -1,91 +1,45 @@
 const state = {
-  approvedNames: [],
+  approvedStudents: [],
+  quotaCounts: {},
+  quotaLabels: {},
+  activeQuota: 'ALL',
+  personalities: {},
   profiles: [],
   faq: [],
   settings: {},
-  quizStep: 0,
-  quizScores: { frontend: 0, backend: 0, redes: 0, hardware: 0 },
+  lastResult: null, // { profile, personality }
 };
 
 const COURSE_YEARS = {
   1: {
     title: '1º Ano — Base da Computação & Lógica',
-    desc: 'Você começa do zero! Aprende como o computador funciona, lógica de programação e os primeiros sites.',
-    subjects: ['Algoritmos e Lógica', 'Fundamentos de Computação', 'Web Design (HTML/CSS)', 'Sistemas Operacionais', 'Disciplinas do Ensino Médio'],
+    desc: 'Você começa do zero! Aprende lógica de programação, fundamentos de computação e cria seus primeiros sites.',
+    subjects: ['Algoritmos e Lógica', 'Fundamentos de Computação', 'Web Design (HTML/CSS)', 'Sistemas Operacionais', 'Ensino Médio Integrado'],
   },
   2: {
     title: '2º Ano — Programação & Banco de Dados',
-    desc: 'Hora de dar vida aos sistemas: programação orientada a objetos, bancos de dados e interatividade na web.',
-    subjects: ['Programação Orientada a Objetos', 'Banco de Dados (SQL)', 'Desenvolvimento Web', 'Arquitetura de Computadores', 'Projeto Prático'],
+    desc: 'Hora de dar vida aos sistemas: orientação a objetos, bancos de dados e desenvolvimento web interativo.',
+    subjects: ['Programação Orientada a Objetos', 'Banco de Dados (SQL)', 'Desenvolvimento Web', 'Arquitetura de Computadores', 'Projetos Práticos'],
   },
   3: {
     title: '3º Ano — Redes, Sistemas & Projetos',
-    desc: 'Você aprende como a internet funciona por baixo dos panos e constrói sistemas completos em equipe.',
+    desc: 'Você descobre como a internet funciona por dentro e constrói sistemas completos em equipe.',
     subjects: ['Redes de Computadores', 'Engenharia de Software', 'Desenvolvimento Mobile/Web', 'Segurança da Informação', 'Projeto Integrador'],
   },
   4: {
     title: '4º Ano — TCC, Estágio & Mercado',
-    desc: 'Reta final! Você aplica tudo em projetos reais, estágio ou pesquisa e sai técnico em Informática.',
-    subjects: ['Trabalho de Conclusão (TCC)', 'Estágio / Prática Profissional', 'Empreendedorismo em TI', 'Preparação para ENEM e Mercado'],
-  },
-};
-
-const QUIZ_QUESTIONS = [
-  {
-    q: 'Quando você vê um app ou site novo, o que chama mais atenção?',
-    opts: [
-      { label: 'O visual, animações e cores da tela', type: 'frontend' },
-      { label: 'Como os dados e contas funcionam por trás', type: 'backend' },
-      { label: 'Como ele conecta rápido pela internet', type: 'redes' },
-      { label: 'Rodar em dispositivos, sensores ou placas', type: 'hardware' },
-    ],
-  },
-  {
-    q: 'Em um trabalho em grupo, qual papel você prefere?',
-    opts: [
-      { label: 'Montar a apresentação e deixar tudo bonito', type: 'frontend' },
-      { label: 'Organizar a lógica e resolver os problemas difíceis', type: 'backend' },
-      { label: 'Configurar os equipamentos e garantir que nada caia', type: 'redes' },
-      { label: 'Testar na prática, montar cabos e peças', type: 'hardware' },
-    ],
-  },
-  {
-    q: 'Qual projeto você gostaria de criar no IFRN?',
-    opts: [
-      { label: 'Um portal ou jogo interativo no navegador', type: 'frontend' },
-      { label: 'Um sistema inteligente com banco de dados e IA', type: 'backend' },
-      { label: 'Um servidor próprio ou laboratório conectado', type: 'redes' },
-      { label: 'Um robô ou automação com Arduino', type: 'hardware' },
-    ],
-  },
-];
-
-const QUIZ_RESULTS = {
-  frontend: {
-    title: 'Web, UI/UX & Front-end',
-    desc: 'Você tem olho para design, experiência do usuário e interfaces interativas!',
-  },
-  backend: {
-    title: 'Programação, Back-end & Dados',
-    desc: 'Você curte lógica, resolver desafios, APIs, bancos de dados e inteligência artificial!',
-  },
-  redes: {
-    title: 'Redes, Cloud & Infraestrutura',
-    desc: 'Você gosta de entender como servidores, redes e segurança mantêm tudo no ar!',
-  },
-  hardware: {
-    title: 'Hardware, Robótica & IoT',
-    desc: 'Você curte colocar a mão na massa com eletrônica, placas, sensores e automação!',
+    desc: 'Reta final! Você aplica tudo em projetos reais, estágio ou pesquisa e sai Técnico em Informática.',
+    subjects: ['Trabalho de Conclusão (TCC)', 'Estágio / Prática Profissional', 'Empreendedorismo em TI', 'Preparação ENEM & Carreira'],
   },
 };
 
 const CHECKLIST_ITEMS = [
-  'Conferir seu nome na lista oficial e ler o edital de matrícula',
+  'Conferir seu nome e sua cota na lista oficial de aprovados',
   'Separar RG, CPF, certidão e comprovante de residência',
-  'Pegar histórico escolar / declaração de conclusão do 9º ano',
+  'Pegar histórico escolar ou declaração de conclusão do 9º ano',
   'Acompanhar prazos na Área do Candidato (FUNCERN) e Portal IFRN',
   'Verificar se há convocação para cota (renda / heteroidentificação)',
-  'Acompanhar o @infojc para novidades da recepção de calouros',
+  'Acompanhar o @infojc para novidades da recepção 2027.1',
 ];
 
 function escapeHtml(str) {
@@ -104,6 +58,7 @@ function renderSettings(s) {
   };
   setText('hero-badge', s.hero_badge);
   setText('hero-title', s.hero_title);
+  setText('hero-script', s.hero_script || 'calouros!');
   setText('hero-subtitle', s.hero_subtitle);
   setText('notice-banner', s.notice_banner);
   setText('video-title', s.welcome_video_title);
@@ -117,17 +72,17 @@ function renderSettings(s) {
   if (insta && s.instagram_url) insta.href = s.instagram_url;
 }
 
-function renderTelao(names) {
+function renderTelao(students) {
   const track = document.getElementById('telao-track');
   const status = document.getElementById('telao-status');
   if (!track) return;
 
-  const items = names.length
-    ? names.map((n) => `PARABÉNS, ${n.toUpperCase()}!`)
-    : ['BEM-VINDOS AO IFRN CAMPUS JOÃO CÂMARA • INFORMÁTICA 2027'];
+  const items = students.length
+    ? students.map((s) => `PARABÉNS, ${s.nome.toUpperCase()} (${s.cota})!`)
+    : ['BEM-VINDOS AO IFRN CAMPUS JOÃO CÂMARA • INFORMÁTICA 2027.1'];
 
   if (status) {
-    status.textContent = `${names.length} APROVADOS • PARABÉNS!`;
+    status.textContent = `${students.length} APROVADOS • 6 MODALIDADES DE COTA`;
   }
 
   const loop = [...items, ...items];
@@ -142,28 +97,78 @@ function renderTelao(names) {
   track.style.setProperty('--telao-duration', `${Math.max(24, items.length * 4)}s`);
 }
 
+function renderQuotaFilters() {
+  const box = document.getElementById('quota-filters');
+  if (!box) return;
+
+  const order = ['AC', 'AC_PCD', 'LI_EP', 'LI_PPI', 'LB_EP', 'LB_PPI'];
+  const pills = [
+    `<button type="button" class="quota-tab ${state.activeQuota === 'ALL' ? 'active' : ''}" data-quota="ALL">TODOS (${state.approvedStudents.length})</button>`,
+  ];
+  for (const q of order) {
+    if (state.quotaCounts[q]) {
+      pills.push(
+        `<button type="button" class="quota-tab ${state.activeQuota === q ? 'active' : ''}" data-quota="${q}" title="${escapeHtml(state.quotaLabels[q] || q)}">${q} (${state.quotaCounts[q]})</button>`
+      );
+    }
+  }
+  box.innerHTML = pills.join('');
+
+  box.querySelectorAll('.quota-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeQuota = btn.dataset.quota;
+      renderQuotaFilters();
+      renderApprovedMural(document.getElementById('search-approved')?.value || '');
+    });
+  });
+}
+
 function renderApprovedMural(filter = '') {
   const grid = document.getElementById('approved-grid');
   const countEl = document.getElementById('mural-count');
   if (!grid) return;
 
   const q = filter.trim().toLowerCase();
-  const indexed = state.approvedNames.map((nome, i) => ({ nome, num: i + 1 }));
-  const filtered = q
-    ? indexed.filter((item) => item.nome.toLowerCase().includes(q))
-    : indexed;
+  const filtered = state.approvedStudents.filter((s) => {
+    const matchQuota = state.activeQuota === 'ALL' || s.cota === state.activeQuota;
+    const matchText = !q || s.nome.toLowerCase().includes(q) || s.cota.toLowerCase().includes(q);
+    return matchQuota && matchText;
+  });
 
   if (countEl) countEl.textContent = String(filtered.length);
 
   if (!filtered.length) {
-    grid.innerHTML = '<p class="muted-small">Nenhum nome encontrado para esse filtro.</p>';
+    grid.innerHTML = '<p class="muted-small">Nenhum aprovado encontrado para esse filtro.</p>';
     return;
   }
 
   grid.innerHTML = filtered
     .map(
-      (item) =>
-        `<div class="approved-chip"><span class="chip-num">#${String(item.num).padStart(2, '0')}</span><span>${escapeHtml(item.nome)}</span></div>`
+      (s) => `
+      <div class="approved-chip">
+        <div class="chip-top">
+          <span class="chip-num">${escapeHtml(s.colocacao || '★')}</span>
+          <span class="quota-badge q-${escapeHtml(s.cota)}" title="${escapeHtml(s.cota_label || s.cota)}">${escapeHtml(s.cota)}</span>
+        </div>
+        <span>${escapeHtml(s.nome)}</span>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function renderCharactersStrip() {
+  const strip = document.getElementById('chars-strip');
+  if (!strip) return;
+  const entries = Object.entries(state.personalities);
+  strip.innerHTML = entries
+    .map(
+      ([key, info]) => `
+      <div class="char-mini" title="${escapeHtml(info.tagline)}">
+        <div class="char-mini-svg">${window.INFOJC_CHARS.getCharacterSvg(key)}</div>
+        <div class="char-mini-title">${escapeHtml(info.short || info.title)}</div>
+      </div>
+    `
     )
     .join('');
 }
@@ -177,29 +182,52 @@ function renderProfiles(profiles) {
 
   if (!profiles.length) {
     list.innerHTML =
-      '<div class="profile-card"><p class="profile-msg">Nenhum calouro se apresentou ainda. Seja o primeiro(a) usando o formulário ao lado!</p></div>';
+      '<div class="profile-card"><div class="profile-body"><p class="profile-msg">Nenhum calouro se apresentou ainda. Seja o primeiro(a) a gerar sua personalidade e aparecer aqui!</p></div></div>';
     return;
   }
 
   list.innerHTML = profiles
-    .map((p) => {
+    .map((p, idx) => {
+      const pKey = p.personalidade_key || 'criativo_madrugada';
       const meta = [p.apelido, p.cidade].filter(Boolean).join(' • ');
       return `
         <article class="profile-card">
-          <div class="profile-top">
-            <span class="profile-name">${escapeHtml(p.nome)}</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              ${p.personalidade ? `<span class="pixel-tag tag-gold" style="font-size:0.65rem;">${escapeHtml(p.personalidade)}</span>` : ''}
-              <span class="pixel-tag tag-gold-small">${escapeHtml(p.area_interesse)}</span>
+          <div class="profile-avatar">${window.INFOJC_CHARS.getCharacterSvg(pKey)}</div>
+          <div class="profile-body">
+            <div class="profile-top">
+              <span class="profile-name">${escapeHtml(p.nome)}</span>
+              ${p.personalidade ? `<span class="pixel-tag tag-gold" style="font-size:0.64rem;">${escapeHtml(p.personalidade)}</span>` : ''}
+            </div>
+            ${meta ? `<div class="profile-meta">${escapeHtml(meta)} • ${escapeHtml(p.area_interesse)}</div>` : `<div class="profile-meta">${escapeHtml(p.area_interesse)}</div>`}
+            ${p.expectativa ? `<div class="profile-msg"><strong>Expectativa:</strong> ${escapeHtml(p.expectativa)}</div>` : ''}
+            ${p.recado ? `<div class="profile-msg">“${escapeHtml(p.recado)}”</div>` : ''}
+            <div class="profile-card-actions">
+              <button type="button" class="mini-dl-btn" data-dl-png="${idx}">⬇ PNG</button>
+              <button type="button" class="mini-dl-btn" data-dl-pdf="${idx}">⬇ PDF</button>
             </div>
           </div>
-          ${meta ? `<div class="profile-meta">${escapeHtml(meta)}</div>` : ''}
-          ${p.expectativa ? `<div class="profile-msg"><strong>Expectativa:</strong> ${escapeHtml(p.expectativa)}</div>` : ''}
-          ${p.recado ? `<div class="profile-msg">“${escapeHtml(p.recado)}”</div>` : ''}
         </article>
       `;
     })
     .join('');
+
+  list.querySelectorAll('[data-dl-png]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = profiles[Number(btn.dataset.dlPng)];
+      const pKey = p.personalidade_key || 'criativo_madrugada';
+      const pers = { key: pKey, ...(state.personalities[pKey] || {}) };
+      window.INFOJC_CHARS.downloadCardPng(p, pers);
+    });
+  });
+
+  list.querySelectorAll('[data-dl-pdf]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = profiles[Number(btn.dataset.dlPdf)];
+      const pKey = p.personalidade_key || 'criativo_madrugada';
+      const pers = { key: pKey, ...(state.personalities[pKey] || {}) };
+      window.INFOJC_CHARS.downloadCardPdf(p, pers);
+    });
+  });
 }
 
 function renderFaq(items) {
@@ -233,52 +261,6 @@ function renderCourseYear(year) {
       ${data.subjects.map((sub) => `<span class="subject-pill">${escapeHtml(sub)}</span>`).join('')}
     </div>
   `;
-}
-
-function renderQuiz() {
-  const box = document.getElementById('quiz-box');
-  if (!box) return;
-
-  if (state.quizStep >= QUIZ_QUESTIONS.length) {
-    const best = Object.entries(state.quizScores).sort((a, b) => b[1] - a[1])[0][0];
-    const res = QUIZ_RESULTS[best];
-    box.innerHTML = `
-      <div class="profile-card">
-        <span class="pixel-tag tag-gold-small">SEU PERFIL</span>
-        <h4>${escapeHtml(res.title)}</h4>
-        <p class="muted-small">${escapeHtml(res.desc)}</p>
-        <button type="button" id="quiz-restart" class="btn btn-gold" style="margin-top:8px;">REFAZER QUIZ</button>
-      </div>
-    `;
-    document.getElementById('quiz-restart').addEventListener('click', () => {
-      state.quizStep = 0;
-      state.quizScores = { frontend: 0, backend: 0, redes: 0, hardware: 0 };
-      renderQuiz();
-    });
-    return;
-  }
-
-  const q = QUIZ_QUESTIONS[state.quizStep];
-  box.innerHTML = `
-    <p class="mono-mini">Pergunta ${state.quizStep + 1} de ${QUIZ_QUESTIONS.length}</p>
-    <p style="font-size:0.92rem;font-weight:600;margin-top:4px;">${escapeHtml(q.q)}</p>
-    <div class="quiz-options">
-      ${q.opts
-        .map(
-          (o) => `<button type="button" class="quiz-opt-btn" data-type="${o.type}">${escapeHtml(o.label)}</button>`
-        )
-        .join('')}
-    </div>
-  `;
-
-  box.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const t = btn.getAttribute('data-type');
-      state.quizScores[t] = (state.quizScores[t] || 0) + 1;
-      state.quizStep += 1;
-      renderQuiz();
-    });
-  });
 }
 
 function renderChecklist() {
@@ -327,16 +309,21 @@ async function loadSiteData() {
   const data = await res.json();
 
   state.settings = data.settings || {};
-  state.approvedNames = data.approvedNames || [];
+  state.approvedStudents = data.approvedStudents || [];
+  state.quotaCounts = data.quotaCounts || {};
+  state.quotaLabels = data.quotaLabels || {};
+  state.personalities = data.personalities || {};
   state.profiles = data.profiles || [];
   state.faq = data.faq || [];
 
   const badge = document.getElementById('approved-badge');
-  if (badge) badge.textContent = `${data.approvedCount || state.approvedNames.length} APROVADOS`;
+  if (badge) badge.textContent = `${data.approvedCount || state.approvedStudents.length} APROVADOS`;
 
   renderSettings(state.settings);
-  renderTelao(state.approvedNames);
+  renderTelao(state.approvedStudents);
+  renderQuotaFilters();
   renderApprovedMural();
+  renderCharactersStrip();
   renderProfiles(state.profiles);
   renderFaq(state.faq);
 }
@@ -381,10 +368,15 @@ verifyForm?.addEventListener('submit', async (e) => {
       body: JSON.stringify({ nome, inscricao }),
     });
     const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.detail || 'Não encontrado na lista.');
-    }
-    document.getElementById('approved-name').textContent = data.student.nome;
+    if (!res.ok) throw new Error(data.detail || 'Não encontrado na lista.');
+
+    const stu = data.student;
+    document.getElementById('approved-name').textContent = stu.nome;
+    const qb = document.getElementById('approved-quota-badge');
+    if (qb) qb.textContent = `${stu.colocacao ? stu.colocacao + ' • ' : ''}${stu.cota}`;
+    document.getElementById('approved-details').innerHTML =
+      `Aprovação confirmada em <strong>Informática — Vespertino (IFRN João Câmara)</strong> na modalidade <strong>${escapeHtml(stu.cota_label || stu.cota)}</strong>${stu.colocacao ? ` (${escapeHtml(stu.colocacao)} lugar)` : ''}.`;
+
     verifyForm.classList.add('hidden');
     successCard.classList.remove('hidden');
   } catch (err) {
@@ -402,11 +394,10 @@ document.getElementById('reset-verify-btn')?.addEventListener('click', () => {
   verifyForm.reset();
 });
 
-// Formulário de apresentação dos calouros + personalidade TI
+// Formulário de apresentação + Personalidade + Export PNG/PDF
 const profileForm = document.getElementById('profile-form');
 const profileFeedback = document.getElementById('profile-feedback');
 const personalityBox = document.getElementById('personality-result');
-let lastShareText = '';
 
 profileForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -417,14 +408,15 @@ profileForm?.addEventListener('submit', async (e) => {
     apelido: document.getElementById('prof-apelido').value.trim(),
     cidade: document.getElementById('prof-cidade').value.trim(),
     area_interesse: document.getElementById('prof-area').value,
-    reacao_erro: document.getElementById('prof-reacao').value,
-    combustivel: document.getElementById('prof-combustivel').value,
+    estilo_grupo: document.getElementById('prof-grupo').value,
+    reacao_imprevisto: document.getElementById('prof-imprevisto').value,
+    horario_pico: document.getElementById('prof-horario').value,
     expectativa: document.getElementById('prof-expectativa').value.trim(),
     recado: document.getElementById('prof-recado').value.trim(),
   };
 
   if (payload.nome.length < 2) {
-    profileFeedback.textContent = 'Informe seu nome para publicar no mural.';
+    profileFeedback.textContent = 'Informe seu nome para gerar seu card e publicar no mural.';
     profileFeedback.className = 'alert-error';
     return;
   }
@@ -444,15 +436,24 @@ profileForm?.addEventListener('submit', async (e) => {
     renderProfiles(state.profiles);
 
     if (data.personality && personalityBox) {
+      state.lastResult = { profile: data.profile, personality: data.personality };
+      document.getElementById('pers-avatar').innerHTML = window.INFOJC_CHARS.getCharacterSvg(data.personality.key);
       document.getElementById('pers-code').textContent = data.personality.code;
+      document.getElementById('pers-student-name').textContent = data.profile.apelido
+        ? `${data.profile.nome} (${data.profile.apelido})`
+        : data.profile.nome;
       document.getElementById('pers-title').textContent = data.personality.title;
-      document.getElementById('pers-study').textContent = data.personality.study;
+      document.getElementById('pers-tagline').textContent = data.personality.tagline || '';
+      document.getElementById('pers-study').textContent = `“${data.personality.study}”`;
+      document.getElementById('pers-traits').innerHTML = (data.personality.traits || [])
+        .map((t) => `<span class="pixel-tag tag-gold-small">✦ ${escapeHtml(t)}</span>`)
+        .join('');
       personalityBox.classList.remove('hidden');
-      lastShareText = `🎓 *Laudo Oficial INFOJC 2027*\nSou *${payload.nome}* e minha personalidade no curso é: *${data.personality.title}*!\n\n_${data.personality.study}_\n\nE a sua, qual deu? Confere lá no site!`;
+      personalityBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     profileForm.reset();
-    profileFeedback.textContent = 'Publicado! Confira seu laudo abaixo e mande no grupo!';
+    profileFeedback.textContent = 'Card gerado e publicado! Baixe em PNG ou PDF para mandar no grupo.';
     profileFeedback.className = 'alert-ok';
   } catch (err) {
     profileFeedback.textContent = err.message;
@@ -462,25 +463,33 @@ profileForm?.addEventListener('submit', async (e) => {
   }
 });
 
+document.getElementById('download-png-btn')?.addEventListener('click', () => {
+  if (!state.lastResult) return;
+  window.INFOJC_CHARS.downloadCardPng(state.lastResult.profile, state.lastResult.personality);
+});
+
+document.getElementById('download-pdf-btn')?.addEventListener('click', () => {
+  if (!state.lastResult) return;
+  window.INFOJC_CHARS.downloadCardPdf(state.lastResult.profile, state.lastResult.personality);
+});
+
 document.getElementById('copy-pers-btn')?.addEventListener('click', async () => {
-  if (!lastShareText) return;
+  if (!state.lastResult) return;
+  const { profile, personality } = state.lastResult;
+  const who = profile.apelido ? `${profile.nome} (${profile.apelido})` : profile.nome;
+  const text = `🎓 *INFOJC 2027.1 • Personalidade Oficial*\nSou *${who}* e meu resultado foi: *${personality.title}*!\n\n_${personality.study}_\n\nE a sua, qual deu? Faz lá no site da turma!`;
   try {
-    await navigator.clipboard.writeText(lastShareText);
+    await navigator.clipboard.writeText(text);
     const btn = document.getElementById('copy-pers-btn');
-    btn.textContent = 'COPIADO! COLE NO GRUPO';
-    setTimeout(() => {
-      btn.textContent = 'COPIAR RESULTADO PRO GRUPO';
-    }, 2500);
+    btn.textContent = 'COPIADO PRO GRUPO!';
+    setTimeout(() => { btn.textContent = 'COPIAR TEXTO PRO GRUPO'; }, 2400);
   } catch {
     profileFeedback.textContent = 'Não foi possível copiar automaticamente.';
     profileFeedback.className = 'alert-error';
   }
 });
 
-// Inicialização
+// Init
 renderCourseYear(1);
-renderQuiz();
 renderChecklist();
-loadSiteData().catch((err) => {
-  console.error(err);
-});
+loadSiteData().catch((err) => console.error(err));

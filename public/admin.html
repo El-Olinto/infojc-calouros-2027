@@ -62,13 +62,17 @@
         <form id="settings-form" style="display:flex;flex-direction:column;gap:12px;">
           <div class="form-row-2">
             <div class="field-group">
-              <label for="set-hero_badge">Tag do Topo</label>
-              <input type="text" id="set-hero_badge" />
-            </div>
-            <div class="field-group">
-              <label for="set-hero_title">Título Principal</label>
+              <label for="set-hero_title">Título Principal (Dourado)</label>
               <input type="text" id="set-hero_title" />
             </div>
+            <div class="field-group">
+              <label for="set-hero_script">Assinatura Cursiva (Branca)</label>
+              <input type="text" id="set-hero_script" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="set-hero_badge">Tag do Topo</label>
+            <input type="text" id="set-hero_badge" />
           </div>
           <div class="field-group">
             <label for="set-hero_subtitle">Subtítulo de Boas-Vindas</label>
@@ -141,6 +145,21 @@
           <div class="field-group">
             <label for="stu-insc">Nº inscrição (opcional)</label>
             <input type="text" id="stu-insc" placeholder="Ex.: 1316561-3" />
+          </div>
+          <div class="field-group">
+            <label for="stu-cota">Modalidade / Cota</label>
+            <select id="stu-cota">
+              <option value="AC">AC — Ampla Concorrência</option>
+              <option value="AC_PCD">AC_PCD — PcD</option>
+              <option value="LI_EP">LI_EP — Escola Pública</option>
+              <option value="LI_PPI">LI_PPI — Escola Pública PPI</option>
+              <option value="LB_EP">LB_EP — Baixa Renda</option>
+              <option value="LB_PPI">LB_PPI — Baixa Renda PPI</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="stu-pos">Colocação (opcional)</label>
+            <input type="text" id="stu-pos" placeholder="Ex.: 1º" />
           </div>
           <button type="submit" class="btn btn-gold">ADICIONAR APROVADO</button>
         </form>

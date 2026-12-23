@@ -5,6 +5,7 @@ const logoutBtn = document.getElementById('logout-btn');
 const SETTING_KEYS = [
   'hero_badge',
   'hero_title',
+  'hero_script',
   'hero_subtitle',
   'notice_banner',
   'welcome_video_title',
@@ -121,7 +122,7 @@ function renderAdminStudents(items) {
     .map(
       (s) => `
       <div class="admin-row">
-        <span>${esc(s.nome)}</span>
+        <span><strong>${esc(s.colocacao || '')}</strong> ${esc(s.nome)} <span class="quota-badge q-${esc(s.cota)}">${esc(s.cota)}</span></span>
         <button type="button" class="btn btn-sm btn-danger" data-del-stu="${s.id}">Remover</button>
       </div>
     `
@@ -211,6 +212,8 @@ document.getElementById('student-form').addEventListener('submit', async (e) => 
     body: JSON.stringify({
       nome: document.getElementById('stu-nome').value,
       inscricao: document.getElementById('stu-insc').value,
+      cota: document.getElementById('stu-cota').value,
+      colocacao: document.getElementById('stu-pos').value,
     }),
   });
   e.target.reset();

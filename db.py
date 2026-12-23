@@ -22,6 +22,16 @@ if USE_POSTGRES:
     import psycopg2.extras
 
 
+COTA_LABELS = {
+    "AC": "Ampla Concorrência",
+    "AC_PCD": "Ampla Concorrência (PcD)",
+    "LI_EP": "Escola Pública (Indep. Renda)",
+    "LI_PPI": "Escola Pública • PPI (Indep. Renda)",
+    "LB_EP": "Escola Pública (Baixa Renda)",
+    "LB_PPI": "Escola Pública • PPI (Baixa Renda)",
+}
+
+
 def normalize_name(text: str) -> str:
     nfd = unicodedata.normalize("NFD", str(text or ""))
     no_accents = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
@@ -69,11 +79,12 @@ def _fetch_one(cur) -> dict[str, Any] | None:
 
 
 DEFAULT_SETTINGS = {
-    "hero_badge": "TURNO TARDE • VESPERTINO",
-    "hero_title": "BEM-VINDOS, CALOUROS 2027!",
-    "hero_subtitle": "Parabéns pela aprovação em Informática no IFRN Campus João Câmara! Explore o curso, conheça a turma e tire suas dúvidas.",
-    "welcome_video_title": "Recado de Boas-Vindas • 2027.1",
-    "welcome_video_caption": "Dê o play para sentir a energia da sua nova turma no IFJC!",
+    "hero_badge": "TURMA 2027.1 • TURNO VESPERTINO",
+    "hero_title": "BEM-VINDOS!",
+    "hero_script": "calouros!",
+    "hero_subtitle": "O curso de Informática do IFRN Campus João Câmara parabeniza os 37 novos aprovados no Exame de Seleção 2027. Descubra sua personalidade na turma, exporte seu card e conheça tudo sobre o IFJC!",
+    "welcome_video_title": "Recado Oficial • 2027.1",
+    "welcome_video_caption": "Aperte o play e sinta o clima da sua nova turma!",
     "notice_banner": "Matrículas e prazos oficiais: acompanhe sempre pelo portal.ifrn.edu.br e pela Área do Candidato na FUNCERN.",
     "instagram_url": "https://instagram.com/infojc",
     "ifrn_portal_url": "https://portal.ifrn.edu.br",
@@ -83,22 +94,22 @@ DEFAULT_SETTINGS = {
 DEFAULT_FAQ = [
     {
         "question": "Qual o horário das aulas do turno Vespertino?",
-        "answer": "As aulas do turno vespertino no IFRN Campus João Câmara acontecem normalmente das 13h às 18h10 (podendo variar conforme a grade do semestre). Chegar alguns minutos antes ajuda bastante nas primeiras semanas!",
+        "answer": "As aulas do turno vespertino no IFRN Campus João Câmara acontecem normalmente das 13h às 18h10 (podendo variar conforme a grade do semestre). Chegar uns minutinhos antes ajuda bastante nas primeiras semanas!",
         "sort_order": 1,
     },
     {
         "question": "Preciso comprar fardamento logo no primeiro dia?",
-        "answer": "Não precisa se preocupar em ter a farda completa no primeiro dia. Nos primeiros dias o campus orienta sobre o uso do fardamento padrão do IFRN e onde adquirir.",
+        "answer": "Não precisa se preocupar em ter a farda completa no primeiro dia. Nos primeiros dias o campus orienta sobre o fardamento padrão do IFRN e onde adquirir.",
         "sort_order": 2,
     },
     {
         "question": "Como funciona a alimentação e os auxílios estudantis?",
-        "answer": "O campus conta com refeitório/programas de assistência estudantil (como auxílio alimentação, transporte e apoio didático) via editais da Assistência Estudantil logo no início do ano letivo. Fique atento aos avisos do campus!",
+        "answer": "O campus oferece programas de Assistência Estudantil (auxílio alimentação, transporte e apoio didático) por meio de editais abertos logo no início do ano letivo. Fique ligado nos avisos oficiais!",
         "sort_order": 3,
     },
     {
         "question": "O que é o SUAP e quando terei acesso?",
-        "answer": "O SUAP (Sistema Unificado de Administração Pública) é onde você acompanha notas, faltas, horários, boletim e solicita declarações. Seu acesso é liberado após a efetivação da matrícula.",
+        "answer": "O SUAP (Sistema Unificado de Administração Pública) é onde você acompanha notas, faltas, horários, boletim e solicita declarações. Seu acesso é liberado após a confirmação da matrícula.",
         "sort_order": 4,
     },
     {
@@ -107,11 +118,21 @@ DEFAULT_FAQ = [
         "sort_order": 5,
     },
     {
-        "question": "Onde acompanho documentos e datas da matrícula?",
-        "answer": "Sempre pelos canais oficiais: portal.ifrn.edu.br (notícias e editais do Campus João Câmara) e inscricoes.funcern.org (Área do Candidato).",
+        "question": "Onde acompanho documentos, cotas e datas da matrícula?",
+        "answer": "Sempre pelos canais oficiais: portal.ifrn.edu.br (notícias e editais do Campus João Câmara) e inscricoes.funcern.org (Área do Candidato). Quem passou por cota também deve conferir as convocações de heteroidentificação/renda.",
         "sort_order": 6,
     },
 ]
+
+
+def _ensure_column(cur, table: str, col: str, col_def: str) -> None:
+    if USE_POSTGRES:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {col_def}")
+    else:
+        cur.execute(f"PRAGMA table_info({table})")
+        cols = {r[1] for r in cur.fetchall()}
+        if col not in cols:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
 
 
 def init_db() -> None:
@@ -120,10 +141,9 @@ def init_db() -> None:
         cur = conn.cursor()
         pk_type = "SERIAL PRIMARY KEY" if USE_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
         bool_true = "TRUE" if USE_POSTGRES else "1"
-        ts_default = "CURRENT_TIMESTAMP"
 
         cur.execute(
-            f"""
+            """
             CREATE TABLE IF NOT EXISTS site_settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -147,7 +167,9 @@ def init_db() -> None:
                 nome TEXT NOT NULL,
                 norm_name TEXT NOT NULL,
                 hash_name TEXT NOT NULL,
-                hash_full TEXT
+                hash_full TEXT,
+                cota TEXT NOT NULL DEFAULT 'AC',
+                colocacao TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -162,22 +184,20 @@ def init_db() -> None:
                 expectativa TEXT NOT NULL DEFAULT '',
                 recado TEXT NOT NULL DEFAULT '',
                 personalidade TEXT NOT NULL DEFAULT '',
+                personalidade_key TEXT NOT NULL DEFAULT '',
                 approved BOOLEAN NOT NULL DEFAULT {bool_true},
-                created_at TIMESTAMP NOT NULL DEFAULT {ts_default}
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
-        # Migration safe for existing DBs
-        if USE_POSTGRES:
-            cur.execute("ALTER TABLE freshman_profiles ADD COLUMN IF NOT EXISTS personalidade TEXT NOT NULL DEFAULT ''")
-        else:
-            cur.execute("PRAGMA table_info(freshman_profiles)")
-            cols = {r[1] for r in cur.fetchall()}
-            if "personalidade" not in cols:
-                cur.execute("ALTER TABLE freshman_profiles ADD COLUMN personalidade TEXT NOT NULL DEFAULT ''")
+
+        # Safe migrations for existing DBs
+        _ensure_column(cur, "approved_students", "cota", "TEXT NOT NULL DEFAULT 'AC'")
+        _ensure_column(cur, "approved_students", "colocacao", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(cur, "freshman_profiles", "personalidade", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(cur, "freshman_profiles", "personalidade_key", "TEXT NOT NULL DEFAULT ''")
         conn.commit()
 
-        # Seed default settings
         for k, v in DEFAULT_SETTINGS.items():
             if USE_POSTGRES:
                 cur.execute(
@@ -190,58 +210,83 @@ def init_db() -> None:
                     (k, v),
                 )
 
-        # Seed FAQ if empty
         cur.execute("SELECT COUNT(*) FROM faq_items")
-        faq_count = cur.fetchone()[0]
-        if faq_count == 0:
+        if cur.fetchone()[0] == 0:
             for item in DEFAULT_FAQ:
                 cur.execute(
                     f"INSERT INTO faq_items (question, answer, sort_order) VALUES ({_ph(3)})",
                     (item["question"], item["answer"], item["sort_order"]),
                 )
 
-        # Seed approved students if empty
         cur.execute("SELECT COUNT(*) FROM approved_students")
         stu_count = cur.fetchone()[0]
         if stu_count == 0:
             seed_students(cur)
+        else:
+            backfill_student_quotas(cur)
 
         conn.commit()
     finally:
         conn.close()
 
 
-def seed_students(cur) -> None:
+def _load_seed_records() -> list[dict[str, Any]]:
+    pub_path = BASE_DIR / "aprovados-publico.json"
     priv_path = BASE_DIR / "aprovados-privado.json"
-    enc_path = BASE_DIR / "aprovados-enc.json"
-
+    if pub_path.exists():
+        return json.loads(pub_path.read_text(encoding="utf-8"))
     if priv_path.exists():
         rows = json.loads(priv_path.read_text(encoding="utf-8"))
+        out = []
         for r in rows:
             nome = str(r.get("nome", "")).strip()
             insc = str(r.get("inscricao", "")).strip()
-            if not nome:
-                continue
             nn = normalize_name(nome)
             ni = normalize_inscricao(insc)
-            h_name = sha256_hex(nn)
-            h_full = sha256_hex(f"{nn}|{ni}") if ni else None
+            out.append({
+                "nome": nome,
+                "cota": r.get("cota", "AC"),
+                "colocacao": r.get("colocacao", ""),
+                "hash_name": sha256_hex(nn),
+                "hash_full": sha256_hex(f"{nn}|{ni}") if ni else None,
+            })
+        return out
+    return []
+
+
+def seed_students(cur) -> None:
+    for r in _load_seed_records():
+        nome = str(r.get("nome", "")).strip()
+        if not nome:
+            continue
+        nn = normalize_name(nome)
+        cur.execute(
+            f"INSERT INTO approved_students (nome, norm_name, hash_name, hash_full, cota, colocacao) VALUES ({_ph(6)})",
+            (
+                nome,
+                nn,
+                r.get("hash_name") or sha256_hex(nn),
+                r.get("hash_full"),
+                r.get("cota", "AC"),
+                r.get("colocacao", ""),
+            ),
+        )
+
+
+def backfill_student_quotas(cur) -> None:
+    """Backfills cota & colocacao if an existing DB was seeded before quotas were added."""
+    records = _load_seed_records()
+    if not records:
+        return
+    by_norm = {normalize_name(r["nome"]): r for r in records if r.get("nome")}
+    cur.execute("SELECT id, norm_name, colocacao FROM approved_students")
+    rows = _fetch_all(cur)
+    for row in rows:
+        if not row.get("colocacao") and row["norm_name"] in by_norm:
+            src = by_norm[row["norm_name"]]
             cur.execute(
-                f"INSERT INTO approved_students (nome, norm_name, hash_name, hash_full) VALUES ({_ph(4)})",
-                (nome, nn, h_name, h_full),
-            )
-    elif enc_path.exists():
-        enc = json.loads(enc_path.read_text(encoding="utf-8"))
-        names = enc.get("publicNames", [])
-        records = enc.get("records", [])
-        for idx, nome in enumerate(names):
-            nn = normalize_name(nome)
-            h_name = sha256_hex(nn)
-            rec_id = records[idx].get("id") if idx < len(records) else None
-            h_full = rec_id if rec_id and rec_id != h_name else None
-            cur.execute(
-                f"INSERT INTO approved_students (nome, norm_name, hash_name, hash_full) VALUES ({_ph(4)})",
-                (nome, nn, h_name, h_full),
+                f"UPDATE approved_students SET cota = {_ph(1)}, colocacao = {_ph(1)} WHERE id = {_ph(1)}",
+                (src.get("cota", "AC"), src.get("colocacao", ""), row["id"]),
             )
 
 
@@ -269,17 +314,11 @@ def update_settings(updates: dict[str, str]) -> dict[str, str]:
             val = str(v).strip()
             if USE_POSTGRES:
                 cur.execute(
-                    """
-                    INSERT INTO site_settings (key, value) VALUES (%s, %s)
-                    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
-                    """,
+                    "INSERT INTO site_settings (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
                     (k, val),
                 )
             else:
-                cur.execute(
-                    "INSERT OR REPLACE INTO site_settings (key, value) VALUES (?, ?)",
-                    (k, val),
-                )
+                cur.execute("INSERT OR REPLACE INTO site_settings (key, value) VALUES (?, ?)", (k, val))
         conn.commit()
         return get_settings()
     finally:
@@ -311,8 +350,7 @@ def create_faq(question: str, answer: str, sort_order: int = 0) -> dict[str, Any
                 "INSERT INTO faq_items (question, answer, sort_order) VALUES (?, ?, ?)",
                 (question.strip(), answer.strip(), int(sort_order)),
             )
-            new_id = cur.lastrowid
-            cur.execute("SELECT id, question, answer, sort_order FROM faq_items WHERE id = ?", (new_id,))
+            cur.execute("SELECT id, question, answer, sort_order FROM faq_items WHERE id = ?", (cur.lastrowid,))
             row = _fetch_one(cur)
         conn.commit()
         return row or {}
@@ -345,12 +383,15 @@ def delete_faq(faq_id: int) -> bool:
         conn.close()
 
 
-def list_approved_names() -> list[dict[str, Any]]:
+def list_approved_students() -> list[dict[str, Any]]:
     conn = get_conn()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT id, nome FROM approved_students ORDER BY nome ASC")
-        return _fetch_all(cur)
+        cur.execute("SELECT id, nome, cota, colocacao FROM approved_students ORDER BY id ASC")
+        rows = _fetch_all(cur)
+        for r in rows:
+            r["cota_label"] = COTA_LABELS.get(r["cota"], r["cota"])
+        return rows
     finally:
         conn.close()
 
@@ -368,43 +409,47 @@ def verify_approved_student(nome: str, inscricao: str = "") -> dict[str, Any] | 
         cur = conn.cursor()
         if h_full:
             cur.execute(
-                f"SELECT id, nome, hash_full FROM approved_students WHERE hash_full = {_ph(1)} OR (hash_name = {_ph(1)} AND hash_full IS NULL)",
+                f"SELECT id, nome, cota, colocacao FROM approved_students WHERE hash_full = {_ph(1)} OR (hash_name = {_ph(1)} AND hash_full IS NULL)",
                 (h_full, h_name),
             )
             row = _fetch_one(cur)
             if row:
-                return {"id": row["id"], "nome": row["nome"], "verified_by": "nome_e_inscricao"}
-        cur.execute(f"SELECT id, nome FROM approved_students WHERE hash_name = {_ph(1)}", (h_name,))
+                row["cota_label"] = COTA_LABELS.get(row["cota"], row["cota"])
+                row["verified_by"] = "nome_e_inscricao"
+                return row
+        cur.execute(f"SELECT id, nome, cota, colocacao FROM approved_students WHERE hash_name = {_ph(1)}", (h_name,))
         row = _fetch_one(cur)
         if row and not ni:
-            return {"id": row["id"], "nome": row["nome"], "verified_by": "nome"}
+            row["cota_label"] = COTA_LABELS.get(row["cota"], row["cota"])
+            row["verified_by"] = "nome"
+            return row
         return None
     finally:
         conn.close()
 
 
-def add_approved_student(nome: str, inscricao: str = "") -> dict[str, Any]:
+def add_approved_student(nome: str, inscricao: str = "", cota: str = "AC", colocacao: str = "") -> dict[str, Any]:
     nome = nome.strip()
     nn = normalize_name(nome)
     ni = normalize_inscricao(inscricao)
     h_name = sha256_hex(nn)
     h_full = sha256_hex(f"{nn}|{ni}") if ni else None
+    cota = (cota or "AC").strip().upper()
     conn = get_conn()
     try:
         cur = conn.cursor()
         if USE_POSTGRES:
             cur.execute(
-                "INSERT INTO approved_students (nome, norm_name, hash_name, hash_full) VALUES (%s, %s, %s, %s) RETURNING id, nome",
-                (nome, nn, h_name, h_full),
+                "INSERT INTO approved_students (nome, norm_name, hash_name, hash_full, cota, colocacao) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id, nome, cota, colocacao",
+                (nome, nn, h_name, h_full, cota, colocacao.strip()),
             )
             row = _fetch_one(cur)
         else:
             cur.execute(
-                "INSERT INTO approved_students (nome, norm_name, hash_name, hash_full) VALUES (?, ?, ?, ?)",
-                (nome, nn, h_name, h_full),
+                "INSERT INTO approved_students (nome, norm_name, hash_name, hash_full, cota, colocacao) VALUES (?, ?, ?, ?, ?, ?)",
+                (nome, nn, h_name, h_full, cota, colocacao.strip()),
             )
-            new_id = cur.lastrowid
-            cur.execute("SELECT id, nome FROM approved_students WHERE id = ?", (new_id,))
+            cur.execute("SELECT id, nome, cota, colocacao FROM approved_students WHERE id = ?", (cur.lastrowid,))
             row = _fetch_one(cur)
         conn.commit()
         return row or {}
@@ -431,6 +476,7 @@ def create_profile(
     expectativa: str,
     recado: str,
     personalidade: str = "",
+    personalidade_key: str = "",
 ) -> dict[str, Any]:
     conn = get_conn()
     try:
@@ -443,13 +489,14 @@ def create_profile(
             expectativa.strip()[:160],
             recado.strip()[:240],
             personalidade.strip()[:80],
+            personalidade_key.strip()[:40],
         )
         if USE_POSTGRES:
             cur.execute(
                 """
-                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado, personalidade)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                RETURNING id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at
+                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, personalidade_key)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, personalidade_key, approved, created_at
                 """,
                 vals,
             )
@@ -457,15 +504,14 @@ def create_profile(
         else:
             cur.execute(
                 """
-                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado, personalidade)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO freshman_profiles (nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, personalidade_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 vals,
             )
-            new_id = cur.lastrowid
             cur.execute(
-                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at FROM freshman_profiles WHERE id = ?",
-                (new_id,),
+                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, personalidade_key, approved, created_at FROM freshman_profiles WHERE id = ?",
+                (cur.lastrowid,),
             )
             row = _fetch_one(cur)
         conn.commit()
@@ -482,12 +528,12 @@ def list_profiles(include_unapproved: bool = False) -> list[dict[str, Any]]:
         cur = conn.cursor()
         if include_unapproved:
             cur.execute(
-                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at FROM freshman_profiles ORDER BY id DESC"
+                "SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, personalidade_key, approved, created_at FROM freshman_profiles ORDER BY id DESC"
             )
         else:
             cond = "approved = TRUE" if USE_POSTGRES else "approved = 1"
             cur.execute(
-                f"SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, approved, created_at FROM freshman_profiles WHERE {cond} ORDER BY id DESC"
+                f"SELECT id, nome, apelido, cidade, area_interesse, expectativa, recado, personalidade, personalidade_key, approved, created_at FROM freshman_profiles WHERE {cond} ORDER BY id DESC"
             )
         rows = _fetch_all(cur)
         for r in rows:
