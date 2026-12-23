@@ -137,6 +137,21 @@ body {
   font-size: 0.76rem !important;
 }
 
+.nav-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background: rgba(230, 182, 65, 0.16);
+  border: 1.5px solid var(--gold);
+  color: var(--gold-light);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .page-wrap {
   max-width: 1180px;
   margin: 0 auto;
@@ -1226,39 +1241,44 @@ div[id] {
   }
 
   .nav-inner {
-    padding: 8px 14px;
-    gap: 8px;
-    flex-direction: column;
-    align-items: stretch;
+    padding: 10px 14px;
+    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
   }
 
   .nav-brand {
-    justify-content: center;
-    font-size: 0.98rem;
+    font-size: 0.95rem;
   }
 
-  /* Barra de navegação horizontal deslizável (evita navbar gigante no mobile) */
+  /* Menu recolhido por padrão no mobile; abre ao clicar no botão do canto superior esquerdo */
   .nav-links {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 8px;
-    padding-bottom: 2px;
-    justify-content: flex-start;
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
   }
 
-  .nav-links::-webkit-scrollbar {
-    display: none;
+  .nav-links.open {
+    display: flex;
   }
 
   .nav-links a {
-    white-space: nowrap;
-    flex-shrink: 0;
-    padding: 6px 10px;
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.06);
-    font-size: 0.8rem;
+    font-size: 0.86rem;
   }
 
   .page-wrap {

@@ -22,11 +22,15 @@
 
   <header class="top-nav">
     <div class="nav-inner">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menu">
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+      </button>
       <a href="#" class="nav-brand">
         <img src="/assets/logo-info.svg" alt="Logo INFOJC" class="brand-logo-img" />
         <span>INFOJC <strong>2027.1</strong></span>
       </a>
-      <nav class="nav-links" aria-label="Navegação principal">
+      <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
         <a href="#consulta">Aprovação &amp; Cotas</a>
         <a href="#personalidades">7 Personalidades</a>
         <a href="#curso">O Curso</a>
