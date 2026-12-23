@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin • Portal Calouros INFOJC 2027</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .admin-wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; position: relative; z-index: 1; }
+    .admin-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .admin-grid { display: grid; gap: 22px; }
+    .admin-card { background: rgba(10, 24, 71, 0.88); border: 2px solid rgba(41, 104, 255, 0.45); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+    .admin-card h2 { font-size: 1.2rem; color: var(--gold-light); }
+    .admin-list { display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; }
+    .admin-row { background: rgba(5, 12, 38, 0.9); border: 1px solid rgba(41, 104, 255, 0.35); padding: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .btn-sm { padding: 6px 12px; font-size: 0.78rem; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-muted { background: #334155; color: #fff; }
+    .admin-card .field-group label { color: var(--muted-light); }
+  </style>
+</head>
+<body>
+  <div class="pixel-bg-left" aria-hidden="true"></div>
+  <div class="pixel-bg-right" aria-hidden="true"></div>
+
+  <main class="admin-wrap">
+    <div class="admin-top">
+      <div>
+        <span class="pixel-tag tag-gold">PAINEL ADMINISTRATIVO</span>
+        <h1 style="margin-top:8px;">INFOJC 2027 • Gerenciar Site</h1>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <a href="/" class="btn btn-ghost">← Voltar ao Site</a>
+        <button type="button" id="logout-btn" class="btn btn-danger hidden">Sair</button>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <section id="login-section" class="light-card" style="max-width:440px;margin:40px auto;">
+      <h2>Entrar como Admin</h2>
+      <form id="login-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field-group">
+          <label for="login-user">Usuário</label>
+          <input type="text" id="login-user" required autocomplete="username" />
+        </div>
+        <div class="field-group">
+          <label for="login-pass">Senha</label>
+          <input type="password" id="login-pass" required autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary">ENTRAR</button>
+      </form>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dash-section" class="admin-grid hidden">
+      <!-- TEXTOS E LINKS -->
+      <div class="admin-card">
+        <h2>1. Textos do Site &amp; Links Oficiais</h2>
+        <form id="settings-form" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="set-hero_badge">Tag do Topo</label>
+              <input type="text" id="set-hero_badge" />
+            </div>
+            <div class="field-group">
+              <label for="set-hero_title">Título Principal</label>
+              <input type="text" id="set-hero_title" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="set-hero_subtitle">Subtítulo de Boas-Vindas</label>
+            <textarea id="set-hero_subtitle" rows="2"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="set-notice_banner">Faixa de Aviso</label>
+            <input type="text" id="set-notice_banner" />
+          </div>
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="set-welcome_video_title">Título do Vídeo 2027.1</label>
+              <input type="text" id="set-welcome_video_title" />
+            </div>
+            <div class="field-group">
+              <label for="set-welcome_video_caption">Legenda do Vídeo</label>
+              <input type="text" id="set-welcome_video_caption" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="set-ifrn_portal_url">Link Portal IFRN</label>
+              <input type="url" id="set-ifrn_portal_url" />
+            </div>
+            <div class="field-group">
+              <label for="set-funcern_url">Link FUNCERN</label>
+              <input type="url" id="set-funcern_url" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="set-instagram_url">Link Instagram (@infojc)</label>
+            <input type="url" id="set-instagram_url" />
+          </div>
+          <div id="settings-msg" class="hidden"></div>
+          <button type="submit" class="btn btn-gold" style="align-self:flex-start;">SALVAR TEXTOS E LINKS</button>
+        </form>
+      </div>
+
+      <!-- FAQ -->
+      <div class="admin-card">
+        <h2>2. Gerenciar FAQ do IFJC</h2>
+        <form id="faq-form" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="field-group">
+            <label for="faq-q">Nova Pergunta</label>
+            <input type="text" id="faq-q" required placeholder="Ex.: Como funciona o transporte?" />
+          </div>
+          <div class="field-group">
+            <label for="faq-a">Resposta</label>
+            <textarea id="faq-a" rows="2" required placeholder="Explique de forma clara para os calouros..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-gold" style="align-self:flex-start;">ADICIONAR AO FAQ</button>
+        </form>
+        <div class="admin-list" id="admin-faq-list"></div>
+      </div>
+
+      <!-- MODERAÇÃO MURAL DA TURMA -->
+      <div class="admin-card">
+        <h2>3. Moderar Apresentações dos Calouros</h2>
+        <div class="admin-list" id="admin-profiles-list"></div>
+      </div>
+
+      <!-- LISTA OFICIAL DE APROVADOS -->
+      <div class="admin-card">
+        <h2>4. Lista Oficial de Aprovados (<span id="admin-students-count">0</span>)</h2>
+        <form id="student-form" class="form-row-2" style="align-items:end;">
+          <div class="field-group">
+            <label for="stu-nome">Nome completo</label>
+            <input type="text" id="stu-nome" required placeholder="Ex.: FULANO DE TAL" />
+          </div>
+          <div class="field-group">
+            <label for="stu-insc">Nº inscrição (opcional)</label>
+            <input type="text" id="stu-insc" placeholder="Ex.: 1316561-3" />
+          </div>
+          <button type="submit" class="btn btn-gold">ADICIONAR APROVADO</button>
+        </form>
+        <div class="admin-list" id="admin-students-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

@@ -1,4 +1,6 @@
-aprovados-privado.json
-lista-bruta.txt
 .env
+aprovados-privado.json
+data/
+__pycache__/
+*.pyc
 node_modules/

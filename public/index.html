@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050C26" />
+  <title>INFOJC • Portal dos Calouros 2027 (IFRN João Câmara)</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="pixel-bg-left" aria-hidden="true"></div>
+  <div class="pixel-bg-right" aria-hidden="true"></div>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#" class="nav-brand">
+        <span class="brand-dot"></span>
+        <span>INFOJC <strong>2027</strong></span>
+      </a>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#consulta">Aprovação</a>
+        <a href="#mural-aprovados">37 Aprovados</a>
+        <a href="#apresentacao">Apresentação</a>
+        <a href="#curso">O Curso</a>
+        <a href="#faq">FAQ IFJC</a>
+        <a href="/admin" class="nav-admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- BLOCO 1: HERO + VÍDEO 2027.1 VERTICAL -->
+    <section class="hero-grid">
+      <div class="hero-panel">
+        <div class="pixel-corner-tl" aria-hidden="true"></div>
+        <div class="pixel-corner-br" aria-hidden="true"></div>
+
+        <div class="hero-top-row">
+          <span class="pixel-tag tag-gold" id="hero-badge">TURNO TARDE • VESPERTINO</span>
+          <span class="pixel-tag tag-outline" id="approved-badge">37 APROVADOS</span>
+        </div>
+
+        <div class="momentum-lockup">
+          <div class="bg-giant-word" aria-hidden="true">INFOJC</div>
+          <h1 class="fg-headline" id="hero-title">BEM-VINDOS, CALOUROS 2027!</h1>
+        </div>
+
+        <p class="hero-sub" id="hero-subtitle">
+          Parabéns pela aprovação em Informática no IFRN Campus João Câmara! Explore o curso, conheça a turma e tire suas dúvidas.
+        </p>
+
+        <div class="notice-pill" id="notice-banner">
+          Matrículas e prazos oficiais: acompanhe sempre pelo portal.ifrn.edu.br e pela Área do Candidato na FUNCERN.
+        </div>
+
+        <div class="hero-actions">
+          <a href="#consulta" class="btn btn-gold">CONFERIR MINHA VAGA</a>
+          <a href="#apresentacao" class="btn btn-ghost">ME APRESENTAR À TURMA</a>
+        </div>
+      </div>
+
+      <!-- VÍDEO 2027.1 VERTICAL COM BORDAS ARREDONDADAS -->
+      <aside class="video-panel" aria-label="Vídeo de boas-vindas 2027.1">
+        <div class="video-header">
+          <span class="pixel-tag tag-gold-small">BOAS-VINDAS • 2027.1</span>
+          <span class="mono-mini" id="video-title">Recado Oficial</span>
+        </div>
+        <div class="video-frame">
+          <video
+            id="welcome-video"
+            src="/assets/video-2027-1-vertical.mp4"
+            controls
+            playsinline
+            preload="metadata"
+          >
+            Seu navegador não suporta vídeo HTML5.
+          </video>
+        </div>
+        <p class="video-caption" id="video-caption">
+          Dê o play para sentir a energia da sua nova turma no IFJC!
+        </p>
+      </aside>
+    </section>
+
+    <!-- TELÃO ANIMADO -->
+    <section class="telao-panel" aria-label="Telão dos aprovados">
+      <div class="telao-header">
+        <span class="pixel-tag tag-gold-small">TELÃO DOS APROVADOS</span>
+        <span class="telao-status" id="telao-status">CARREGANDO APROVADOS...</span>
+      </div>
+      <div class="telao-viewport">
+        <div class="telao-track" id="telao-track"></div>
+      </div>
+    </section>
+
+    <!-- BLOCO 2: CONSULTA DE APROVAÇÃO + MURAL DOS 37 -->
+    <section id="consulta" class="split-section">
+      <div class="verify-panel" aria-live="polite">
+        <div class="panel-header">
+          <div>
+            <span class="mono-step">[ CONSULTA OFICIAL ]</span>
+            <h2>CONFIRA SUA APROVAÇÃO</h2>
+          </div>
+          <div class="arrow-badge" aria-hidden="true">★</div>
+        </div>
+
+        <form id="verify-form" novalidate>
+          <div class="step-block">
+            <span class="mono-index">[ 01 ]</span>
+            <div class="field-group">
+              <label for="nome">Nome completo (igual ao PDF do IFRN) <span class="req">*</span></label>
+              <input type="text" id="nome" name="nome" placeholder="Ex.: FULANO DE TAL DA SILVA" autocomplete="name" required />
+            </div>
+          </div>
+
+          <div class="step-block">
+            <span class="mono-index">[ 02 ]</span>
+            <div class="field-group">
+              <label for="inscricao">Nº de inscrição <span class="opt">(opcional, com ou sem hífen)</span></label>
+              <input type="text" id="inscricao" name="inscricao" placeholder="Ex.: 1316561-3" />
+            </div>
+          </div>
+
+          <div id="error-box" class="alert-error hidden" role="alert"></div>
+
+          <button type="submit" id="submit-btn" class="btn btn-primary">
+            <span class="btn-label">VALIDAR APROVAÇÃO</span>
+            <span class="btn-spinner hidden" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <div id="success-card" class="success-card hidden">
+          <div class="pixel-tag tag-gold">VAGA CONFIRMADA • IFJC 2027</div>
+          <h3>Parabéns, <span id="approved-name"></span>!</h3>
+          <p class="success-msg">
+            Seu nome está confirmado na lista oficial de <strong>Informática — Vespertino</strong> do IFRN Campus João Câmara.
+            Seja muito bem-vindo(a) à turma 2027.1!
+          </p>
+          <div class="success-actions">
+            <a href="#apresentacao" class="btn btn-primary">PREENCHER PERFIL DE CALOURO</a>
+            <button type="button" id="reset-verify-btn" class="btn btn-outline-dark">CONSULTAR OUTRO NOME</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MURAL DOS 37 APROVADOS -->
+      <div id="mural-aprovados" class="mural-panel">
+        <div class="mural-top">
+          <div>
+            <span class="mono-step">[ LISTA OFICIAL • 2027.1 ]</span>
+            <h2>MURAL DOS APROVADOS</h2>
+          </div>
+          <span class="count-pill" id="mural-count">37</span>
+        </div>
+        <div class="search-box">
+          <input type="search" id="search-approved" placeholder="Buscar seu nome ou de um colega..." aria-label="Filtrar aprovados" />
+        </div>
+        <div class="approved-grid" id="approved-grid"></div>
+      </div>
+    </section>
+
+    <!-- BLOCO 3: FORMULÁRIO INTERATIVO + MURAL DA TURMA -->
+    <section id="apresentacao" class="card-section">
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">INTERAÇÃO DA TURMA</span>
+        <h2>APRESENTE-SE PARA OS COLEGAS!</h2>
+        <p>Conte de onde você vem e o que mais te empolga em Informática. Seu card aparece aqui no Mural da Turma.</p>
+      </div>
+
+      <div class="interaction-grid">
+        <form id="profile-form" class="light-card" novalidate>
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="prof-nome">Seu nome <span class="req">*</span></label>
+              <input type="text" id="prof-nome" required maxlength="80" placeholder="Ex.: Maria Clara" />
+            </div>
+            <div class="field-group">
+              <label for="prof-apelido">Apelido / @insta</label>
+              <input type="text" id="prof-apelido" maxlength="40" placeholder="Ex.: @mariaclara" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="prof-cidade">Cidade / Bairro</label>
+              <input type="text" id="prof-cidade" maxlength="60" placeholder="Ex.: João Câmara / Poço Branco" />
+            </div>
+            <div class="field-group">
+              <label for="prof-area">O que mais te chama atenção?</label>
+              <select id="prof-area">
+                <option value="Programação">Programação &amp; Apps</option>
+                <option value="Web & Design">Web &amp; Design</option>
+                <option value="Jogos Digitais">Jogos Digitais</option>
+                <option value="Redes & Infra">Redes &amp; Servidores</option>
+                <option value="Robótica & Hardware">Robótica &amp; Hardware</option>
+                <option value="IA & Dados">IA &amp; Dados</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="prof-expectativa">Sua maior expectativa no IFRN</label>
+            <input type="text" id="prof-expectativa" maxlength="160" placeholder="Ex.: Aprender a programar e participar dos projetos!" />
+          </div>
+
+          <div class="field-group">
+            <label for="prof-recado">Recado para a turma 2027</label>
+            <textarea id="prof-recado" rows="2" maxlength="240" placeholder="Mande um salve para os futuros colegas..."></textarea>
+          </div>
+
+          <div id="profile-feedback" class="hidden"></div>
+
+          <button type="submit" id="profile-submit-btn" class="btn btn-primary">
+            PUBLICAR NO MURAL DA TURMA
+          </button>
+        </form>
+
+        <div class="profiles-wall">
+          <div class="wall-header">
+            <h3>MURAL DA TURMA</h3>
+            <span class="mono-mini" id="profiles-count">0 calouros</span>
+          </div>
+          <div class="profiles-list" id="profiles-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCO 4: CONHEÇA O CURSO + MINI QUIZ + CHECKLIST -->
+    <section id="curso" class="card-section">
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">CONHEÇA O CURSO</span>
+        <h2>TUDO SOBRE INFORMÁTICA NO IFJC</h2>
+        <p>Descubra o que você vai aprender do 1º ao 4º ano, faça o quiz de perfil e organize sua matrícula.</p>
+      </div>
+
+      <div class="course-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-year="1">1º Ano</button>
+        <button type="button" class="tab-btn" data-year="2">2º Ano</button>
+        <button type="button" class="tab-btn" data-year="3">3º Ano</button>
+        <button type="button" class="tab-btn" data-year="4">4º Ano</button>
+      </div>
+      <div class="tab-content" id="course-tab-content"></div>
+
+      <div class="tools-grid">
+        <!-- MINI QUIZ -->
+        <div class="dark-card">
+          <span class="pixel-tag tag-gold-small">MINI QUIZ</span>
+          <h3>Qual área de TI combina com você?</h3>
+          <div id="quiz-box"></div>
+        </div>
+
+        <!-- CHECKLIST DE MATRÍCULA -->
+        <div class="dark-card">
+          <div class="checklist-head">
+            <div>
+              <span class="pixel-tag tag-gold-small">PRÓXIMOS PASSOS</span>
+              <h3>Checklist de Matrícula</h3>
+            </div>
+            <span class="mono-mini" id="checklist-progress">0/6</span>
+          </div>
+          <p class="muted-small">Seu progresso fica salvo neste dispositivo.</p>
+          <ul class="checklist" id="matricula-checklist"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCO 5: FAQ DO IFJC -->
+    <section id="faq" class="card-section">
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">DÚVIDAS FREQUENTES</span>
+        <h2>FAQ DO IFJC</h2>
+        <p>Tudo o que todo calouro pergunta antes do primeiro dia de aula.</p>
+      </div>
+      <div class="faq-list" id="faq-list"></div>
+    </section>
+
+    <footer class="footer-bar">
+      <div class="footer-left">
+        <span>INFOJC • IFRN CAMPUS JOÃO CÂMARA</span>
+      </div>
+      <div class="footer-links">
+        <a id="link-ifrn" href="https://portal.ifrn.edu.br" target="_blank" rel="noopener noreferrer">Portal IFRN</a>
+        <a id="link-funcern" href="https://inscricoes.funcern.org" target="_blank" rel="noopener noreferrer">FUNCERN</a>
+        <a id="link-insta" href="https://instagram.com/infojc" target="_blank" rel="noopener noreferrer">@infojc</a>
+        <a href="/admin">Painel Admin</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
