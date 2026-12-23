@@ -138,26 +138,179 @@ function renderAdminStudents(items) {
   });
 }
 
-function resizeImageToDataUrl(file, maxSize = 320) {
+function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
+    reader.onload = () => resolve(reader.result);
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
+
+const cropState = {
+  memberId: null,
+  nome: '',
+  cargo: '',
+  img: null,
+  zoom: 1,
+  baseCoverScale: 1,
+  baseContainScale: 1,
+  offsetX: 0,
+  offsetY: 0,
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+};
+
+const cropModal = document.getElementById('photo-crop-modal');
+const cropCanvas = document.getElementById('crop-canvas');
+const cropStage = document.getElementById('crop-stage');
+const cropZoomRange = document.getElementById('crop-zoom-range');
+const cropZoomValue = document.getElementById('crop-zoom-value');
+
+function drawCropCanvas() {
+  if (!cropCanvas || !cropState.img) return;
+  const ctx = cropCanvas.getContext('2d');
+  const size = cropCanvas.width; // 400x400
+
+  // Fundo padrão da moldura caso dê zoom out
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  grad.addColorStop(0, '#1b4ea3');
+  grad.addColorStop(1, '#0a1f4a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const scale = cropState.baseCoverScale * cropState.zoom;
+  const drawW = cropState.img.width * scale;
+  const drawH = cropState.img.height * scale;
+  const x = (size - drawW) / 2 + cropState.offsetX;
+  const y = (size - drawH) / 2 + cropState.offsetY;
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cropState.img, x, y, drawW, drawH);
+
+  if (cropZoomValue) {
+    cropZoomValue.textContent = `${Math.round(cropState.zoom * 100)}%`;
+  }
+  if (cropZoomRange) {
+    cropZoomRange.value = String(cropState.zoom);
+  }
+}
+
+function setCropZoom(newZoom) {
+  cropState.zoom = Math.max(0.4, Math.min(3.0, Number(newZoom) || 1));
+  drawCropCanvas();
+}
+
+function openPhotoCropper({ memberId, nome, cargo, src }) {
+  if (!cropModal || !cropCanvas) return;
+  const img = new Image();
+  img.onload = () => {
+    const size = cropCanvas.width;
+    cropState.memberId = memberId;
+    cropState.nome = nome;
+    cropState.cargo = cargo;
+    cropState.img = img;
+    cropState.baseCoverScale = Math.max(size / img.width, size / img.height);
+    cropState.baseContainScale = Math.min(size / img.width, size / img.height);
+    cropState.zoom = 1;
+    cropState.offsetX = 0;
+    cropState.offsetY = 0;
+
+    const nameEl = document.getElementById('crop-member-name');
+    if (nameEl) nameEl.textContent = nome || 'Integrante';
+    cropModal.classList.remove('hidden');
+    drawCropCanvas();
+  };
+  img.src = src;
+}
+
+function closePhotoCropper() {
+  cropModal?.classList.add('hidden');
+  cropState.img = null;
+}
+
+cropStage?.addEventListener('pointerdown', (e) => {
+  if (!cropState.img) return;
+  cropState.dragging = true;
+  cropState.lastX = e.clientX;
+  cropState.lastY = e.clientY;
+  cropStage.setPointerCapture?.(e.pointerId);
+});
+
+cropStage?.addEventListener('pointermove', (e) => {
+  if (!cropState.dragging || !cropCanvas || !cropStage) return;
+  const rect = cropStage.getBoundingClientRect();
+  const ratio = cropCanvas.width / (rect.width || 280);
+  cropState.offsetX += (e.clientX - cropState.lastX) * ratio;
+  cropState.offsetY += (e.clientY - cropState.lastY) * ratio;
+  cropState.lastX = e.clientX;
+  cropState.lastY = e.clientY;
+  drawCropCanvas();
+});
+
+const stopCropDrag = () => {
+  cropState.dragging = false;
+};
+cropStage?.addEventListener('pointerup', stopCropDrag);
+cropStage?.addEventListener('pointercancel', stopCropDrag);
+
+cropStage?.addEventListener(
+  'wheel',
+  (e) => {
+    if (!cropState.img) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+    setCropZoom(cropState.zoom + delta);
+  },
+  { passive: false }
+);
+
+cropZoomRange?.addEventListener('input', (e) => {
+  setCropZoom(parseFloat(e.target.value));
+});
+document.getElementById('crop-zoom-in')?.addEventListener('click', () => setCropZoom(cropState.zoom + 0.1));
+document.getElementById('crop-zoom-out')?.addEventListener('click', () => setCropZoom(cropState.zoom - 0.1));
+document.getElementById('crop-fit-cover')?.addEventListener('click', () => {
+  cropState.offsetX = 0;
+  cropState.offsetY = 0;
+  setCropZoom(1);
+});
+document.getElementById('crop-fit-contain')?.addEventListener('click', () => {
+  cropState.offsetX = 0;
+  cropState.offsetY = 0;
+  const containZoom = cropState.baseContainScale / (cropState.baseCoverScale || 1);
+  setCropZoom(containZoom);
+});
+document.getElementById('crop-center-btn')?.addEventListener('click', () => {
+  cropState.offsetX = 0;
+  cropState.offsetY = 0;
+  drawCropCanvas();
+});
+document.getElementById('crop-close-btn')?.addEventListener('click', closePhotoCropper);
+document.getElementById('crop-cancel-btn')?.addEventListener('click', closePhotoCropper);
+
+document.getElementById('crop-save-btn')?.addEventListener('click', async () => {
+  if (!cropCanvas || !cropState.memberId) return;
+  const btn = document.getElementById('crop-save-btn');
+  btn.disabled = true;
+  try {
+    const photoUrl = cropCanvas.toDataURL('image/jpeg', 0.88);
+    await api(`/api/admin/commission/${cropState.memberId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        nome: cropState.nome,
+        cargo: cropState.cargo,
+        photo_url: photoUrl,
+      }),
+    });
+    closePhotoCropper();
+    loadDashboard();
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 function renderAdminCommission(items) {
   const count = document.getElementById('admin-commission-count');
@@ -181,6 +334,11 @@ function renderAdminCommission(items) {
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          ${
+            m.photo_url
+              ? `<button type="button" class="btn btn-sm btn-ghost-sm" data-adjust-comm="${m.id}">Ajustar Foto</button>`
+              : ''
+          }
           <label class="btn btn-sm btn-gold" style="cursor:pointer;">
             ${m.photo_url ? 'Trocar Foto' : 'Enviar Foto'}
             <input type="file" accept="image/*" style="display:none;" data-upload-comm="${m.id}" data-nome="${esc(m.nome)}" data-cargo="${esc(m.cargo)}" />
@@ -192,20 +350,31 @@ function renderAdminCommission(items) {
     )
     .join('');
 
+  box.querySelectorAll('[data-adjust-comm]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const member = items.find((x) => String(x.id) === String(btn.dataset.adjustComm));
+      if (!member || !member.photo_url) return;
+      openPhotoCropper({
+        memberId: member.id,
+        nome: member.nome,
+        cargo: member.cargo,
+        src: member.photo_url,
+      });
+    });
+  });
+
   box.querySelectorAll('[data-upload-comm]').forEach((input) => {
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
       if (!file) return;
-      const photoUrl = await resizeImageToDataUrl(file, 320);
-      await api(`/api/admin/commission/${input.dataset.uploadComm}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          nome: input.dataset.nome,
-          cargo: input.dataset.cargo,
-          photo_url: photoUrl,
-        }),
+      const src = await readFileAsDataUrl(file);
+      input.value = '';
+      openPhotoCropper({
+        memberId: input.dataset.uploadComm,
+        nome: input.dataset.nome,
+        cargo: input.dataset.cargo,
+        src,
       });
-      loadDashboard();
     });
   });
 
