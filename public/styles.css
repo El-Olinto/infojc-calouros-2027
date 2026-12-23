@@ -1313,9 +1313,37 @@ body {
 }
 
 .pythos-mascot-wrap {
-  width: 104px;
-  height: 104px;
+  width: 108px;
+  height: 108px;
   flex-shrink: 0;
+}
+
+.pythos-pixel-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  box-shadow: 0 6px 18px rgba(4, 12, 32, 0.5);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.pythos-pixel-frame.pythos-mood-thinking {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+  transform: scale(1.03);
+}
+
+.pythos-pixel-frame.pythos-mood-reveal {
+  box-shadow: 0 0 22px rgba(248, 216, 114, 0.85);
+}
+
+.pythos-pixel-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .pythos-svg {
