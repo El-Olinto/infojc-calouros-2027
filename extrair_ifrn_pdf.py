@@ -26,13 +26,21 @@ reader = PdfReader(str(pdf_path))
 
 students = []
 seen = set()
+in_target_course = False
 
 for page in reader.pages:
     txt = page.extract_text() or ""
-    upper = normalize_upper(txt)
-    if "JOAO CAMARA" not in upper or "INFORMATICA" not in upper or "VESPERTINO" not in upper:
-        continue
     for line in txt.splitlines():
+        upper_line = normalize_upper(line)
+        if re.match(r"^Nº\s+\d+\s+", upper_line):
+            in_target_course = (
+                "JOAO CAMARA" in upper_line
+                and "INFORMATICA" in upper_line
+                and "VESPERTINO" in upper_line
+            )
+            continue
+        if not in_target_course:
+            continue
         m = re.match(r"^\s*(\d{5,9}-\d)\s+(.+?)\s+\d+º\s+(Aprovado|Em espera)\b", line, re.I)
         if m:
             insc, nome, sit = m.group(1), m.group(2).strip(), m.group(3).lower()
