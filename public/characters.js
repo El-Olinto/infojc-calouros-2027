@@ -577,10 +577,12 @@ const CHARACTER_SVGS = Object.fromEntries(
 // Mapa pronto para receber os PNGs 8-bit aprovados individualmente em /assets/avatars/
 const CUSTOM_AVATAR_PNGS = {
   criativo_madrugada: '/assets/avatars/criativo_madrugada.png',
+  resolvedor_bo: '/assets/avatars/resolvedor_bo.png',
 };
 
 const CUSTOM_AVATAR_GIFS = {
   criativo_madrugada: '/assets/avatars/criativo_madrugada_anim.gif',
+  resolvedor_bo: '/assets/avatars/resolvedor_bo_anim.gif',
 };
 
 function getCharacterSvg(key) {
