@@ -506,6 +506,10 @@ async function loadSiteData() {
   renderApprovedMural();
   renderCharactersStrip();
   renderPsychQuiz(state.psychQuestions);
+  const idxPythos = document.getElementById('index-pythos-preview');
+  if (idxPythos && window.INFOJC_PYTHOS) {
+    idxPythos.innerHTML = window.INFOJC_PYTHOS.getPythosSvg('asking');
+  }
   renderProfiles(state.profiles);
   renderCommission(state.commission);
   renderFaq(state.faq);

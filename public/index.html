@@ -32,7 +32,8 @@
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
         <a href="#consulta">Aprovação &amp; Cotas</a>
-        <a href="#personalidades">7 Personalidades</a>
+        <a href="/quiz">Quiz do Pythos</a>
+        <a href="#personalidades">Mural &amp; Arquétipos</a>
         <a href="#curso">O Curso</a>
         <a href="#comissao">Comissão</a>
         <a href="#faq">FAQ IFJC</a>
@@ -79,7 +80,7 @@
         </div>
 
         <div class="hero-actions">
-          <a href="#personalidades" class="btn btn-gold">DESCOBRIR MINHA PERSONALIDADE</a>
+          <a href="/quiz" class="btn btn-gold">FAZER EXAME COM O PYTHOS →</a>
           <a href="#consulta" class="btn btn-ghost">VER 37 APROVADOS &amp; COTAS</a>
         </div>
       </div>
@@ -189,127 +190,27 @@
       </div>
     </section>
 
-    <!-- BLOCO 3: 7 PERSONALIDADES + FORMULÁRIO INTERATIVO + EXPORT PNG/PDF + MURAL -->
+    <!-- BLOCO 3: 12 ARQUÉTIPOS + CONVITE PARA O QUIZ DO PYTHOS + MURAL -->
     <section id="personalidades" class="card-section">
       <div class="section-head">
-        <span class="pixel-tag tag-gold">TESTE OFICIAL DA TURMA 2027.1</span>
-        <h2>DESCUBRA SUA PERSONALIDADE NO CURSO!</h2>
-        <p>Responda o formulário abaixo para receber seu personagem 2D, seu laudo oficial e exportar o card em <strong>PNG</strong> ou <strong>PDF</strong> para mandar no grupo!</p>
+        <span class="pixel-tag tag-gold">EXAME OFICIAL DA TURMA 2027.1</span>
+        <h2>DESCUBRA SUA PERSONALIDADE NO EXAME DO PYTHOS!</h2>
+        <p>Nosso oráculo <strong>Pythos</strong> faz 12 perguntas psicológicas e terapêuticas para revelar seu arquétipo, sua <strong>Luz</strong>, sua <strong>Sombra</strong> e publicar seu card no mural da turma.</p>
       </div>
 
-      <!-- Vitrine dos 7 Personagens 2D -->
-      <div class="chars-strip" id="chars-strip" aria-label="As 7 personalidades do curso"></div>
+      <!-- Vitrine dos 12 Personagens -->
+      <div class="chars-strip" id="chars-strip" aria-label="Os 12 arquétipos da turma"></div>
 
       <div class="interaction-grid">
-        <form id="profile-form" class="light-card" novalidate>
-          <div class="form-row-2">
-            <div class="field-group">
-              <label for="prof-nome">Nome completo (ou como prefere ser chamado) <span class="req">*</span></label>
-              <input type="text" id="prof-nome" required maxlength="80" placeholder="Ex.: Maria Clara Silva" />
-            </div>
-            <div class="field-group">
-              <label for="prof-apelido">Apelido ou @insta</label>
-              <input type="text" id="prof-apelido" maxlength="40" placeholder="Ex.: @mariaclara" />
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="field-group">
-              <label for="prof-cidade">Cidade / Bairro</label>
-              <input type="text" id="prof-cidade" maxlength="60" placeholder="Ex.: João Câmara / Poço Branco" />
-            </div>
-            <div class="field-group">
-              <label for="prof-area">O que mais te empolga no curso?</label>
-              <select id="prof-area">
-                <option value="Web & Design">Criar sites, apps &amp; visual bonito</option>
-                <option value="Programação">Programar e resolver desafios</option>
-                <option value="Jogos Digitais">Jogos digitais &amp; criatividade</option>
-                <option value="Robótica & Hardware">Hardware, robótica &amp; testar tudo</option>
-                <option value="Redes & Infra">Internet, servidores &amp; bastidores</option>
-                <option value="IA & Dados">Inteligência Artificial &amp; análise</option>
-                <option value="Projetos & Gestão">Liderar e organizar projetos</option>
-                <option value="Comunicação & Eventos">Apresentar, eventos &amp; enturmar</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="psych-section">
-            <div class="pythos-stage">
-              <div class="pythos-mascot-wrap" id="pythos-mascot-wrap" aria-hidden="true"></div>
-              <div class="pythos-speech">
-                <div class="pythos-speech-top">
-                  <span class="pixel-tag tag-gold-small">PYTHOS • O ORÁCULO</span>
-                  <span class="mono-mini" id="psych-progress-text">0/12 respondidas</span>
-                </div>
-                <p class="pythos-intro" id="pythos-intro">Sente-se diante da bola de cristal. Vou fazer 12 perguntas para ler sua Luz e sua Sombra...</p>
-                <div class="psych-progress-bar" aria-hidden="true">
-                  <div class="psych-progress-fill" id="psych-progress-fill" style="width: 0%"></div>
-                </div>
-              </div>
-            </div>
-            <div class="psych-questions-list" id="psych-quiz-container"></div>
-            <div class="psych-nav-row" id="psych-nav-row">
-              <button type="button" id="psych-prev-btn" class="btn btn-ghost-sm" disabled>← Anterior</button>
-              <span class="mono-mini" id="psych-step-indicator">Pergunta 1 de 12</span>
-              <button type="button" id="psych-next-btn" class="btn btn-ghost-sm" disabled>Próxima →</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label for="prof-expectativa">Sua maior expectativa no IFRN</label>
-            <input type="text" id="prof-expectativa" maxlength="160" placeholder="Ex.: Fazer amizades, aprender muito e participar da SEMADEC!" />
-          </div>
-
-          <div class="field-group">
-            <label for="prof-recado">Recado para a turma 2027.1</label>
-            <textarea id="prof-recado" rows="2" maxlength="240" placeholder="Mande um salve para os futuros colegas..."></textarea>
-          </div>
-
-          <div id="profile-feedback" class="hidden"></div>
-
-          <!-- CARD RESULTADO GERADO COM PERSONAGEM 2D + EXPORT PNG/PDF -->
-          <div id="personality-result" class="personality-box hidden">
-            <div class="pers-header">
-              <div class="pers-avatar-wrap" id="pers-avatar"></div>
-              <div class="pers-meta">
-                <div class="pers-badges-row">
-                  <span class="pixel-tag tag-gold" id="pers-code">ESTUDO OFICIAL</span>
-                  <span class="pixel-tag tag-gold-small hidden" id="pers-affinity"></span>
-                </div>
-                <div class="pers-student-name" id="pers-student-name"></div>
-                <h3 id="pers-title"></h3>
-                <p class="pers-tagline" id="pers-tagline"></p>
-                <p class="pers-secondary hidden" id="pers-secondary"></p>
-              </div>
-            </div>
-            <div class="pers-luz-sombra">
-              <div class="pers-ls-card pers-luz-card" id="pers-luz-wrap">
-                <span class="pers-ls-badge">✦ SUA LUZ</span>
-                <p id="pers-luz"></p>
-              </div>
-              <div class="pers-ls-card pers-sombra-card" id="pers-sombra-wrap">
-                <span class="pers-ls-badge">⚑ SUA SOMBRA (PONTO NEGATIVO)</span>
-                <p id="pers-sombra"></p>
-              </div>
-              <div class="pers-ls-card pers-conselho-card" id="pers-conselho-wrap">
-                <span class="pers-ls-badge">◈ CONSELHO DO PYTHOS</span>
-                <p id="pers-conselho"></p>
-              </div>
-            </div>
-            <p class="pers-study hidden" id="pers-study"></p>
-            <div class="pers-dimensions hidden" id="pers-dimensions"></div>
-            <div class="pers-traits" id="pers-traits"></div>
-            <div class="export-actions">
-              <button type="button" id="download-png-btn" class="btn btn-gold">⬇ BAIXAR CARD PNG</button>
-              <button type="button" id="download-pdf-btn" class="btn btn-primary-sm">⬇ BAIXAR CARD PDF</button>
-              <button type="button" id="copy-pers-btn" class="btn btn-ghost-sm">COPIAR TEXTO PRO GRUPO</button>
-            </div>
-          </div>
-
-          <button type="submit" id="profile-submit-btn" class="btn btn-primary">
-            GERAR MINHA PERSONALIDADE &amp; PUBLICAR NO MURAL
-          </button>
-        </form>
+        <div class="quiz-cta-card">
+          <div class="quiz-cta-pythos" id="index-pythos-preview" aria-hidden="true"></div>
+          <span class="pixel-tag tag-gold-small">PÁGINA EXCLUSIVA DO QUIZ • 12 PERGUNTAS</span>
+          <h3>Encare a Bola de Cristal do Pythos</h3>
+          <p>O exame psicológico agora fica em uma página separada e imersiva. Descubra seus pontos fortes, seus pontos cegos, seu raio-x em 6 dimensões e exporte seu card em <strong>PNG</strong> ou <strong>PDF</strong>.</p>
+          <a href="/quiz" class="btn btn-gold" style="width:100%;text-align:center;">
+            INICIAR EXAME COM O PYTHOS →
+          </a>
+        </div>
 
         <div class="profiles-wall">
           <div class="wall-header">

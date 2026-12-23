@@ -1554,6 +1554,52 @@ body {
   color: #fde68a;
 }
 
+/* PÁGINA DEDICADA /quiz & CTA NA PÁGINA PRINCIPAL */
+.quiz-page-wrap {
+  max-width: 820px;
+}
+
+.quiz-shell h1 {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(1.4rem, 2.8vw, 2rem);
+  margin: 6px 0 6px;
+  color: var(--gold-light);
+}
+
+.quiz-cta-card {
+  background: linear-gradient(155deg, #17448e 0%, #0b214d 100%);
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  color: #f8fafc;
+  box-shadow: 0 16px 36px rgba(4, 12, 32, 0.45);
+}
+
+.quiz-cta-pythos {
+  width: 150px;
+  height: 150px;
+}
+
+.quiz-cta-card h3 {
+  margin: 0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 1.3rem;
+  color: var(--gold-light);
+}
+
+.quiz-cta-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #dbeafe;
+  max-width: 44ch;
+}
+
 /* MURAL DA TURMA */
 .profiles-wall {
   display: flex;

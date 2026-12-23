@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17448E" />
+  <title>Exame de Arquétipo • Pythos, o Oráculo | INFOJC 2027.1</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="semadec-top-bar" aria-hidden="true">
+    <div class="speed-stripe"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+  </div>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menu">
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+      </button>
+      <a href="/" class="nav-brand">
+        <img src="/assets/logo-info.svg" alt="Logo INFOJC" class="brand-logo-img" />
+        <span>INFOJC <strong>2027.1</strong></span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Navegação do quiz">
+        <a href="/">← Voltar ao Portal</a>
+        <a href="/#personalidades">Mural da Turma</a>
+        <a href="/#consulta">Aprovados</a>
+        <a href="/admin" class="nav-admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap quiz-page-wrap">
+    <section class="card-section quiz-shell">
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">EXAME PSICOLÓGICO &amp; TERAPÊUTICO • 12 ARQUÉTIPOS</span>
+        <h1>ORÁCULO PYTHOS: DESCUBRA SUA LUZ E SUA SOMBRA</h1>
+        <p>Responda às 12 perguntas com sinceridade diante do Pythos para revelar seu arquétipo real, seus pontos cegos, seu raio-x em 6 dimensões e exportar seu card para o mural!</p>
+      </div>
+
+      <form id="profile-form" class="light-card" novalidate>
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="prof-nome">Nome completo (ou como prefere ser chamado) <span class="req">*</span></label>
+            <input type="text" id="prof-nome" required maxlength="80" placeholder="Ex.: Maria Clara Silva" />
+          </div>
+          <div class="field-group">
+            <label for="prof-apelido">Apelido ou @insta</label>
+            <input type="text" id="prof-apelido" maxlength="40" placeholder="Ex.: @mariaclara" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="prof-cidade">Cidade / Bairro</label>
+            <input type="text" id="prof-cidade" maxlength="60" placeholder="Ex.: João Câmara / Poço Branco" />
+          </div>
+          <div class="field-group">
+            <label for="prof-area">O que mais te empolga no curso?</label>
+            <select id="prof-area">
+              <option value="Web & Design">Criar sites, apps &amp; visual bonito</option>
+              <option value="Programação">Programar e resolver desafios</option>
+              <option value="Jogos Digitais">Jogos digitais &amp; criatividade</option>
+              <option value="Robótica & Hardware">Hardware, robótica &amp; testar tudo</option>
+              <option value="Redes & Infra">Internet, servidores &amp; bastidores</option>
+              <option value="IA & Dados">Inteligência Artificial &amp; análise</option>
+              <option value="Projetos & Gestão">Liderar e organizar projetos</option>
+              <option value="Comunicação & Eventos">Apresentar, eventos &amp; enturmar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="psych-section">
+          <div class="pythos-stage">
+            <div class="pythos-mascot-wrap" id="pythos-mascot-wrap" aria-hidden="true"></div>
+            <div class="pythos-speech">
+              <div class="pythos-speech-top">
+                <span class="pixel-tag tag-gold-small">PYTHOS • O ORÁCULO</span>
+                <span class="mono-mini" id="psych-progress-text">0/12 respondidas</span>
+              </div>
+              <p class="pythos-intro" id="pythos-intro">Sente-se diante da bola de cristal. Vou fazer 12 perguntas para ler sua Luz e sua Sombra...</p>
+              <div class="psych-progress-bar" aria-hidden="true">
+                <div class="psych-progress-fill" id="psych-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="psych-questions-list" id="psych-quiz-container"></div>
+          <div class="psych-nav-row" id="psych-nav-row">
+            <button type="button" id="psych-prev-btn" class="btn btn-ghost-sm" disabled>← Anterior</button>
+            <span class="mono-mini" id="psych-step-indicator">Pergunta 1 de 12</span>
+            <button type="button" id="psych-next-btn" class="btn btn-ghost-sm" disabled>Próxima →</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="prof-expectativa">Sua maior expectativa no IFRN</label>
+          <input type="text" id="prof-expectativa" maxlength="160" placeholder="Ex.: Fazer amizades, aprender muito e participar da SEMADEC!" />
+        </div>
+
+        <div class="field-group">
+          <label for="prof-recado">Recado para a turma 2027.1</label>
+          <textarea id="prof-recado" rows="2" maxlength="240" placeholder="Mande um salve para os futuros colegas..."></textarea>
+        </div>
+
+        <div id="profile-feedback" class="hidden"></div>
+
+        <!-- CARD RESULTADO GERADO -->
+        <div id="personality-result" class="personality-box hidden">
+          <div class="pers-header">
+            <div class="pers-avatar-wrap" id="pers-avatar"></div>
+            <div class="pers-meta">
+              <div class="pers-badges-row">
+                <span class="pixel-tag tag-gold" id="pers-code">ESTUDO OFICIAL</span>
+                <span class="pixel-tag tag-gold-small hidden" id="pers-affinity"></span>
+              </div>
+              <div class="pers-student-name" id="pers-student-name"></div>
+              <h3 id="pers-title"></h3>
+              <p class="pers-tagline" id="pers-tagline"></p>
+              <p class="pers-secondary hidden" id="pers-secondary"></p>
+            </div>
+          </div>
+          <div class="pers-luz-sombra">
+            <div class="pers-ls-card pers-luz-card" id="pers-luz-wrap">
+              <span class="pers-ls-badge">✦ SUA LUZ</span>
+              <p id="pers-luz"></p>
+            </div>
+            <div class="pers-ls-card pers-sombra-card" id="pers-sombra-wrap">
+              <span class="pers-ls-badge">⚑ SUA SOMBRA (PONTO NEGATIVO)</span>
+              <p id="pers-sombra"></p>
+            </div>
+            <div class="pers-ls-card pers-conselho-card" id="pers-conselho-wrap">
+              <span class="pers-ls-badge">◈ CONSELHO DO PYTHOS</span>
+              <p id="pers-conselho"></p>
+            </div>
+          </div>
+          <p class="pers-study hidden" id="pers-study"></p>
+          <div class="pers-dimensions hidden" id="pers-dimensions"></div>
+          <div class="pers-traits" id="pers-traits"></div>
+          <div class="export-actions">
+            <button type="button" id="download-png-btn" class="btn btn-gold">⬇ BAIXAR CARD PNG</button>
+            <button type="button" id="download-pdf-btn" class="btn btn-primary-sm">⬇ BAIXAR CARD PDF</button>
+            <button type="button" id="copy-pers-btn" class="btn btn-ghost-sm">COPIAR TEXTO PRO GRUPO</button>
+            <a href="/#personalidades" class="btn btn-ghost-sm">VER NO MURAL DA TURMA →</a>
+          </div>
+        </div>
+
+        <button type="submit" id="profile-submit-btn" class="btn btn-primary">
+          REVELAR MEU ARQUÉTIPO &amp; PUBLICAR NO MURAL
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/pythos.js"></script>
+  <script src="/characters.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

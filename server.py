@@ -744,6 +744,11 @@ def admin_delete_commission(member_id: int, _user: str = Depends(require_admin))
 
 
 # --- Static & Page Routes ---
+@app.get("/quiz")
+def quiz_page():
+    return FileResponse(PUBLIC_DIR / "quiz.html")
+
+
 @app.get("/admin")
 def admin_page():
     return FileResponse(PUBLIC_DIR / "admin.html")
