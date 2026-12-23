@@ -585,6 +585,7 @@ const CUSTOM_AVATAR_PNGS = {
   cafe_e_foco: '/assets/avatars/cafe_e_foco.png',
   guardiao_empatico: '/assets/avatars/guardiao_empatico.png',
   espirito_livre: '/assets/avatars/espirito_livre.png',
+  perfeccionista: '/assets/avatars/perfeccionista.png',
 };
 
 const CUSTOM_AVATAR_GIFS = {
@@ -597,6 +598,7 @@ const CUSTOM_AVATAR_GIFS = {
   cafe_e_foco: '/assets/avatars/cafe_e_foco_anim.gif',
   guardiao_empatico: '/assets/avatars/guardiao_empatico_anim.gif',
   espirito_livre: '/assets/avatars/espirito_livre_anim.gif',
+  perfeccionista: '/assets/avatars/perfeccionista_anim.gif',
 };
 
 function getCharacterSvg(key) {
