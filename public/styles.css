@@ -1300,6 +1300,260 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* PYTHOS ORÁCULO (AKINATOR) + QUIZ PROGRESSIVO */
+.pythos-stage {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(145deg, #0d2554 0%, #17448e 100%);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #f8fafc;
+}
+
+.pythos-mascot-wrap {
+  width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+}
+
+.pythos-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.pythos-body-float {
+  animation: pythosFloat 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.pythos-tongue {
+  animation: pythosTongue 4.5s steps(2, end) infinite;
+  transform-origin: 120px 124px;
+}
+
+.pythos-gem,
+.pythos-gem-core {
+  animation: pythosGemPulse 2s ease-in-out infinite;
+  transform-origin: 120px 56px;
+}
+
+.pythos-orb-group {
+  animation: pythosOrb 2.4s ease-in-out infinite;
+}
+
+.pythos-orbit {
+  animation: pythosOrbit 18s linear infinite;
+  transform-origin: 120px 118px;
+}
+
+.pythos-eyelid {
+  opacity: 0;
+}
+
+.pythos-mood-thinking .pythos-eyelid {
+  opacity: 1;
+}
+
+.pythos-mood-thinking .pythos-gem {
+  animation-duration: 0.45s;
+}
+
+.pythos-mood-reveal .pythos-body-float {
+  animation: pythosFloat 1.5s ease-in-out infinite;
+}
+
+@keyframes pythosFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes pythosOrb {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes pythosTongue {
+  0%, 82%, 100% { opacity: 0; transform: scaleY(0.2); }
+  86%, 96% { opacity: 1; transform: scaleY(1); }
+}
+
+@keyframes pythosGemPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.45); }
+}
+
+@keyframes pythosOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.pythos-speech {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pythos-speech-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pythos-speech-top .mono-mini {
+  color: #fde68a;
+}
+
+.pythos-intro {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.42;
+  color: #e2e8f0;
+  font-style: italic;
+}
+
+.psych-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.psych-done-banner {
+  background: #eff6ff;
+  border: 1.5px solid #1d4ed8;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #0f172a;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 560px) {
+  .pythos-stage {
+    flex-direction: column;
+    text-align: center;
+  }
+  .pythos-speech-top {
+    justify-content: center;
+  }
+}
+
+/* 8-BIT PIXEL ART AVATAR ANIMATIONS */
+.px-avatar-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.px-frame-1 {
+  animation: pxFrameA 0.72s steps(1, end) infinite;
+}
+
+.px-frame-2 {
+  animation: pxFrameB 0.72s steps(1, end) infinite;
+}
+
+.px-anim-serious .px-frame-1 {
+  animation-duration: 1.6s;
+}
+.px-anim-serious .px-frame-2 {
+  animation-duration: 1.6s;
+}
+
+.px-anim-bounce {
+  animation: pxBounce 0.72s steps(2, end) infinite;
+}
+
+.px-anim-sway {
+  animation: pxSway 1.2s steps(2, end) infinite;
+}
+
+@keyframes pxFrameA {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes pxFrameB {
+  0%, 49% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+@keyframes pxBounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes pxSway {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(1.5px); }
+}
+
+/* LUZ, SOMBRA & CONSELHO DO PYTHOS */
+.pers-luz-sombra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pers-ls-card {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pers-ls-card p {
+  margin: 0;
+  color: #f1f5f9;
+}
+
+.pers-ls-badge {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.pers-luz-card {
+  background: rgba(16, 185, 129, 0.14);
+  border-left: 4px solid #34d399;
+}
+.pers-luz-card .pers-ls-badge {
+  color: #6ee7b7;
+}
+
+.pers-sombra-card {
+  background: rgba(239, 68, 68, 0.16);
+  border-left: 4px solid #f87171;
+}
+.pers-sombra-card .pers-ls-badge {
+  color: #fca5a5;
+}
+
+.pers-conselho-card {
+  background: rgba(248, 216, 114, 0.13);
+  border-left: 4px solid #f8d872;
+}
+.pers-conselho-card .pers-ls-badge {
+  color: #fde68a;
+}
+
 /* MURAL DA TURMA */
 .profiles-wall {
   display: flex;

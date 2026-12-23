@@ -6,6 +6,8 @@ const state = {
   personalities: {},
   psychQuestions: [],
   psychAnswers: {},
+  psychStep: 0,
+  psychMood: 'asking',
   commission: [],
   commissionGridMode: false,
   profiles: [],
@@ -161,14 +163,42 @@ function renderApprovedMural(filter = '') {
     .join('');
 }
 
+function setPythosMood(mood, introText) {
+  state.psychMood = mood;
+  const wrap = document.getElementById('pythos-mascot-wrap');
+  if (wrap && window.INFOJC_PYTHOS) {
+    wrap.innerHTML = window.INFOJC_PYTHOS.getPythosSvg(mood);
+  }
+  const introEl = document.getElementById('pythos-intro');
+  if (introEl && introText) {
+    introEl.textContent = introText;
+  }
+}
+
 function updatePsychProgress() {
-  const total = state.psychQuestions.length || 8;
+  const total = state.psychQuestions.length || 12;
   const answered = Object.keys(state.psychAnswers).length;
   const pct = total ? Math.round((answered / total) * 100) : 0;
   const txt = document.getElementById('psych-progress-text');
   const fill = document.getElementById('psych-progress-fill');
   if (txt) txt.textContent = `${answered}/${total} respondidas`;
   if (fill) fill.style.width = `${pct}%`;
+
+  const stepEl = document.getElementById('psych-step-indicator');
+  if (stepEl && state.psychQuestions.length) {
+    if (answered >= total && state.psychStep >= total) {
+      stepEl.textContent = 'Exame completo!';
+    } else {
+      stepEl.textContent = `Pergunta ${Math.min(state.psychStep + 1, total)} de ${total}`;
+    }
+  }
+  const prevBtn = document.getElementById('psych-prev-btn');
+  const nextBtn = document.getElementById('psych-next-btn');
+  if (prevBtn) prevBtn.disabled = state.psychStep <= 0;
+  if (nextBtn) {
+    const curQ = state.psychQuestions[state.psychStep];
+    nextBtn.disabled = !curQ || !state.psychAnswers[curQ.id] || state.psychStep >= total - 1;
+  }
 }
 
 function renderPsychQuiz(questions) {
@@ -176,51 +206,95 @@ function renderPsychQuiz(questions) {
   if (!container) return;
 
   if (!questions.length) {
-    container.innerHTML = '<p class="muted-small">Carregando avaliação psicológica...</p>';
+    container.innerHTML = '<p class="muted-small">Invocando Pythos, o Oráculo...</p>';
     return;
   }
 
-  container.innerHTML = questions
-    .map(
-      (q, idx) => `
-      <fieldset class="psych-q-card" data-qid="${escapeHtml(q.id)}">
-        <legend class="psych-q-legend">
-          <span class="psych-q-num">${idx + 1}/${questions.length}</span>
-          <span class="psych-q-facet">${escapeHtml(q.facet)}</span>
-        </legend>
-        <p class="psych-q-prompt">${escapeHtml(q.prompt)}</p>
-        <div class="psych-options">
-          ${q.options
-            .map(
-              (opt) => `
-              <label class="psych-option ${state.psychAnswers[q.id] === opt.id ? 'selected' : ''}">
-                <input type="radio" name="psych-${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" ${state.psychAnswers[q.id] === opt.id ? 'checked' : ''} />
-                <span>${escapeHtml(opt.label)}</span>
-              </label>
-            `
-            )
-            .join('')}
-        </div>
-      </fieldset>
-    `
-    )
-    .join('');
+  const total = questions.length;
+  const answeredCount = Object.keys(state.psychAnswers).length;
+
+  // Se completou todas e avançou além da última
+  if (answeredCount === total && state.psychStep >= total) {
+    setPythosMood(
+      'reveal',
+      'Enxerguei sua Luz e sua Sombra com clareza! Preencha seu nome acima e clique no botão abaixo para revelar seu arquétipo 8-bit!'
+    );
+    container.innerHTML = `
+      <div class="psych-done-banner">
+        <strong>✦ Todas as ${total} perguntas foram respondidas!</strong>
+        <span>Quer revisar alguma resposta? Clique em "← Anterior" abaixo ou gere seu resultado agora.</span>
+      </div>
+    `;
+    updatePsychProgress();
+    return;
+  }
+
+  const idx = Math.max(0, Math.min(state.psychStep, total - 1));
+  state.psychStep = idx;
+  const q = questions[idx];
+
+  setPythosMood('asking', q.oracle_intro || 'Responda com sinceridade diante da bola de cristal...');
+
+  container.innerHTML = `
+    <fieldset class="psych-q-card psych-q-active" data-qid="${escapeHtml(q.id)}">
+      <legend class="psych-q-legend">
+        <span class="psych-q-num">${idx + 1}/${total}</span>
+        <span class="psych-q-facet">${escapeHtml(q.facet)}</span>
+      </legend>
+      <p class="psych-q-prompt">${escapeHtml(q.prompt)}</p>
+      <div class="psych-options">
+        ${q.options
+          .map(
+            (opt) => `
+            <label class="psych-option ${state.psychAnswers[q.id] === opt.id ? 'selected' : ''}">
+              <input type="radio" name="psych-${escapeHtml(q.id)}" value="${escapeHtml(opt.id)}" ${state.psychAnswers[q.id] === opt.id ? 'checked' : ''} />
+              <span>${escapeHtml(opt.label)}</span>
+            </label>
+          `
+          )
+          .join('')}
+      </div>
+    </fieldset>
+  `;
 
   container.querySelectorAll('input[type="radio"]').forEach((radio) => {
     radio.addEventListener('change', (e) => {
-      const card = e.target.closest('.psych-q-card');
-      const qid = card?.dataset.qid;
-      if (!qid) return;
+      const qid = q.id;
       state.psychAnswers[qid] = e.target.value;
-      card.classList.remove('unanswered-highlight');
-      card.querySelectorAll('.psych-option').forEach((lbl) => lbl.classList.remove('selected'));
+      container.querySelectorAll('.psych-option').forEach((lbl) => lbl.classList.remove('selected'));
       e.target.closest('.psych-option')?.classList.add('selected');
       updatePsychProgress();
+
+      // Efeito Akinator: Pythos pensa rápido e avança para a próxima pergunta
+      setPythosMood('thinking', 'Analisando sua resposta na bola de cristal...');
+      setTimeout(() => {
+        if (idx < total - 1) {
+          state.psychStep = idx + 1;
+        } else {
+          state.psychStep = total;
+        }
+        renderPsychQuiz(state.psychQuestions);
+      }, 280);
     });
   });
 
   updatePsychProgress();
 }
+
+document.getElementById('psych-prev-btn')?.addEventListener('click', () => {
+  if (state.psychStep > 0) {
+    state.psychStep -= 1;
+    renderPsychQuiz(state.psychQuestions);
+  }
+});
+
+document.getElementById('psych-next-btn')?.addEventListener('click', () => {
+  const total = state.psychQuestions.length;
+  if (state.psychStep < total - 1) {
+    state.psychStep += 1;
+    renderPsychQuiz(state.psychQuestions);
+  }
+});
 
 function renderCharactersStrip() {
   const strip = document.getElementById('chars-strip');
@@ -528,12 +602,14 @@ profileForm?.addEventListener('submit', async (e) => {
     return;
   }
 
-  const missingQ = state.psychQuestions.find((q) => !state.psychAnswers[q.id]);
-  if (missingQ) {
-    const missingCard = document.querySelector(`.psych-q-card[data-qid="${missingQ.id}"]`);
+  const missingIdx = state.psychQuestions.findIndex((q) => !state.psychAnswers[q.id]);
+  if (missingIdx !== -1) {
+    state.psychStep = missingIdx;
+    renderPsychQuiz(state.psychQuestions);
+    const missingCard = document.querySelector(`.psych-q-card[data-qid="${state.psychQuestions[missingIdx].id}"]`);
     missingCard?.classList.add('unanswered-highlight');
     missingCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    profileFeedback.textContent = `Responda todas as ${state.psychQuestions.length} perguntas psicológicas para calcular sua personalidade com precisão.`;
+    profileFeedback.textContent = `Responda a pergunta ${missingIdx + 1} de ${state.psychQuestions.length} para o Pythos revelar seu arquétipo completo.`;
     profileFeedback.className = 'alert-error';
     return;
   }
@@ -610,6 +686,9 @@ profileForm?.addEventListener('submit', async (e) => {
         }
       }
 
+      document.getElementById('pers-luz').textContent = data.personality.luz || data.personality.study || '';
+      document.getElementById('pers-sombra').textContent = data.personality.sombra || '';
+      document.getElementById('pers-conselho').textContent = data.personality.conselho || '';
       document.getElementById('pers-study').textContent = `“${data.personality.study}”`;
       document.getElementById('pers-traits').innerHTML = (data.personality.traits || [])
         .map((t) => `<span class="pixel-tag tag-gold-small">✦ ${escapeHtml(t)}</span>`)
@@ -620,6 +699,7 @@ profileForm?.addEventListener('submit', async (e) => {
 
     profileForm.reset();
     state.psychAnswers = {};
+    state.psychStep = 0;
     renderPsychQuiz(state.psychQuestions);
     profileFeedback.textContent = 'Card gerado e publicado! Baixe em PNG ou PDF para mandar no grupo.';
     profileFeedback.className = 'alert-ok';

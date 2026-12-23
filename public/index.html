@@ -234,17 +234,25 @@
           </div>
 
           <div class="psych-section">
-            <div class="psych-header">
-              <div>
-                <span class="pixel-tag tag-gold-small">AVALIAÇÃO PSICOMÉTRICA • 6 DIMENSÕES</span>
-                <h4 class="psych-title">Perguntas de Perfil Psicológico</h4>
+            <div class="pythos-stage">
+              <div class="pythos-mascot-wrap" id="pythos-mascot-wrap" aria-hidden="true"></div>
+              <div class="pythos-speech">
+                <div class="pythos-speech-top">
+                  <span class="pixel-tag tag-gold-small">PYTHOS • O ORÁCULO</span>
+                  <span class="mono-mini" id="psych-progress-text">0/12 respondidas</span>
+                </div>
+                <p class="pythos-intro" id="pythos-intro">Sente-se diante da bola de cristal. Vou fazer 12 perguntas para ler sua Luz e sua Sombra...</p>
+                <div class="psych-progress-bar" aria-hidden="true">
+                  <div class="psych-progress-fill" id="psych-progress-fill" style="width: 0%"></div>
+                </div>
               </div>
-              <span class="mono-mini" id="psych-progress-text">0/8 respondidas</span>
-            </div>
-            <div class="psych-progress-bar" aria-hidden="true">
-              <div class="psych-progress-fill" id="psych-progress-fill" style="width: 0%"></div>
             </div>
             <div class="psych-questions-list" id="psych-quiz-container"></div>
+            <div class="psych-nav-row" id="psych-nav-row">
+              <button type="button" id="psych-prev-btn" class="btn btn-ghost-sm" disabled>← Anterior</button>
+              <span class="mono-mini" id="psych-step-indicator">Pergunta 1 de 12</span>
+              <button type="button" id="psych-next-btn" class="btn btn-ghost-sm" disabled>Próxima →</button>
+            </div>
           </div>
 
           <div class="field-group">
@@ -274,7 +282,21 @@
                 <p class="pers-secondary hidden" id="pers-secondary"></p>
               </div>
             </div>
-            <p class="pers-study" id="pers-study"></p>
+            <div class="pers-luz-sombra">
+              <div class="pers-ls-card pers-luz-card" id="pers-luz-wrap">
+                <span class="pers-ls-badge">✦ SUA LUZ</span>
+                <p id="pers-luz"></p>
+              </div>
+              <div class="pers-ls-card pers-sombra-card" id="pers-sombra-wrap">
+                <span class="pers-ls-badge">⚑ SUA SOMBRA (PONTO NEGATIVO)</span>
+                <p id="pers-sombra"></p>
+              </div>
+              <div class="pers-ls-card pers-conselho-card" id="pers-conselho-wrap">
+                <span class="pers-ls-badge">◈ CONSELHO DO PYTHOS</span>
+                <p id="pers-conselho"></p>
+              </div>
+            </div>
+            <p class="pers-study hidden" id="pers-study"></p>
             <div class="pers-dimensions hidden" id="pers-dimensions"></div>
             <div class="pers-traits" id="pers-traits"></div>
             <div class="export-actions">
@@ -380,6 +402,7 @@
     </footer>
   </main>
 
+  <script src="/pythos.js"></script>
   <script src="/characters.js"></script>
   <script src="/app.js"></script>
 </body>
