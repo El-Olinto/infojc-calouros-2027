@@ -578,11 +578,13 @@ const CHARACTER_SVGS = Object.fromEntries(
 const CUSTOM_AVATAR_PNGS = {
   criativo_madrugada: '/assets/avatars/criativo_madrugada.png',
   resolvedor_bo: '/assets/avatars/resolvedor_bo.png',
+  estrategista: '/assets/avatars/estrategista.png',
 };
 
 const CUSTOM_AVATAR_GIFS = {
   criativo_madrugada: '/assets/avatars/criativo_madrugada_anim.gif',
   resolvedor_bo: '/assets/avatars/resolvedor_bo_anim.gif',
+  estrategista: '/assets/avatars/estrategista_anim.gif',
 };
 
 function getCharacterSvg(key) {
