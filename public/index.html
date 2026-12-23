@@ -31,20 +31,23 @@
         <span>INFOJC <strong>2027.1</strong></span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
-        <a href="#consulta">Aprovação &amp; Cotas</a>
+        <a href="#home" data-hub-link="home">Início</a>
+        <a href="#consulta" data-hub-link="consulta">Aprovação &amp; Cotas</a>
         <a href="/quiz">Quiz do Pythos</a>
-        <a href="#personalidades">Mural &amp; Arquétipos</a>
-        <a href="#curso">O Curso</a>
-        <a href="#comissao">Comissão</a>
-        <a href="#faq">FAQ IFJC</a>
+        <a href="#personalidades" data-hub-link="personalidades">Mural &amp; Arquétipos</a>
+        <a href="#curso" data-hub-link="curso">O Curso</a>
+        <a href="#comissao" data-hub-link="comissao">Comissão</a>
+        <a href="#faq" data-hub-link="faq">FAQ IFJC</a>
         <a href="/admin" class="nav-admin">Admin</a>
       </nav>
     </div>
   </header>
 
   <main class="page-wrap">
-    <!-- BLOCO 1: HERO GRID SEMADEC + VÍDEO 2027.1 VERTICAL -->
-    <section class="hero-grid">
+    <!-- TELA INICIAL CENTRALIZADA (HUB SEM POLUIÇÃO VISUAL) -->
+    <div id="hub-home" class="hub-home">
+      <!-- BLOCO 1: HERO GRID SEMADEC + VÍDEO 2027.1 VERTICAL -->
+      <section class="hero-grid">
       <div class="hero-panel">
         <!-- Motivos decorativos do PSD Grid SEMADEC -->
         <span class="deco-code" aria-hidden="true">&lt;/&gt;</span>
@@ -81,7 +84,7 @@
 
         <div class="hero-actions">
           <a href="/quiz" class="btn btn-gold">FAZER EXAME COM O PYTHOS →</a>
-          <a href="#consulta" class="btn btn-ghost">VER 37 APROVADOS &amp; COTAS</a>
+          <a href="#consulta" data-hub-link="consulta" class="btn btn-ghost">VER 37 APROVADOS &amp; COTAS</a>
         </div>
       </div>
 
@@ -119,8 +122,67 @@
       </div>
     </section>
 
+    <!-- PAINEL CENTRAL DE NAVEGAÇÃO DO PORTAL -->
+    <section class="hub-menu-section" aria-label="Acessar seções do site">
+      <div class="hub-menu-head">
+        <span class="pixel-tag tag-gold">CENTRAL DO CALOURO • ACESSO RÁPIDO</span>
+        <h2>O QUE VOCÊ QUER ACESSAR AGORA?</h2>
+        <p>Escolha uma das áreas abaixo para abrir sem bagunça na tela.</p>
+      </div>
+      <div class="hub-grid">
+        <button type="button" class="hub-btn-card" data-hub-open="consulta">
+          <span class="hub-btn-icon" aria-hidden="true">★</span>
+          <strong>Aprovação &amp; Cotas</strong>
+          <span>Consulte seu nome e veja os 37 aprovados por cota</span>
+          <span class="hub-btn-cta">Abrir consulta →</span>
+        </button>
+
+        <a href="/quiz" class="hub-btn-card hub-btn-highlight">
+          <span class="hub-btn-icon" aria-hidden="true">🐍</span>
+          <strong>Quiz do Pythos (Oráculo)</strong>
+          <span>12 perguntas psicológicas para revelar sua Luz e Sombra</span>
+          <span class="hub-btn-cta">Iniciar exame →</span>
+        </a>
+
+        <button type="button" class="hub-btn-card" data-hub-open="personalidades">
+          <span class="hub-btn-icon" aria-hidden="true">✦</span>
+          <strong>Mural &amp; 12 Arquétipos</strong>
+          <span>Veja os avatares da turma e os cards dos calouros</span>
+          <span class="hub-btn-cta">Ver mural →</span>
+        </button>
+
+        <button type="button" class="hub-btn-card" data-hub-open="curso">
+          <span class="hub-btn-icon" aria-hidden="true">⌘</span>
+          <strong>O Curso &amp; Matrícula</strong>
+          <span>Trilha do 1º ao 4º ano e checklist de documentos</span>
+          <span class="hub-btn-cta">Explorar curso →</span>
+        </button>
+
+        <button type="button" class="hub-btn-card" data-hub-open="comissao">
+          <span class="hub-btn-icon" aria-hidden="true">⚑</span>
+          <strong>Comissão de Informática</strong>
+          <span>Conheça quem organiza e representa o curso no IFJC</span>
+          <span class="hub-btn-cta">Ver equipe →</span>
+        </button>
+
+        <button type="button" class="hub-btn-card" data-hub-open="faq">
+          <span class="hub-btn-icon" aria-hidden="true">?</span>
+          <strong>FAQ do IFJC</strong>
+          <span>Respostas rápidas sobre horários, farda e dia a dia</span>
+          <span class="hub-btn-cta">Tirar dúvidas →</span>
+        </button>
+      </div>
+    </section>
+    </div>
+
+    <!-- BARRA DE RETORNO QUANDO UMA SEÇÃO ESTÁ ABERTA -->
+    <div id="hub-back-bar" class="hub-back-bar hidden">
+      <button type="button" id="hub-back-btn" class="btn btn-gold">← VOLTAR PARA A TELA INICIAL</button>
+      <span class="mono-mini" id="hub-active-label">SEÇÃO</span>
+    </div>
+
     <!-- BLOCO 2: CONSULTA OFICIAL + MURAL DOS 37 APROVADOS COM COTAS -->
-    <section id="consulta" class="split-section">
+    <section id="consulta" class="split-section hub-section hidden" data-hub-section="consulta" data-hub-title="Aprovação & Cotas">
       <div class="verify-panel" aria-live="polite">
         <div class="panel-header">
           <div>
@@ -191,7 +253,7 @@
     </section>
 
     <!-- BLOCO 3: 12 ARQUÉTIPOS + CONVITE PARA O QUIZ DO PYTHOS + MURAL -->
-    <section id="personalidades" class="card-section">
+    <section id="personalidades" class="card-section hub-section hidden" data-hub-section="personalidades" data-hub-title="Mural & 12 Arquétipos">
       <div class="section-head">
         <span class="pixel-tag tag-gold">EXAME OFICIAL DA TURMA 2027.1</span>
         <h2>DESCUBRA SUA PERSONALIDADE NO EXAME DO PYTHOS!</h2>
@@ -223,7 +285,7 @@
     </section>
 
     <!-- BLOCO 4: CONHEÇA O CURSO + CHECKLIST DE MATRÍCULA -->
-    <section id="curso" class="card-section">
+    <section id="curso" class="card-section hub-section hidden" data-hub-section="curso" data-hub-title="O Curso & Matrícula">
       <div class="section-head">
         <span class="pixel-tag tag-gold">CONHEÇA O CURSO</span>
         <h2>TRILHA DE INFORMÁTICA &amp; PRÓXIMOS PASSOS</h2>
@@ -252,7 +314,7 @@
     </section>
 
     <!-- BLOCO 4.5: COMISSÃO DE INFORMÁTICA (CARROSSEL PASSANDO NA TELA) -->
-    <section id="comissao" class="card-section">
+    <section id="comissao" class="card-section hub-section hidden" data-hub-section="comissao" data-hub-title="Comissão de Informática">
       <div class="commission-head">
         <div class="section-head">
           <span class="pixel-tag tag-gold">QUEM FAZ ACONTECER</span>
@@ -268,7 +330,7 @@
     </section>
 
     <!-- BLOCO 5: FAQ DO IFJC -->
-    <section id="faq" class="card-section">
+    <section id="faq" class="card-section hub-section hidden" data-hub-section="faq" data-hub-title="FAQ do IFJC">
       <div class="section-head">
         <span class="pixel-tag tag-gold">DÚVIDAS FREQUENTES</span>
         <h2>FAQ DO IFJC</h2>

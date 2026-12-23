@@ -574,11 +574,23 @@ const CHARACTER_SVGS = Object.fromEntries(
   Object.entries(PIXEL_SPECS).map(([key, spec]) => [key, buildPixelCharacterSvg(spec)])
 );
 
+// Mapa pronto para receber os PNGs 8-bit aprovados individualmente em /assets/avatars/
+const CUSTOM_AVATAR_PNGS = {
+  // Exemplo ao aprovar cada personagem:
+  // criativo_madrugada: '/assets/avatars/criativo_madrugada.png',
+};
+
 function getCharacterSvg(key) {
+  if (CUSTOM_AVATAR_PNGS[key]) {
+    return `<img class="px-avatar-svg px-anim-bob" src="${CUSTOM_AVATAR_PNGS[key]}" alt="${key}" />`;
+  }
   return CHARACTER_SVGS[key] || CHARACTER_SVGS.criativo_madrugada;
 }
 
 function getCharacterDataUrl(key) {
+  if (CUSTOM_AVATAR_PNGS[key]) {
+    return CUSTOM_AVATAR_PNGS[key];
+  }
   const svg = getCharacterSvg(key).trim();
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }

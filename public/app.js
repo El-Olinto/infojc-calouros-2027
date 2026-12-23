@@ -763,7 +763,65 @@ toggleCommBtn?.addEventListener('click', () => {
   renderCommission(state.commission);
 });
 
+// Navegação centralizada (Hub na Tela Inicial)
+function openHubSection(sectionId) {
+  const hubHome = document.getElementById('hub-home');
+  const backBar = document.getElementById('hub-back-bar');
+  const backLabel = document.getElementById('hub-active-label');
+  const sections = document.querySelectorAll('[data-hub-section]');
+  if (!hubHome || !sections.length) return;
+
+  if (!sectionId || sectionId === 'home') {
+    hubHome.classList.remove('hidden');
+    backBar?.classList.add('hidden');
+    sections.forEach((sec) => sec.classList.add('hidden'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const target = Array.from(sections).find((sec) => sec.dataset.hubSection === sectionId);
+  if (!target) return;
+
+  hubHome.classList.add('hidden');
+  sections.forEach((sec) => sec.classList.toggle('hidden', sec !== target));
+  if (backBar) backBar.classList.remove('hidden');
+  if (backLabel) backLabel.textContent = (target.dataset.hubTitle || sectionId).toUpperCase();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('[data-hub-open]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.hubOpen;
+    history.replaceState(null, '', `#${id}`);
+    openHubSection(id);
+  });
+});
+
+document.querySelectorAll('[data-hub-link]').forEach((link) => {
+  link.addEventListener('click', (e) => {
+    const id = link.dataset.hubLink;
+    if (document.getElementById('hub-home')) {
+      e.preventDefault();
+      history.replaceState(null, '', id === 'home' ? '/' : `#${id}`);
+      openHubSection(id);
+    }
+  });
+});
+
+document.getElementById('hub-back-btn')?.addEventListener('click', () => {
+  history.replaceState(null, '', '/');
+  openHubSection('home');
+});
+
+window.addEventListener('hashchange', () => {
+  const h = window.location.hash.replace('#', '');
+  if (h) openHubSection(h);
+});
+
 // Init
 renderCourseYear(1);
 renderChecklist();
+if (document.getElementById('hub-home') && window.location.hash) {
+  openHubSection(window.location.hash.replace('#', ''));
+}
 loadSiteData().catch((err) => console.error(err));
