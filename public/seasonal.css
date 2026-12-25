@@ -933,18 +933,8 @@ html[data-season="anonovo"] .gold-display {
 
 @media (max-width: 520px) {
   .season-banner {
-    flex-wrap: wrap;
-    gap: 8px 10px;
-  }
-
-  .season-banner-badge {
-    order: 4;
-    margin-left: 50px;
-  }
-
-  .season-banner-close {
-    order: 3;
-    margin-left: auto;
+    padding: 12px 14px;
+    gap: 10px;
   }
 }
 
