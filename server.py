@@ -1059,6 +1059,106 @@ def games_arcade_score(body: ArcadeScoreRequest):
     }
 
 
+# --- Crônicas de Pythos (História) ---
+def _sanitize_story_token(text: str, max_len: int = 48) -> str:
+    cleaned = re.sub(r"<[^>]*>", "", str(text or ""))
+    cleaned = re.sub(r"[\x00-\x1f\x7f<>\"'&`]", "", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if len(cleaned) > max_len:
+        cleaned = cleaned[:max_len].strip()
+    return cleaned
+
+
+def _sanitize_story_list(items: list[str] | None, max_items: int = 20, max_len: int = 48) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for raw in items or []:
+        if len(result) >= max_items:
+            break
+        cleaned = _sanitize_story_token(raw, max_len=max_len)
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            result.append(cleaned)
+    return result
+
+
+class StoryProgressSaveRequest(BaseModel):
+    player_name: str = Field(..., min_length=1, max_length=60)
+    chapter_unlocked: int = 1
+    chapters_completed: list[int] = Field(default_factory=list)
+    artifacts: list[str] = Field(default_factory=list)
+    achievements: list[str] = Field(default_factory=list)
+    total_xp: int = 0
+    ending_key: str = ""
+
+
+@app.get("/api/games/story/progress")
+def games_story_progress(player_name: str = ""):
+    name = _sanitize_player_name(player_name)
+    if len(name) < 2:
+        return {"ok": True, "progress": None}
+    return {"ok": True, "progress": db.get_story_progress(name)}
+
+
+@app.post("/api/games/story/save")
+def games_story_save(body: StoryProgressSaveRequest):
+    player_name = _sanitize_player_name(body.player_name)
+    if len(player_name) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Informe um nome entre 2 e 28 caracteres.",
+        )
+
+    if not (1 <= body.chapter_unlocked <= 5):
+        raise HTTPException(
+            status_code=400,
+            detail="Capítulo desbloqueado deve estar entre 1 e 5.",
+        )
+
+    if not (0 <= body.total_xp <= 50000):
+        raise HTTPException(
+            status_code=400,
+            detail="XP total fora do limite permitido (0 a 50000).",
+        )
+
+    if len(body.artifacts or []) > 20:
+        raise HTTPException(
+            status_code=400,
+            detail="Máximo de 20 artefatos permitidos.",
+        )
+
+    if len(body.achievements or []) > 20:
+        raise HTTPException(
+            status_code=400,
+            detail="Máximo de 20 conquistas permitidas.",
+        )
+
+    chapters_completed = sorted({int(c) for c in (body.chapters_completed or []) if 1 <= int(c) <= 5})
+    artifacts = _sanitize_story_list(body.artifacts, max_items=20, max_len=48)
+    achievements = _sanitize_story_list(body.achievements, max_items=20, max_len=48)
+    ending_key = _sanitize_story_token(body.ending_key, max_len=48)
+
+    saved = db.save_story_progress(
+        player_name=player_name,
+        chapter_unlocked=body.chapter_unlocked,
+        chapters_completed=chapters_completed,
+        artifacts=artifacts,
+        achievements=achievements,
+        total_xp=body.total_xp,
+        ending_key=ending_key,
+    )
+    return {
+        "ok": True,
+        "progress": saved,
+        "leaderboard": db.get_story_leaderboard(15),
+    }
+
+
+@app.get("/api/games/story/leaderboard")
+def games_story_leaderboard():
+    return {"ok": True, "leaderboard": db.get_story_leaderboard(15)}
+
+
 # --- Static & Page Routes ---
 @app.get("/quiz")
 def quiz_page():
@@ -1078,6 +1178,16 @@ def termo_page():
 @app.get("/arcade")
 def arcade_page():
     return FileResponse(PUBLIC_DIR / "arcade.html")
+
+
+@app.get("/cronicas")
+def cronicas_page():
+    return FileResponse(PUBLIC_DIR / "cronicas.html")
+
+
+@app.get("/historia")
+def historia_page():
+    return FileResponse(PUBLIC_DIR / "cronicas.html")
 
 
 @app.get("/admin")

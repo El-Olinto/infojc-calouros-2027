@@ -858,10 +858,15 @@
         const pos = idx + 1;
         const posLabel = medals[idx] || `${pos}º`;
         const name = escapeHtml(entry.player_name || 'Calouro INFOJC');
-        const pts = Number(entry.score) || 0;
-        const bugs = Number(entry.bugs_squashed) || 0;
-        const cmb = Number(entry.max_combo) || 1;
-        const entryKey = `${entry.id || ''}|${entry.player_name}|${pts}`;
+        const pts = Number(entry.score ?? entry.best_score) || 0;
+        const bugs = Number(entry.bugs_squashed ?? entry.best_bugs) || 0;
+        const cmb = Number(entry.max_combo ?? entry.best_combo) || 1;
+        const games = Number(entry.games_played) || 0;
+        const subText =
+          currentTab === 'alltime' && games > 0
+            ? `${bugs} bugs • combo ×${cmb} • ${games} ${games === 1 ? 'partida' : 'partidas'}`
+            : `${bugs} bugs • combo ×${cmb}`;
+        const entryKey = `${entry.player_key || entry.id || ''}|${entry.player_name}|${pts}`;
         const classes = ['rank-row'];
         if (pos === 1) classes.push('is-top1');
         else if (pos === 2) classes.push('is-top2');
@@ -873,7 +878,7 @@
             <span class="rank-pos">${posLabel}</span>
             <div class="rank-info">
               <span class="rank-name">${name}</span>
-              <span class="rank-sub">${bugs} bugs • combo ×${cmb}</span>
+              <span class="rank-sub">${subText}</span>
             </div>
             <div class="rank-pts">${pts}<small>PTS</small></div>
           </li>
@@ -938,7 +943,7 @@
       const data = await res.json();
 
       if (data.entry) {
-        lastSavedEntryKey = `${data.entry.id || ''}|${data.entry.player_name}|${Number(data.entry.score) || 0}`;
+        lastSavedEntryKey = `${data.entry.player_key || data.entry.id || ''}|${data.entry.player_name}|${Number(data.entry.score) || 0}`;
       }
       leaderboardData = {
         day_key: data.day_key || leaderboardData.day_key,

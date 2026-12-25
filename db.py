@@ -262,6 +262,23 @@ def init_db() -> None:
         )
 
         cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS story_progress (
+                id {pk_type},
+                player_key TEXT NOT NULL,
+                player_name TEXT NOT NULL,
+                chapter_unlocked INTEGER NOT NULL DEFAULT 1,
+                chapters_completed_json TEXT NOT NULL DEFAULT '[]',
+                artifacts_json TEXT NOT NULL DEFAULT '[]',
+                achievements_json TEXT NOT NULL DEFAULT '[]',
+                total_xp INTEGER NOT NULL DEFAULT 0,
+                ending_key TEXT NOT NULL DEFAULT '',
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        cur.execute(
             "CREATE INDEX IF NOT EXISTS idx_termo_day ON termo_scores (day_key, won, attempts, elapsed_ms)"
         )
         cur.execute(
@@ -272,6 +289,9 @@ def init_db() -> None:
         )
         cur.execute(
             "CREATE INDEX IF NOT EXISTS idx_arcade_score ON arcade_scores (score)"
+        )
+        cur.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_story_player ON story_progress (player_key)"
         )
 
         # Safe migrations for existing DBs
@@ -1119,3 +1139,266 @@ def get_arcade_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[
         "daily_top": daily_top,
         "alltime_top": alltime_top,
     }
+
+
+def _parse_json_list(raw: Any) -> list[Any]:
+    if isinstance(raw, list):
+        return raw
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(str(raw))
+        return parsed if isinstance(parsed, list) else []
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return []
+
+
+def _unique_int_list(items: list[Any]) -> list[int]:
+    seen: set[int] = set()
+    for item in items:
+        try:
+            seen.add(int(item))
+        except (TypeError, ValueError):
+            continue
+    return sorted(seen)
+
+
+def _unique_str_list(items: list[Any]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        val = str(item or "").strip()
+        if not val or val in seen:
+            continue
+        seen.add(val)
+        result.append(val)
+    return result
+
+
+def _format_story_progress(row: dict[str, Any]) -> dict[str, Any]:
+    chapters = _unique_int_list(_parse_json_list(row.get("chapters_completed_json")))
+    artifacts = _unique_str_list(_parse_json_list(row.get("artifacts_json")))
+    achievements = _unique_str_list(_parse_json_list(row.get("achievements_json")))
+    return {
+        "id": int(row["id"]),
+        "player_key": str(row["player_key"]),
+        "player_name": str(row["player_name"]),
+        "chapter_unlocked": int(row["chapter_unlocked"]),
+        "chapters_completed": chapters,
+        "artifacts": artifacts,
+        "achievements": achievements,
+        "chapters_count": len(chapters),
+        "artifacts_count": len(artifacts),
+        "total_xp": int(row["total_xp"]),
+        "ending_key": str(row.get("ending_key") or ""),
+        "updated_at": str(row["updated_at"]),
+    }
+
+
+def save_story_progress(
+    player_name: str,
+    chapter_unlocked: int,
+    chapters_completed: list[int],
+    artifacts: list[str],
+    achievements: list[str],
+    total_xp: int,
+    ending_key: str = "",
+) -> dict[str, Any]:
+    clean_name = str(player_name or "").strip()[:60]
+    player_key = normalize_name(clean_name)
+    if not player_key:
+        raise ValueError("player_name is required")
+
+    new_chapter_unlocked = max(1, int(chapter_unlocked))
+    new_chapters = _unique_int_list(list(chapters_completed or []))
+    new_artifacts = _unique_str_list(list(artifacts or []))
+    new_achievements = _unique_str_list(list(achievements or []))
+    new_total_xp = max(0, int(total_xp))
+    new_ending_key = str(ending_key or "").strip()[:60]
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, player_key, player_name, chapter_unlocked,
+                   chapters_completed_json, artifacts_json, achievements_json,
+                   total_xp, ending_key, updated_at
+            FROM story_progress
+            WHERE player_key = {_ph(1)}
+            LIMIT 1
+            """,
+            (player_key,),
+        )
+        existing = _fetch_one(cur)
+
+        if existing:
+            old = _format_story_progress(existing)
+            merged_unlocked = max(old["chapter_unlocked"], new_chapter_unlocked)
+            merged_chapters = _unique_int_list(old["chapters_completed"] + new_chapters)
+            merged_artifacts = _unique_str_list(old["artifacts"] + new_artifacts)
+            merged_achievements = _unique_str_list(old["achievements"] + new_achievements)
+            merged_xp = max(old["total_xp"], new_total_xp)
+            merged_ending = new_ending_key or old["ending_key"]
+
+            chapters_json = json.dumps(merged_chapters, ensure_ascii=False)
+            artifacts_json = json.dumps(merged_artifacts, ensure_ascii=False)
+            achievements_json = json.dumps(merged_achievements, ensure_ascii=False)
+
+            cur.execute(
+                f"""
+                UPDATE story_progress
+                SET player_name = {_ph(1)},
+                    chapter_unlocked = {_ph(1)},
+                    chapters_completed_json = {_ph(1)},
+                    artifacts_json = {_ph(1)},
+                    achievements_json = {_ph(1)},
+                    total_xp = {_ph(1)},
+                    ending_key = {_ph(1)},
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE player_key = {_ph(1)}
+                """,
+                (
+                    clean_name,
+                    merged_unlocked,
+                    chapters_json,
+                    artifacts_json,
+                    achievements_json,
+                    merged_xp,
+                    merged_ending,
+                    player_key,
+                ),
+            )
+            cur.execute(
+                f"""
+                SELECT id, player_key, player_name, chapter_unlocked,
+                       chapters_completed_json, artifacts_json, achievements_json,
+                       total_xp, ending_key, updated_at
+                FROM story_progress
+                WHERE player_key = {_ph(1)}
+                LIMIT 1
+                """,
+                (player_key,),
+            )
+            row = _fetch_one(cur)
+        else:
+            chapters_json = json.dumps(new_chapters, ensure_ascii=False)
+            artifacts_json = json.dumps(new_artifacts, ensure_ascii=False)
+            achievements_json = json.dumps(new_achievements, ensure_ascii=False)
+
+            if USE_POSTGRES:
+                cur.execute(
+                    """
+                    INSERT INTO story_progress (
+                        player_key, player_name, chapter_unlocked,
+                        chapters_completed_json, artifacts_json, achievements_json,
+                        total_xp, ending_key
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, player_key, player_name, chapter_unlocked,
+                              chapters_completed_json, artifacts_json, achievements_json,
+                              total_xp, ending_key, updated_at
+                    """,
+                    (
+                        player_key,
+                        clean_name,
+                        new_chapter_unlocked,
+                        chapters_json,
+                        artifacts_json,
+                        achievements_json,
+                        new_total_xp,
+                        new_ending_key,
+                    ),
+                )
+                row = _fetch_one(cur)
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO story_progress (
+                        player_key, player_name, chapter_unlocked,
+                        chapters_completed_json, artifacts_json, achievements_json,
+                        total_xp, ending_key
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        player_key,
+                        clean_name,
+                        new_chapter_unlocked,
+                        chapters_json,
+                        artifacts_json,
+                        achievements_json,
+                        new_total_xp,
+                        new_ending_key,
+                    ),
+                )
+                cur.execute(
+                    """
+                    SELECT id, player_key, player_name, chapter_unlocked,
+                           chapters_completed_json, artifacts_json, achievements_json,
+                           total_xp, ending_key, updated_at
+                    FROM story_progress
+                    WHERE id = ?
+                    """,
+                    (cur.lastrowid,),
+                )
+                row = _fetch_one(cur)
+
+        conn.commit()
+        return _format_story_progress(row) if row else {}
+    finally:
+        conn.close()
+
+
+def get_story_progress(player_name: str) -> dict[str, Any] | None:
+    player_key = normalize_name(player_name)
+    if not player_key:
+        return None
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, player_key, player_name, chapter_unlocked,
+                   chapters_completed_json, artifacts_json, achievements_json,
+                   total_xp, ending_key, updated_at
+            FROM story_progress
+            WHERE player_key = {_ph(1)}
+            LIMIT 1
+            """,
+            (player_key,),
+        )
+        row = _fetch_one(cur)
+        return _format_story_progress(row) if row else None
+    finally:
+        conn.close()
+
+
+def get_story_leaderboard(limit: int = 15) -> list[dict[str, Any]]:
+    max_rows = max(1, min(100, int(limit)))
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT id, player_key, player_name, chapter_unlocked,
+                   chapters_completed_json, artifacts_json, achievements_json,
+                   total_xp, ending_key, updated_at
+            FROM story_progress
+            """
+        )
+        rows = [_format_story_progress(r) for r in _fetch_all(cur)]
+    finally:
+        conn.close()
+
+    rows.sort(
+        key=lambda r: (
+            -r["artifacts_count"],
+            -r["total_xp"],
+            r["updated_at"],
+        )
+    )
+    return rows[:max_rows]
+

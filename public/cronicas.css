@@ -1,0 +1,1597 @@
+/* ==========================================================================
+   INFOJC 2027.1 — CRÔNICAS DO IFJC: O DESPERTAR DO CÓDIGO
+   RPG / Visual Novel Cinematográfico 8-bit
+   Mobile-first (320px -> 1440px) | ZERO overflow horizontal
+   Compatível com styles.css, html[data-season="natal"] e html[data-season="anonovo"]
+   ========================================================================== */
+
+:root {
+  --cr-surface: linear-gradient(160deg, rgba(11, 32, 74, 0.94), rgba(5, 16, 40, 0.98));
+  --cr-surface-soft: rgba(9, 26, 61, 0.84);
+  --cr-surface-elevated: rgba(16, 44, 98, 0.92);
+  --cr-border: rgba(230, 182, 65, 0.38);
+  --cr-border-strong: rgba(248, 216, 114, 0.72);
+  --cr-border-subtle: rgba(200, 220, 255, 0.16);
+  --cr-accent: #f8d872;
+  --cr-accent-strong: #e6b641;
+  --cr-accent-shadow: #9b6f12;
+  --cr-cyan: #38bdf8;
+  --cr-cyan-soft: rgba(56, 189, 248, 0.18);
+  --cr-green: #22c55e;
+  --cr-green-soft: rgba(34, 197, 94, 0.18);
+  --cr-red: #f43f5e;
+  --cr-red-soft: rgba(244, 63, 94, 0.2);
+  --cr-purple: #a78bfa;
+  --cr-purple-soft: rgba(167, 139, 250, 0.18);
+  --cr-ink: #f8faff;
+  --cr-ink-dark: #091a3d;
+  --cr-muted: #c8dcff;
+  --cr-dim: rgba(200, 220, 255, 0.68);
+  --cr-stage-bg: #050f24;
+  --cr-stage-grid: rgba(96, 165, 250, 0.11);
+  --cr-dialogue-bg: linear-gradient(180deg, rgba(6, 18, 46, 0.94), rgba(4, 12, 32, 0.98));
+  --cr-row-bg: rgba(255, 255, 255, 0.055);
+  --cr-row-border: rgba(200, 220, 255, 0.14);
+  --cr-shadow-lg: 0 18px 44px rgba(2, 8, 24, 0.6);
+  --cr-shadow-pixel: 0 4px 0 rgba(4, 12, 32, 0.85);
+}
+
+/* Tema Natalino */
+html[data-season="natal"] {
+  --cr-surface: linear-gradient(160deg, rgba(13, 47, 36, 0.94), rgba(6, 24, 18, 0.98));
+  --cr-surface-soft: rgba(9, 36, 27, 0.86);
+  --cr-surface-elevated: rgba(18, 62, 46, 0.92);
+  --cr-border: rgba(255, 210, 63, 0.42);
+  --cr-border-strong: rgba(255, 224, 122, 0.78);
+  --cr-border-subtle: rgba(209, 250, 229, 0.18);
+  --cr-accent: #ffe07a;
+  --cr-accent-strong: #f5b93b;
+  --cr-accent-shadow: #9b6a0e;
+  --cr-cyan: #6ee7b7;
+  --cr-cyan-soft: rgba(110, 231, 183, 0.18);
+  --cr-ink: #f6fffb;
+  --cr-muted: #d1fae5;
+  --cr-dim: rgba(209, 250, 229, 0.72);
+  --cr-stage-bg: #051811;
+  --cr-stage-grid: rgba(52, 211, 153, 0.12);
+  --cr-dialogue-bg: linear-gradient(180deg, rgba(7, 29, 22, 0.95), rgba(4, 18, 13, 0.98));
+  --cr-row-bg: rgba(255, 255, 255, 0.06);
+  --cr-row-border: rgba(255, 210, 63, 0.2);
+}
+
+/* Tema Ano Novo */
+html[data-season="anonovo"] {
+  --cr-surface: linear-gradient(160deg, rgba(17, 24, 58, 0.95), rgba(7, 11, 29, 0.98));
+  --cr-surface-soft: rgba(12, 17, 44, 0.88);
+  --cr-surface-elevated: rgba(25, 34, 80, 0.93);
+  --cr-border: rgba(245, 208, 97, 0.45);
+  --cr-border-strong: rgba(255, 232, 158, 0.8);
+  --cr-border-subtle: rgba(219, 234, 254, 0.18);
+  --cr-accent: #ffe89e;
+  --cr-accent-strong: #f5d061;
+  --cr-accent-shadow: #9b7818;
+  --cr-cyan: #93c5fd;
+  --cr-cyan-soft: rgba(147, 197, 253, 0.18);
+  --cr-ink: #f8faff;
+  --cr-muted: #dbeafe;
+  --cr-dim: rgba(219, 234, 254, 0.7);
+  --cr-stage-bg: #070b1f;
+  --cr-stage-grid: rgba(245, 208, 97, 0.1);
+  --cr-dialogue-bg: linear-gradient(180deg, rgba(10, 14, 38, 0.95), rgba(5, 8, 22, 0.98));
+  --cr-row-bg: rgba(255, 255, 255, 0.06);
+  --cr-row-border: rgba(245, 208, 97, 0.22);
+}
+
+/* ==========================================================================
+   ANIMAÇÕES 8-BIT & CINEMATOGRÁFICAS
+   ========================================================================== */
+
+@keyframes crCursorBlink {
+  0%, 48% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes crPortraitFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes crPortraitEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes crDialogueIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes crPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(248, 216, 114, 0.28), 0 6px 18px rgba(4, 12, 32, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(248, 216, 114, 0.34), 0 6px 18px rgba(4, 12, 32, 0.45);
+  }
+}
+
+@keyframes crModalPop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes crServerBlink {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes crBugJitter {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  75% { transform: translate(1px, -1px); }
+}
+
+/* ==========================================================================
+   BASE DA PÁGINA & PROTEÇÃO CONTRA OVERFLOW
+   ========================================================================== */
+
+.nav-links a.is-active {
+  color: var(--gold-light);
+  position: relative;
+}
+
+.nav-links a.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold-light);
+}
+
+.cronicas-page-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 14px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-x: clip;
+}
+
+.cronicas-page-wrap > *,
+.story-stage > *,
+.story-dialogue-box > *,
+.story-hud > *,
+.chapter-grid > *,
+.artifact-grid > *,
+.codex-grid > *,
+.story-choices > *,
+.smg-wrap > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cronicas-page-wrap [hidden],
+.story-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+/* Cards principais */
+.cronicas-hero,
+.cronicas-panel,
+.cronicas-card {
+  background: var(--cr-surface);
+  border: 1.5px solid var(--cr-border);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--cr-shadow-lg);
+  min-width: 0;
+}
+
+.cronicas-hero-title,
+.cronicas-section-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--cr-ink);
+  line-height: 1.15;
+}
+
+.cronicas-hero-title {
+  font-size: clamp(1.35rem, 4.5vw, 2.15rem);
+  text-shadow: 0 3px 0 rgba(4, 12, 32, 0.85);
+}
+
+.cronicas-section-title {
+  font-size: clamp(1.05rem, 2.8vw, 1.35rem);
+  color: var(--cr-accent);
+  margin-bottom: 10px;
+}
+
+.cronicas-subtitle {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  color: var(--cr-muted);
+  line-height: 1.5;
+}
+
+/* Acessibilidade: foco nítido */
+.story-choice-btn:focus-visible,
+.chapter-card:focus-visible,
+.cronicas-tab:focus-visible,
+.smg-btn:focus-visible,
+.smg-seq-btn:focus-visible,
+.smg-bug-cell:focus-visible,
+.story-audio-btn:focus-visible,
+.story-next-btn:focus-visible {
+  outline: 2.5px solid var(--cr-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   HUD SUPERIOR DO JOGO (.story-hud)
+   ========================================================================== */
+
+.story-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--cr-surface);
+  border: 2px solid var(--cr-border);
+  box-shadow: 0 10px 26px rgba(2, 8, 24, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.story-hud-row,
+.story-hud-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.story-hud-item,
+.story-hud-stat,
+.story-hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(5, 16, 40, 0.65);
+  border: 1px solid var(--cr-border-subtle);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cr-ink);
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.story-hud-item strong,
+.story-hud-stat strong,
+.story-hud-chip strong {
+  color: var(--cr-accent);
+}
+
+.story-hud-chapter {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.5px;
+  color: var(--cr-accent);
+  text-transform: uppercase;
+}
+
+/* Barra de XP */
+.story-xp-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 150px;
+  min-width: 120px;
+  max-width: 280px;
+}
+
+.story-xp-label,
+.story-xp-text {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cr-muted);
+  white-space: nowrap;
+}
+
+.story-xp-bar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 12px;
+  border-radius: 4px;
+  background: rgba(3, 10, 26, 0.9);
+  border: 1.5px solid rgba(200, 220, 255, 0.28);
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.story-xp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #e6b641, #f8d872, #38bdf8);
+  box-shadow: 0 0 10px rgba(248, 216, 114, 0.5);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pílula de Objetivo Atual */
+.story-objective-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.story-objective-pill::before {
+  content: '◆';
+  color: var(--cr-accent);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+/* Controles de Música / SFX */
+.story-audio-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.story-audio-btn,
+.story-hud .sound-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--cr-border);
+  background: rgba(5, 16, 40, 0.75);
+  color: var(--cr-ink);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+}
+
+.story-audio-btn:hover,
+.story-hud .sound-btn:hover {
+  background: rgba(248, 216, 114, 0.16);
+  border-color: var(--cr-border-strong);
+  transform: translateY(-1px);
+}
+
+.story-audio-btn[aria-pressed="false"],
+.story-audio-btn.is-muted,
+.story-hud .sound-btn[aria-pressed="false"] {
+  opacity: 0.65;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* ==========================================================================
+   PALCO CINEMATOGRÁFICO 8-BIT (.story-stage)
+   Cenários dinâmicos: lab01 | corridor | server | rooftop
+   ========================================================================== */
+
+.story-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: 460px;
+  padding: 18px 14px 16px;
+  border-radius: 20px;
+  border: 2.5px solid var(--cr-border);
+  background-color: var(--cr-stage-bg);
+  background-image:
+    linear-gradient(var(--cr-stage-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cr-stage-grid) 1px, transparent 1px),
+    radial-gradient(circle at 50% 25%, rgba(37, 99, 235, 0.42) 0%, rgba(10, 28, 68, 0.92) 60%, #040c20 100%);
+  background-size: 20px 20px, 20px 20px, 100% 100%;
+  box-shadow:
+    var(--cr-shadow-lg),
+    inset 0 0 60px rgba(2, 8, 24, 0.72),
+    inset 0 2px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  isolation: isolate;
+  transition: background 0.55s ease, border-color 0.35s ease;
+}
+
+/* Grid pixelado + vinheta cinematográfica */
+.story-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(ellipse at 50% 95%, rgba(2, 8, 24, 0.75) 0%, transparent 65%);
+}
+
+/* Faixa de horizonte / chão sutil */
+.story-stage::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 0%, rgba(2, 8, 24, 0.65) 55%, rgba(2, 8, 24, 0.94) 100%);
+}
+
+/* LAB 01 — Luz azul-ciano fria de monitores CRT + toque dourado */
+.story-stage[data-bg="lab01"] {
+  background-color: #061833;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.11) 1px, transparent 1px),
+    radial-gradient(ellipse 68% 48% at 22% 28%, rgba(56, 189, 248, 0.32) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 42% at 82% 24%, rgba(248, 216, 114, 0.2) 0%, transparent 68%),
+    linear-gradient(180deg, #0d3268 0%, #092149 48%, #040d21 100%);
+  background-size: 16px 16px, 16px 16px, 100% 100%, 100% 100%, 100% 100%;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+/* CORREDOR — Perspectiva quente âmbar/dourada com sombras profundas */
+.story-stage[data-bg="corridor"] {
+  background-color: #101d3b;
+  background-image:
+    linear-gradient(rgba(248, 216, 114, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(248, 216, 114, 0.085) 1px, transparent 1px),
+    radial-gradient(ellipse 46% 62% at 50% 34%, rgba(251, 191, 36, 0.34) 0%, rgba(180, 83, 9, 0.14) 48%, transparent 78%),
+    radial-gradient(ellipse 70% 45% at 15% 15%, rgba(59, 130, 246, 0.22) 0%, transparent 65%),
+    linear-gradient(180deg, #1b2a56 0%, #0e1a3a 56%, #070d1f 100%);
+  background-size: 20px 20px, 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+  border-color: rgba(248, 216, 114, 0.52);
+}
+
+/* SERVIDOR — Atmosfera neon esmeralda + alerta crimson cyberpunk */
+.story-stage[data-bg="server"] {
+  background-color: #051412;
+  background-image:
+    linear-gradient(rgba(34, 197, 94, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 197, 94, 0.1) 1px, transparent 1px),
+    radial-gradient(ellipse 50% 55% at 18% 40%, rgba(34, 197, 94, 0.28) 0%, transparent 70%),
+    radial-gradient(ellipse 48% 50% at 86% 32%, rgba(244, 63, 94, 0.26) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 30% at 50% 10%, rgba(16, 185, 129, 0.18) 0%, transparent 70%),
+    linear-gradient(180deg, #072221 0%, #051618 52%, #02090d 100%);
+  background-size: 14px 14px, 14px 14px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  border-color: rgba(34, 197, 94, 0.52);
+}
+
+.story-stage[data-bg="server"]::before {
+  animation: crServerBlink 4s ease-in-out infinite;
+}
+
+/* TERRAÇO — Céu noturno roxo/índigo com horizonte dourado */
+.story-stage[data-bg="rooftop"] {
+  background-color: #0b102c;
+  background-image:
+    linear-gradient(rgba(167, 139, 250, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(167, 139, 250, 0.085) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 42% at 50% 62%, rgba(245, 158, 11, 0.34) 0%, rgba(236, 72, 153, 0.18) 38%, transparent 74%),
+    radial-gradient(ellipse 55% 40% at 80% 16%, rgba(167, 139, 250, 0.32) 0%, transparent 70%),
+    radial-gradient(circle at 18% 18%, rgba(248, 250, 252, 0.85) 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 12%, rgba(248, 250, 252, 0.7) 0 1px, transparent 2px),
+    radial-gradient(circle at 38% 26%, rgba(248, 216, 114, 0.75) 0 1px, transparent 2px),
+    linear-gradient(180deg, #16143d 0%, #241b54 44%, #101736 74%, #060918 100%);
+  background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  border-color: rgba(167, 139, 250, 0.58);
+}
+
+/* Camada interna do palco acima dos overlays */
+.story-stage > * {
+  position: relative;
+  z-index: 1;
+}
+
+.story-scene-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(4, 12, 32, 0.82);
+  border: 1.5px solid var(--cr-border);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--cr-accent);
+  backdrop-filter: blur(4px);
+}
+
+/* ==========================================================================
+   RETRATO ANIMADO DO PERSONAGEM (.story-portrait-wrap / .story-portrait-img)
+   ========================================================================== */
+
+.story-portrait-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  align-self: center;
+  width: 148px;
+  height: 148px;
+  margin: 26px auto 12px;
+  padding: 8px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 65%, rgba(248, 216, 114, 0.22), rgba(4, 12, 32, 0.42) 68%, transparent 100%);
+  border: 1.5px solid rgba(248, 216, 114, 0.25);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  animation: crPortraitEnter 0.35s ease-out, crPortraitFloat 3.6s ease-in-out 0.35s infinite;
+  transition: transform 0.22s ease, opacity 0.22s ease, filter 0.22s ease;
+}
+
+.story-portrait-wrap.is-speaking {
+  border-color: var(--cr-border-strong);
+  filter: drop-shadow(0 0 16px rgba(248, 216, 114, 0.38));
+}
+
+.story-portrait-wrap.is-hidden {
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  pointer-events: none;
+}
+
+.story-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
+}
+
+/* ==========================================================================
+   CAIXA DE DIÁLOGO ESTILOSA
+   (.story-dialogue-box, .story-speaker-badge, .story-text, .story-cursor)
+   ========================================================================== */
+
+.story-dialogue-box {
+  position: relative;
+  width: 100%;
+  padding: 22px 16px 16px;
+  border-radius: 14px;
+  background: var(--cr-dialogue-bg);
+  border: 2.5px solid var(--cr-border-strong);
+  box-shadow:
+    0 6px 0 rgba(4, 12, 32, 0.9),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.08),
+    inset 0 12px 24px rgba(56, 189, 248, 0.06);
+  backdrop-filter: blur(8px);
+  animation: crDialogueIn 0.24s ease-out;
+}
+
+.story-speaker-badge {
+  position: absolute;
+  top: -15px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--cr-accent), var(--cr-accent-strong));
+  color: var(--cr-ink-dark);
+  border: 2px solid #040c20;
+  box-shadow: 0 3px 0 var(--cr-accent-shadow);
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.story-text {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.62;
+  color: var(--cr-ink);
+  min-height: 3.2em;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.story-cursor {
+  display: inline-block;
+  width: 0.58em;
+  height: 1.05em;
+  margin-left: 4px;
+  vertical-align: -0.14em;
+  border-radius: 1px;
+  background: var(--cr-accent);
+  box-shadow: 0 0 8px rgba(248, 216, 114, 0.7);
+  animation: crCursorBlink 0.95s steps(1, end) infinite;
+}
+
+.story-dialogue-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.story-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 2px solid #040c20;
+  background: linear-gradient(135deg, var(--cr-accent), var(--cr-accent-strong));
+  color: var(--cr-ink-dark);
+  box-shadow: 0 4px 0 var(--cr-accent-shadow);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-left: auto;
+  transition: transform 0.12s, filter 0.15s;
+}
+
+.story-next-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.story-next-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--cr-accent-shadow);
+}
+
+/* ==========================================================================
+   ESCOLHAS EM CARDS INTERATIVOS (.story-choices, .story-choice-btn)
+   ========================================================================== */
+
+.story-choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.story-choice-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cr-border);
+  background: linear-gradient(135deg, rgba(16, 44, 98, 0.88), rgba(7, 22, 54, 0.94));
+  color: var(--cr-ink);
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.38;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(3, 10, 26, 0.78);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.12s ease;
+}
+
+.story-choice-btn::before {
+  content: '▸';
+  font-family: 'Space Mono', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cr-accent);
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.story-choice-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--cr-border-strong);
+  background: linear-gradient(135deg, rgba(28, 69, 145, 0.95), rgba(13, 36, 82, 0.98));
+  box-shadow: 0 6px 0 rgba(3, 10, 26, 0.82), 0 0 14px rgba(248, 216, 114, 0.2);
+}
+
+.story-choice-btn:hover:not(:disabled)::before {
+  transform: translateX(3px);
+}
+
+.story-choice-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 rgba(3, 10, 26, 0.85);
+}
+
+.story-choice-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.story-choice-btn.is-correct {
+  border-color: var(--cr-green);
+  background: var(--cr-green-soft);
+}
+
+.story-choice-btn.is-wrong {
+  border-color: var(--cr-red);
+  background: var(--cr-red-soft);
+}
+
+/* ==========================================================================
+   MAPA DA SAGA — 5 CAPÍTULOS
+   (.chapter-grid, .chapter-card, .is-locked, .is-done, .is-playable)
+   ========================================================================== */
+
+.chapter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.chapter-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 112px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid var(--cr-border-subtle);
+  background: var(--cr-surface-soft);
+  color: var(--cr-ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgba(3, 10, 26, 0.65);
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  overflow: hidden;
+}
+
+.chapter-card .chapter-num,
+.chapter-card .chapter-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cr-muted);
+}
+
+.chapter-card .chapter-title,
+.chapter-card h3 {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--cr-ink);
+  line-height: 1.2;
+}
+
+.chapter-card .chapter-desc,
+.chapter-card p {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.82rem;
+  color: var(--cr-muted);
+  line-height: 1.45;
+}
+
+.chapter-card .chapter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--cr-dim);
+}
+
+/* Capítulo Bloqueado */
+.chapter-card.is-locked {
+  opacity: 0.62;
+  filter: grayscale(0.55);
+  border-style: dashed;
+  border-color: rgba(200, 220, 255, 0.25);
+  background: rgba(5, 14, 34, 0.68);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.chapter-card.is-locked::after {
+  content: '🔒';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+/* Capítulo Concluído */
+.chapter-card.is-done {
+  border-color: rgba(34, 197, 94, 0.65);
+  background: linear-gradient(155deg, rgba(16, 62, 48, 0.78), rgba(6, 26, 24, 0.94));
+}
+
+.chapter-card.is-done::after {
+  content: '✓';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--cr-green);
+  color: #052e16;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.chapter-card.is-done:hover {
+  transform: translateY(-3px);
+  border-color: #4ade80;
+}
+
+/* Capítulo Jogável (em destaque) */
+.chapter-card.is-playable {
+  border-color: var(--cr-border-strong);
+  background: linear-gradient(155deg, rgba(24, 64, 138, 0.9), rgba(9, 26, 61, 0.96));
+  animation: crPulseGlow 2.8s ease-in-out infinite;
+}
+
+.chapter-card.is-playable .chapter-num,
+.chapter-card.is-playable .chapter-badge {
+  background: var(--cr-accent);
+  color: var(--cr-ink-dark);
+}
+
+.chapter-card.is-playable:hover {
+  transform: translateY(-3px);
+  border-color: #fff2b2;
+}
+
+/* ==========================================================================
+   ABAS: MOCHILA DE ARTEFATOS, CODEX DOS 13, CONQUISTAS E RANKING
+   (.cronicas-tabs, .cronicas-tab, .artifact-grid, .codex-grid, .story-rank-list)
+   ========================================================================== */
+
+.cronicas-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cronicas-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cr-border-subtle);
+  background: rgba(5, 16, 40, 0.72);
+  color: var(--cr-muted);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+
+.cronicas-tab:hover {
+  color: var(--cr-ink);
+  border-color: var(--cr-border);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cronicas-tab.is-active,
+.cronicas-tab[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--cr-accent), var(--cr-accent-strong));
+  border-color: var(--cr-accent);
+  color: var(--cr-ink-dark);
+  box-shadow: 0 4px 0 var(--cr-accent-shadow);
+}
+
+/* Grids de Artefatos & Codex dos 13 */
+.artifact-grid,
+.codex-grid,
+.achievements-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.artifact-card,
+.codex-card,
+.achievement-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--cr-row-border);
+  background: var(--cr-row-bg);
+  color: var(--cr-ink);
+  min-width: 0;
+  transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.artifact-card:hover,
+.codex-card:hover,
+.achievement-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cr-border);
+}
+
+.artifact-card.is-collected,
+.artifact-card.is-unlocked,
+.codex-card.is-unlocked,
+.achievement-card.is-unlocked {
+  border-color: var(--cr-border);
+  background: linear-gradient(155deg, rgba(248, 216, 114, 0.12), rgba(11, 32, 74, 0.68));
+}
+
+.artifact-card.is-locked,
+.codex-card.is-locked,
+.achievement-card.is-locked {
+  opacity: 0.56;
+  filter: grayscale(0.7);
+  border-style: dashed;
+}
+
+.artifact-card h3,
+.artifact-card h4,
+.codex-card h3,
+.codex-card h4,
+.achievement-card h3,
+.achievement-card h4 {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--cr-accent);
+  line-height: 1.25;
+}
+
+.artifact-card p,
+.codex-card p,
+.achievement-card p {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.8rem;
+  color: var(--cr-muted);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+.artifact-icon,
+.codex-sprite {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* Ranking da Turma */
+.story-rank-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.story-rank-item,
+.story-rank-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cr-row-border);
+  background: var(--cr-row-bg);
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.86rem;
+  color: var(--cr-ink);
+  min-width: 0;
+}
+
+.story-rank-list > li:nth-child(1),
+.story-rank-item.is-top1 {
+  border-color: rgba(255, 210, 63, 0.65);
+  background: linear-gradient(90deg, rgba(255, 210, 63, 0.18), rgba(255, 255, 255, 0.05));
+}
+
+.story-rank-list > li:nth-child(2),
+.story-rank-item.is-top2 {
+  border-color: rgba(203, 213, 225, 0.55);
+  background: linear-gradient(90deg, rgba(203, 213, 225, 0.14), rgba(255, 255, 255, 0.04));
+}
+
+.story-rank-list > li:nth-child(3),
+.story-rank-item.is-top3 {
+  border-color: rgba(217, 119, 6, 0.55);
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.14), rgba(255, 255, 255, 0.04));
+}
+
+.story-rank-pos {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  color: var(--cr-accent);
+  min-width: 28px;
+  flex-shrink: 0;
+}
+
+.story-rank-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.story-rank-score {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--cr-cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   MINIGAMES EMBUTIDOS
+   (.smg-wrap, .smg-btn, .smg-seq-btn, .smg-pulse-*, .smg-bug-*, .smg-binary-opts)
+   ========================================================================== */
+
+.smg-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid var(--cr-border);
+  background: rgba(4, 12, 32, 0.86);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.55);
+}
+
+.smg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid #040c20;
+  background: linear-gradient(135deg, var(--cr-accent), var(--cr-accent-strong));
+  color: var(--cr-ink-dark);
+  box-shadow: 0 4px 0 var(--cr-accent-shadow);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.smg-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.smg-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--cr-accent-shadow);
+}
+
+.smg-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Minigame de Sequência */
+.smg-seq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.smg-seq-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 2px solid var(--cr-border-subtle);
+  background: rgba(16, 44, 98, 0.85);
+  color: var(--cr-ink);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(3, 10, 26, 0.85);
+  transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.smg-seq-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(3, 10, 26, 0.9);
+}
+
+.smg-seq-btn.is-lit,
+.smg-seq-btn.is-active {
+  background: var(--cr-accent);
+  border-color: #fff6c9;
+  color: var(--cr-ink-dark);
+  box-shadow: 0 0 20px rgba(248, 216, 114, 0.72), 0 4px 0 var(--cr-accent-shadow);
+}
+
+.smg-seq-btn.is-correct {
+  background: var(--cr-green);
+  border-color: #bbf7d0;
+  color: #052e16;
+}
+
+.smg-seq-btn.is-wrong {
+  background: var(--cr-red);
+  border-color: #fecdd3;
+  color: #fff1f2;
+}
+
+/* Minigame de Pulso / Timing */
+.smg-pulse-track {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(2, 8, 24, 0.95);
+  border: 2px solid rgba(200, 220, 255, 0.3);
+  overflow: hidden;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7);
+}
+
+.smg-pulse-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.45), rgba(34, 197, 94, 0.78), rgba(34, 197, 94, 0.45));
+  border-left: 2px solid #86efac;
+  border-right: 2px solid #86efac;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.5);
+}
+
+.smg-pulse-cursor {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 8px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: var(--cr-accent);
+  border: 1.5px solid #040c20;
+  box-shadow: 0 0 14px rgba(248, 216, 114, 0.95);
+  will-change: left;
+}
+
+/* Minigame de Caça aos Bugs */
+.smg-bug-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.smg-bug-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-height: 56px;
+  border-radius: 12px;
+  border: 2px solid var(--cr-border-subtle);
+  background: rgba(10, 26, 62, 0.9);
+  color: var(--cr-ink);
+  font-size: 1.35rem;
+  font-family: 'Space Mono', monospace;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.smg-bug-cell:hover:not(:disabled) {
+  border-color: var(--cr-border);
+}
+
+.smg-bug-cell.is-bug,
+.smg-bug-cell.is-active {
+  border-color: var(--cr-red);
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.42), rgba(76, 5, 25, 0.85));
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.45);
+  animation: crBugJitter 0.35s linear infinite;
+}
+
+.smg-bug-cell.is-fixed,
+.smg-bug-cell.is-hit {
+  border-color: var(--cr-green);
+  background: var(--cr-green-soft);
+}
+
+/* Minigame Binário */
+.smg-binary-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.smg-binary-opts button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--cr-border);
+  background: rgba(16, 44, 98, 0.88);
+  color: var(--cr-ink);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(3, 10, 26, 0.8);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.smg-binary-opts button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--cr-border-strong);
+  background: rgba(29, 78, 216, 0.55);
+}
+
+.smg-binary-opts button.is-correct {
+  border-color: var(--cr-green);
+  background: var(--cr-green-soft);
+}
+
+.smg-binary-opts button.is-wrong {
+  border-color: var(--cr-red);
+  background: var(--cr-red-soft);
+}
+
+/* ==========================================================================
+   MODAL DE ARTEFATO / CAPÍTULO CONCLUÍDO
+   (.story-modal-backdrop, .story-modal-card)
+   ========================================================================== */
+
+.story-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 24, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.story-modal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  max-height: min(90vh, 680px);
+  overflow-y: auto;
+  padding: 24px 20px 20px;
+  border-radius: 20px;
+  background: var(--cr-surface);
+  border: 2.5px solid var(--cr-border-strong);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    0 0 32px rgba(248, 216, 114, 0.22);
+  text-align: center;
+  color: var(--cr-ink);
+  animation: crModalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-modal-card h2,
+.story-modal-card h3 {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  font-weight: 700;
+  color: var(--cr-accent);
+  line-height: 1.18;
+}
+
+.story-modal-card p {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  color: var(--cr-muted);
+  line-height: 1.55;
+}
+
+.story-modal-card img {
+  max-width: 96px;
+  max-height: 96px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 14px rgba(248, 216, 114, 0.35));
+}
+
+.story-modal-card button {
+  min-height: 46px;
+  padding: 10px 20px;
+}
+
+/* ==========================================================================
+   RESPONSIVIDADE (320px -> 640px -> 960px -> 1440px)
+   ========================================================================== */
+
+@media (min-width: 560px) {
+  .cronicas-page-wrap {
+    padding: 22px 20px 56px;
+    gap: 22px;
+  }
+
+  .story-stage {
+    min-height: 500px;
+    padding: 24px 22px 20px;
+  }
+
+  .story-portrait-wrap {
+    width: 176px;
+    height: 176px;
+  }
+
+  .story-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .artifact-grid,
+  .codex-grid,
+  .achievements-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chapter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .smg-seq-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .cronicas-hero,
+  .cronicas-panel,
+  .cronicas-card {
+    padding: 22px 24px;
+  }
+
+  .story-hud {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+
+  .story-stage {
+    min-height: 540px;
+    padding: 28px 30px 24px;
+  }
+
+  .story-portrait-wrap {
+    width: 210px;
+    height: 210px;
+  }
+
+  .story-dialogue-box {
+    padding: 26px 24px 20px;
+  }
+
+  .story-text {
+    font-size: 1.02rem;
+  }
+
+  .chapter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .artifact-grid,
+  .codex-grid,
+  .achievements-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .smg-binary-opts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .artifact-grid,
+  .codex-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .chapter-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Telas ultra-estreitas (320px–380px): garante respiro e ZERO overflow */
+@media (max-width: 380px) {
+  .cronicas-page-wrap {
+    padding: 12px 10px 42px;
+  }
+
+  .story-stage {
+    padding: 14px 10px 12px;
+    min-height: 430px;
+  }
+
+  .story-portrait-wrap {
+    width: 126px;
+    height: 126px;
+  }
+
+  .story-dialogue-box {
+    padding: 20px 12px 14px;
+  }
+
+  .story-speaker-badge {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+  }
+
+  .story-text {
+    font-size: 0.88rem;
+  }
+
+  .story-choice-btn {
+    font-size: 0.85rem;
+    padding: 10px 12px;
+  }
+
+  .smg-binary-opts {
+    grid-template-columns: 1fr;
+  }
+
+  .story-hud-item,
+  .story-hud-stat,
+  .story-hud-chip {
+    font-size: 0.69rem;
+    padding: 5px 8px;
+  }
+}
+
+/* Respeito a movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .story-portrait-wrap,
+  .story-cursor,
+  .story-stage[data-bg="server"]::before,
+  .chapter-card.is-playable,
+  .smg-bug-cell.is-bug,
+  .story-modal-card,
+  .story-dialogue-box {
+    animation: none !important;
+  }
+
+  .story-xp-fill,
+  .story-choice-btn,
+  .chapter-card,
+  .cronicas-tab {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17448E" />
+  <title>Crônicas do IFJC: O Despertar do Código • INFOJC 2027.1</title>
+  <meta name="description" content="Aventura narrativa interativa oficial dos calouros de Informática 2027.1 do IFRN Campus João Câmara. Explore o IFJC, colete os 13 artefatos e desperte o código!" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=202706" />
+  <link rel="stylesheet" href="/seasonal.css?v=202707" />
+  <link rel="stylesheet" href="/cronicas.css?v=202708" />
+  <link rel="stylesheet" href="/cronicas-fx.css?v=202708" />
+  <script src="/seasonal.js?v=202706"></script>
+</head>
+<body class="cronicas-body">
+  <!-- Faixa diagonal dourada estilo Grid SEMADEC -->
+  <div class="semadec-top-bar" aria-hidden="true">
+    <div class="speed-stripe"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+  </div>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menu">
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+      </button>
+      <a href="/" class="nav-brand">
+        <img src="/assets/logo-info.svg" alt="Logo INFOJC" class="brand-logo-img" />
+        <span>INFOJC <strong>2027.1</strong></span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
+        <a href="/">Início</a>
+        <a href="/quiz">Quiz</a>
+        <a href="/infotermo">InfoTermo</a>
+        <a href="/arcade">Arcade</a>
+        <a href="/cronicas" class="is-active" aria-current="page">Crônicas</a>
+        <a href="/admin" class="nav-admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap cronicas-page-wrap">
+    <!-- Barra compacta de Áudio + Nome do Explorador -->
+    <section class="story-toolbar card-section" aria-label="Controles de áudio e explorador">
+      <div class="story-audio-bar">
+        <button type="button" id="btn-music-toggle" class="story-tool-btn" aria-pressed="true" title="Ligar/desligar trilha sonora">
+          <span aria-hidden="true">🎵</span>
+          <span>Música</span>
+        </button>
+        <button type="button" id="btn-sfx-toggle" class="story-tool-btn" aria-pressed="true" title="Ligar/desligar efeitos sonoros">
+          <span aria-hidden="true">🔊</span>
+          <span>SFX</span>
+        </button>
+        <label class="story-volume-wrap" for="audio-volume">
+          <span class="sr-only">Volume do áudio</span>
+          <input type="range" id="audio-volume" min="0" max="100" value="65" aria-label="Volume do áudio" />
+        </label>
+      </div>
+
+      <div class="story-player-bar">
+        <label for="player-name-input" class="story-player-label">
+          <span aria-hidden="true">🧭</span> Explorador:
+        </label>
+        <div class="story-player-controls">
+          <input
+            type="text"
+            id="player-name-input"
+            maxlength="28"
+            autocomplete="nickname"
+            placeholder="Seu nome na saga"
+            aria-label="Nome do explorador"
+          />
+          <button type="button" id="btn-save-player" class="btn btn-gold btn-sm">Salvar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel de Abas Principais -->
+    <nav class="story-tabs" role="tablist" aria-label="Seções de Crônicas do IFJC">
+      <button type="button" role="tab" class="story-tab is-active" data-tab="hub" aria-selected="true" aria-controls="view-hub">
+        🗺️ Saga
+      </button>
+      <button type="button" role="tab" class="story-tab" data-tab="artifacts" aria-selected="false" aria-controls="view-artifacts">
+        🎒 Artefatos
+      </button>
+      <button type="button" role="tab" class="story-tab" data-tab="codex" aria-selected="false" aria-controls="view-codex">
+        📖 Codex (13)
+      </button>
+      <button type="button" role="tab" class="story-tab" data-tab="achievements" aria-selected="false" aria-controls="view-achievements">
+        🏅 Conquistas
+      </button>
+      <button type="button" role="tab" class="story-tab" data-tab="ranking" aria-selected="false" aria-controls="view-ranking">
+        🏆 Ranking
+      </button>
+    </nav>
+
+    <!-- VIEW 1: SAGA (HUB DE CAPÍTULOS) -->
+    <section id="view-hub" class="story-view" role="tabpanel" aria-label="Mapa da Saga">
+      <div class="story-hero card-section">
+        <div class="story-hero-badges">
+          <span class="pixel-tag tag-gold">RPG NARRATIVO • INFOJC 2027.1</span>
+          <span class="pixel-tag tag-outline">IFRN JOÃO CÂMARA</span>
+        </div>
+        <h1 class="story-hero-title">CRÔNICAS DO IFJC <span>• O Despertar do Código</span></h1>
+        <p class="story-hero-sub">
+          Embarque na jornada pelo Campus João Câmara, desvende os mistérios dos laboratórios, enfrente desafios interativos e colete todos os 13 artefatos da turma!
+        </p>
+
+        <div class="story-progress-summary" aria-label="Resumo do seu progresso">
+          <div class="story-stat-pill">
+            <span class="story-stat-label">XP</span>
+            <strong class="story-stat-value" id="stat-xp">0</strong>
+          </div>
+          <div class="story-stat-pill">
+            <span class="story-stat-label">Artefatos</span>
+            <strong class="story-stat-value" id="stat-artifacts">0/13</strong>
+          </div>
+          <div class="story-stat-pill">
+            <span class="story-stat-label">Capítulos</span>
+            <strong class="story-stat-value" id="stat-chapters">0/5</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="chapter-grid" class="chapter-grid" aria-label="Lista de capítulos da saga"></div>
+    </section>
+
+    <!-- VIEW 2: JOGO (OCULTA POR PADRÃO) -->
+    <section id="view-play" class="story-view" aria-label="Cena da história" hidden>
+      <div class="story-play-topbar">
+        <button type="button" id="btn-back-hub" class="btn btn-ghost btn-sm">← Voltar ao Mapa</button>
+        <div class="story-hud" id="story-hud" aria-live="polite">
+          <span class="story-hud-item" id="hud-chapter-label">Capítulo</span>
+          <span class="story-hud-item" id="hud-xp-label">0 XP</span>
+          <span class="story-hud-item" id="hud-progress-label">0%</span>
+        </div>
+      </div>
+
+      <div class="story-stage card-section" id="story-stage">
+        <canvas id="story-fx-canvas" class="story-fx-canvas" aria-hidden="true"></canvas>
+
+        <div class="story-stage-top">
+          <div id="story-objective-pill" class="story-objective-pill">Objetivo atual</div>
+        </div>
+
+        <div class="story-stage-actor">
+          <div class="story-portrait-frame">
+            <img id="story-portrait-img" class="story-portrait-img" src="/assets/avatars/pythos.png" alt="Retrato do personagem" />
+          </div>
+        </div>
+
+        <div id="story-dialogue-box" class="story-dialogue-box" role="region" aria-live="polite">
+          <div id="story-speaker-name" class="story-speaker-name">Narrador</div>
+          <p id="story-text" class="story-text"></p>
+          <div class="story-dialogue-actions">
+            <button type="button" id="story-next-btn" class="btn btn-gold">Continuar →</button>
+          </div>
+        </div>
+
+        <div id="story-choices" class="story-choices" aria-label="Escolhas do jogador"></div>
+
+        <div id="story-minigame-mount" class="story-minigame-mount" hidden></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ARTEFATOS -->
+    <section id="view-artifacts" class="story-view card-section" role="tabpanel" aria-label="Artefatos coletados" hidden>
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">MOCHILA DO EXPLORADOR</span>
+        <h2>ARTEFATOS DA SAGA</h2>
+        <p>Descubra relíquias lendárias do IFJC ao avançar pelos capítulos e vencer minigames.</p>
+      </div>
+      <div id="artifact-grid" class="artifact-grid"></div>
+    </section>
+
+    <!-- VIEW 4: CODEX (13) -->
+    <section id="view-codex" class="story-view card-section" role="tabpanel" aria-label="Codex dos 13 personagens" hidden>
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">ENCICLOPÉDIA • 13 ENTRADAS</span>
+        <h2>CODEX DO IFJC</h2>
+        <p>Registros secretos dos 12 arquétipos da turma e do Oráculo Pythos.</p>
+      </div>
+      <div id="codex-grid" class="codex-grid"></div>
+    </section>
+
+    <!-- VIEW 5: CONQUISTAS -->
+    <section id="view-achievements" class="story-view card-section" role="tabpanel" aria-label="Conquistas desbloqueadas" hidden>
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">TROFÉUS DA JORNADA</span>
+        <h2>CONQUISTAS</h2>
+        <p>Desbloqueie medalhas completando capítulos, achando segredos e dominando desafios.</p>
+      </div>
+      <div id="achievements-grid" class="achievements-grid"></div>
+    </section>
+
+    <!-- VIEW 6: RANKING -->
+    <section id="view-ranking" class="story-view card-section" role="tabpanel" aria-label="Ranking dos exploradores" hidden>
+      <div class="section-head">
+        <span class="pixel-tag tag-gold">PLACAR DA TURMA 2027.1</span>
+        <h2>RANKING DA SAGA</h2>
+        <p>Os exploradores com mais XP, artefatos e capítulos concluídos em Crônicas do IFJC.</p>
+      </div>
+      <ol id="story-rank-list" class="story-rank-list"></ol>
+    </section>
+
+    <!-- MODAL DE CONQUISTA / FIM DE CAPÍTULO -->
+    <div id="story-modal" class="story-modal" role="dialog" aria-modal="true" aria-labelledby="story-modal-title" hidden>
+      <div class="story-modal-backdrop" data-modal-close></div>
+      <div class="story-modal-card card-section">
+        <button type="button" id="story-modal-close" class="story-modal-close" aria-label="Fechar modal" data-modal-close>×</button>
+        <div class="story-modal-badge" id="story-modal-badge">
+          <span class="pixel-tag tag-gold">CAPÍTULO CONCLUÍDO</span>
+        </div>
+        <h2 id="story-modal-title" class="story-modal-title">Título da Conquista</h2>
+        <p id="story-modal-desc" class="story-modal-desc">Descrição da recompensa ou encerramento do capítulo.</p>
+
+        <div id="story-modal-reward" class="story-modal-reward"></div>
+
+        <div class="story-modal-actions">
+          <button type="button" id="story-modal-next" class="btn btn-gold">Próximo Capítulo →</button>
+          <button type="button" id="story-modal-hub" class="btn btn-ghost">Voltar ao Mapa</button>
+        </div>
+
+        <div class="story-modal-share">
+          <button type="button" id="story-modal-copy" class="btn btn-outline-dark">📋 Copiar progresso pro WhatsApp</button>
+          <a id="story-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+            📲 Mandar no WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINHAGEM GRID SEMADEC + FOOTER -->
+    <div class="lineage-bar">
+      <span>INFO 2024.1</span>
+      <span class="plus">+</span>
+      <span>INFO 2025.1</span>
+      <span class="plus">+</span>
+      <span>INFO 2026.1M</span>
+      <span class="plus">+</span>
+      <span>INFO 2026.1V</span>
+      <span class="plus">+</span>
+      <span class="lineage-now">INFO 2027.1</span>
+    </div>
+
+    <footer class="footer-bar">
+      <div class="footer-left">
+        <span>INFOJC • IFRN CAMPUS JOÃO CÂMARA</span>
+      </div>
+      <div class="footer-links">
+        <a id="link-ifrn" href="https://portal.ifrn.edu.br" target="_blank" rel="noopener noreferrer">Portal IFRN</a>
+        <a id="link-funcern" href="https://inscricoes.funcern.org" target="_blank" rel="noopener noreferrer">FUNCERN</a>
+        <a id="link-insta" href="https://instagram.com/infojc" target="_blank" rel="noopener noreferrer">@infojc</a>
+        <a href="/admin">Painel Admin</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="/story-audio.js?v=202708"></script>
+  <script src="/story-codex.js?v=202708"></script>
+  <script src="/story-achievements.js?v=202708"></script>
+  <script src="/story-fx.js?v=202708"></script>
+  <script src="/story-minigames.js?v=202708"></script>
+  <script src="/story-data-ch1.js?v=202708"></script>
+  <script src="/story-data-ch2.js?v=202708"></script>
+  <script src="/cronicas.js?v=202708"></script>
+</body>
+</html>

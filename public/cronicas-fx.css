@@ -1,0 +1,308 @@
+/* ============================================================================
+   Crônicas do IFJC: O Despertar do Código — Animações, Raridades & FX CSS
+   Arquivo complementar: /public/cronicas-fx.css
+   Identidade visual alinhada ao tema Royal Blue & Gold (styles.css).
+   ============================================================================ */
+
+:root {
+  /* Paleta base (fallbacks compatíveis com styles.css) */
+  --fx-gold: var(--gold, #e6b641);
+  --fx-gold-light: var(--gold-light, #f8d872);
+  --fx-gold-deep: var(--gold-shadow, #9b6f12);
+  --fx-blue: var(--blue-bright, #2563eb);
+  --fx-muted: var(--muted-light, #c8dcff);
+
+  /* Cores de raridade */
+  --fx-comum-color: #94a3b8;
+  --fx-comum-glow: rgba(148, 163, 184, 0.35);
+
+  --fx-raro-color: #38bdf8;
+  --fx-raro-glow: rgba(56, 189, 248, 0.45);
+
+  --fx-epico-color: #c084fc;
+  --fx-epico-glow: rgba(168, 85, 247, 0.55);
+
+  --fx-lendario-color: #f8d872;
+  --fx-lendario-glow: rgba(230, 182, 65, 0.65);
+
+  /* Estado bloqueado / misterioso */
+  --fx-locked-rim: rgba(114, 156, 255, 0.42);
+  --fx-locked-shadow: rgba(7, 23, 56, 0.85);
+}
+
+/* ============================================================================
+   1. RETRATO DO PERSONAGEM — ENTRADA SUAVE & IDLE FLUTUANTE
+   ============================================================================ */
+
+@keyframes storyPortraitEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.95);
+    filter: brightness(1.12);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.01);
+    filter: brightness(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes storyPortraitIdle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.story-portrait-enter {
+  animation: storyPortraitEnter 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.story-portrait-idle {
+  animation: storyPortraitIdle 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Quando ambas as classes estão juntas, executa entrada primeiro e depois idle */
+.story-portrait-enter.story-portrait-idle {
+  animation:
+    storyPortraitEnter 0.62s cubic-bezier(0.22, 1, 0.36, 1) 1 both,
+    storyPortraitIdle 4.2s ease-in-out 0.62s infinite;
+}
+
+/* ============================================================================
+   2. AURAS E BRILHOS POR RARIDADE DE ARTEFATO
+   ============================================================================ */
+
+@keyframes rarityEpicPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(192, 132, 252, 0.45),
+      0 0 14px rgba(168, 85, 247, 0.32),
+      0 0 28px rgba(126, 34, 206, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(216, 180, 254, 0.72),
+      0 0 22px rgba(168, 85, 247, 0.52),
+      0 0 40px rgba(147, 51, 234, 0.32);
+  }
+}
+
+@keyframes rarityLegendaryGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(248, 216, 114, 0.65),
+      0 0 16px rgba(230, 182, 65, 0.45),
+      0 0 34px rgba(230, 182, 65, 0.28),
+      inset 0 0 12px rgba(248, 216, 114, 0.14);
+    border-color: var(--fx-gold);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(255, 240, 179, 0.85),
+      0 0 26px rgba(248, 216, 114, 0.72),
+      0 0 52px rgba(230, 182, 65, 0.42),
+      inset 0 0 18px rgba(255, 240, 179, 0.24);
+    border-color: var(--fx-gold-light);
+  }
+}
+
+@keyframes rarityLegendaryShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.rarity-comum {
+  border-color: rgba(148, 163, 184, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(200, 220, 255, 0.12),
+    0 4px 14px rgba(7, 23, 56, 0.45),
+    0 0 10px var(--fx-comum-glow);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.rarity-comum:hover {
+  border-color: rgba(203, 213, 225, 0.78);
+  box-shadow:
+    0 0 0 1px rgba(203, 213, 225, 0.35),
+    0 6px 18px rgba(7, 23, 56, 0.55),
+    0 0 16px rgba(148, 163, 184, 0.45);
+}
+
+.rarity-raro {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 248, 0.3),
+    0 0 14px var(--fx-raro-glow),
+    0 0 26px rgba(37, 99, 235, 0.24);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.rarity-raro:hover {
+  border-color: #7dd3fc;
+  box-shadow:
+    0 0 0 1px rgba(125, 211, 252, 0.55),
+    0 0 20px rgba(56, 189, 248, 0.6),
+    0 0 36px rgba(37, 99, 235, 0.38);
+}
+
+.rarity-epico {
+  border-color: rgba(192, 132, 252, 0.72);
+  box-shadow:
+    0 0 0 1px rgba(192, 132, 252, 0.45),
+    0 0 16px var(--fx-epico-glow),
+    0 0 30px rgba(126, 34, 206, 0.25);
+  animation: rarityEpicPulse 3.4s ease-in-out infinite;
+  transition: transform 0.25s ease;
+}
+
+.rarity-lendario {
+  border-color: var(--fx-gold);
+  background-image: linear-gradient(
+    125deg,
+    rgba(155, 111, 18, 0.14) 0%,
+    rgba(248, 216, 114, 0.22) 45%,
+    rgba(230, 182, 65, 0.08) 70%,
+    rgba(248, 216, 114, 0.2) 100%
+  );
+  background-size: 220% 220%;
+  box-shadow:
+    0 0 0 1px rgba(248, 216, 114, 0.65),
+    0 0 18px var(--fx-lendario-glow),
+    0 0 36px rgba(230, 182, 65, 0.3);
+  animation:
+    rarityLegendaryGlow 2.8s ease-in-out infinite,
+    rarityLegendaryShimmer 6s ease-in-out infinite;
+  transition: transform 0.25s ease;
+}
+
+/* ============================================================================
+   3. TRANSIÇÃO DE TEXTO / CENA & INDICADOR DE PRÓXIMO
+   ============================================================================ */
+
+@keyframes storyFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes storyNextPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+    text-shadow: 0 0 6px rgba(248, 216, 114, 0.25);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 3px, 0) scale(1.06);
+    text-shadow: 0 0 14px rgba(248, 216, 114, 0.72);
+  }
+}
+
+.story-fade-in {
+  animation: storyFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+.story-next-pulse {
+  display: inline-block;
+  animation: storyNextPulse 1.6s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+/* ============================================================================
+   4. ESTADO BLOQUEADO MISTERIOSO (ARTEFATOS / CAPÍTULOS FUTUROS)
+   ============================================================================ */
+
+@keyframes lockedGlowPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(114, 156, 255, 0.22),
+      0 0 14px rgba(12, 36, 82, 0.75),
+      inset 0 0 18px rgba(7, 23, 56, 0.78);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(147, 197, 253, 0.48),
+      0 0 22px rgba(37, 99, 235, 0.3),
+      0 0 38px rgba(230, 182, 65, 0.12),
+      inset 0 0 22px rgba(12, 36, 82, 0.65);
+  }
+}
+
+.is-silhouette {
+  filter: brightness(0) saturate(0) contrast(1.15)
+    drop-shadow(0 0 8px rgba(114, 156, 255, 0.28));
+  opacity: 0.78;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: filter 0.45s ease, opacity 0.45s ease;
+}
+
+.is-locked-glow {
+  border-color: var(--fx-locked-rim);
+  box-shadow:
+    0 0 0 1px rgba(114, 156, 255, 0.22),
+    0 0 16px var(--fx-locked-shadow),
+    inset 0 0 18px rgba(7, 23, 56, 0.78);
+  animation: lockedGlowPulse 3.8s ease-in-out infinite;
+}
+
+/* ============================================================================
+   5. ACESSIBILIDADE — REDUCED MOTION
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .story-portrait-enter,
+  .story-portrait-idle,
+  .story-portrait-enter.story-portrait-idle,
+  .story-fade-in,
+  .story-next-pulse,
+  .rarity-epico,
+  .rarity-lendario,
+  .is-locked-glow {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .story-portrait-enter,
+  .story-fade-in {
+    opacity: 1 !important;
+  }
+
+  .story-next-pulse {
+    opacity: 1 !important;
+  }
+
+  .rarity-comum,
+  .rarity-raro {
+    transition: none !important;
+  }
+}
