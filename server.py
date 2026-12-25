@@ -750,70 +750,71 @@ def admin_delete_commission(member_id: int, _user: str = Depends(require_admin))
 TERMO_EPOCH = date(2026, 12, 25)
 TERMO_WORD_LENGTH = 5
 TERMO_MAX_ATTEMPTS = 6
+TERMO_HINT_UNLOCK_AFTER = 3
 
 TERMO_WORDS: list[dict[str, str]] = [
-    {"word": "MOUSE", "hint": "Periférico essencial para clicar nos laboratórios de informática."},
-    {"word": "REDES", "hint": "Disciplina e infraestrutura que conecta computadores do campus."},
-    {"word": "SENHA", "hint": "Segredo que protege sua conta no SUAP (nunca compartilhe!)."},
-    {"word": "NUVEM", "hint": "Onde ficam salvos arquivos e sistemas acessíveis de qualquer lugar."},
-    {"word": "TECLA", "hint": "Cada botão físico do teclado que faz o código sair."},
-    {"word": "CABOS", "hint": "Fios que levam energia e internet entre os equipamentos."},
-    {"word": "LINUX", "hint": "Sistema operacional do pinguim muito querido nos laboratórios."},
-    {"word": "DRIVE", "hint": "Espaço na nuvem onde a turma guarda slides e trabalhos."},
-    {"word": "CHAVE", "hint": "Código ou conceito essencial para destravar uma solução ou acesso."},
-    {"word": "PONTO", "hint": "Final da frase ou marcação importante na programação e no placar."},
-    {"word": "TELAS", "hint": "Monitores brilhando cheios de código no vespertino."},
-    {"word": "SALAS", "hint": "Espaços do IFRN João Câmara onde acontecem aulas e projetos."},
-    {"word": "PROVA", "hint": "Avaliação temida que o estudo em grupo ajuda a encarar."},
-    {"word": "NOTAS", "hint": "O que todo calouro torce para ver lá em cima no SUAP."},
-    {"word": "FARDA", "hint": "Uniforme que dá orgulho de vestir pelo campus."},
-    {"word": "PASTA", "hint": "Diretório onde você organiza arquivos e projetos."},
-    {"word": "AUDIO", "hint": "Som de vídeos, podcasts e reuniões da turma."},
-    {"word": "VIDEO", "hint": "Formato de gravação para tutoriais, apresentações e projetos."},
-    {"word": "TEXTO", "hint": "Conteúdo escrito em artigos, mensagens ou arquivos simples."},
-    {"word": "PIXEL", "hint": "Menor pontinho luminoso que forma uma imagem digital."},
-    {"word": "DADOS", "hint": "Matéria-prima da informática, de planilhas a inteligência artificial."},
-    {"word": "FLUXO", "hint": "Caminho que a lógica ou o trabalho segue em um sistema."},
-    {"word": "MODEM", "hint": "Equipamento que modula o sinal para você ter internet em casa."},
-    {"word": "PLACA", "hint": "Componente eletrônico central de computadores e projetos de robótica."},
-    {"word": "PORTA", "hint": "Entrada lógica de rede ou conector físico do computador."},
-    {"word": "TOKEN", "hint": "Credencial temporária usada para autenticar APIs e logins."},
-    {"word": "TURMA", "hint": "O grupo que vai caminhar junto pelos próximos anos de INFOJC."},
-    {"word": "LIVRO", "hint": "Companheiro da biblioteca para mergulhar em teoria e histórias."},
-    {"word": "CANTO", "hint": "Aquele lugar favorito no campus para descansar no intervalo."},
-    {"word": "FESTA", "hint": "Comemoração depois de fechar o semestre ou um grande evento."},
-    {"word": "JOGOS", "hint": "Diversão no intervalo e também área incrível para programar."},
-    {"word": "MUNDO", "hint": "O que a tecnologia ajuda a conectar todos os dias."},
-    {"word": "IDEIA", "hint": "Faísca inicial que vira trabalho, site, app ou projeto integrador."},
-    {"word": "FORCA", "hint": "Garra para não desistir no primeiro erro de compilação."},
-    {"word": "BANCO", "hint": "Estrutura que guarda registros e informações em sistemas."},
-    {"word": "SITES", "hint": "Páginas da web que você aprende a criar e estilizar."},
-    {"word": "BOTAO", "hint": "Elemento clicável que dispara uma ação na interface."},
-    {"word": "ICONE", "hint": "Pequeno símbolo gráfico que representa um app ou função."},
-    {"word": "LETRA", "hint": "Cada caractere do alfabeto que forma palavras e comandos."},
-    {"word": "LINHA", "hint": "Unidade horizontal de texto ou código em um editor."},
-    {"word": "MAPAS", "hint": "Ferramentas visuais usadas para localização e rotas digitais."},
-    {"word": "ORDEM", "hint": "Organização necessária para algoritmos e estudos renderem bem."},
-    {"word": "PAUSA", "hint": "Intervalo necessário para respirar, tomar água e voltar focado."},
-    {"word": "RITMO", "hint": "Constância nos estudos para atravessar o ano letivo sem sufoco."},
-    {"word": "SABER", "hint": "Conhecimento construído dentro e fora da sala de aula."},
-    {"word": "SERIE", "hint": "Sequência de episódios, aulas ou testes em laboratório."},
-    {"word": "TEMPO", "hint": "Recurso precioso para equilibrar aulas, projetos e descanso."},
-    {"word": "VALOR", "hint": "Importância atribuída a uma variável ou a uma amizade."},
-    {"word": "VISAO", "hint": "Perspectiva de quem enxerga além do problema imediato."},
-    {"word": "ZEROS", "hint": "Ao lado dos uns, formam a linguagem binária das máquinas."},
-    {"word": "LOGAR", "hint": "Entrar no sistema informando suas credenciais."},
-    {"word": "BAIXA", "hint": "Registro de saída, conclusão ou redução em uma lista."},
-    {"word": "FLASH", "hint": "Luz rápida da câmera ou tipo de memória rápida."},
-    {"word": "CORES", "hint": "Paleta visual que dá identidade a interfaces e apresentações."},
-    {"word": "FONTE", "hint": "Fornece energia ao PC ou define o estilo do texto na tela."},
-    {"word": "CAMPO", "hint": "Área de preenchimento em um formulário digital."},
-    {"word": "VENTO", "hint": "Brisa constante que refresca o pátio do campus."},
-    {"word": "CALOR", "hint": "Marca registrada do verão em João Câmara."},
-    {"word": "UNIAO", "hint": "Força da turma quando todo mundo colabora no mesmo projeto."},
-    {"word": "SUBIR", "hint": "Enviar código para o repositório ou colocar um site no ar."},
-    {"word": "VIVER", "hint": "Aproveitar cada etapa da jornada no ensino técnico."},
-    {"word": "LOGIN", "hint": "Ato de acessar uma plataforma com usuário e senha."},
+    {"word": "CACHE", "hint": "Memória discreta que evita repetir o mesmo caminho duas vezes."},
+    {"word": "CIFRA", "hint": "Transforma uma mensagem legível em algo que só quem conhece a regra entende."},
+    {"word": "PROXY", "hint": "Intermediário silencioso que fala por você em outra ponta da conversa."},
+    {"word": "VETOR", "hint": "Guarda valores em fila ordenada ou aponta direção e módulo."},
+    {"word": "SHELL", "hint": "Casca em texto onde comandos diretos substituem cliques."},
+    {"word": "REGEX", "hint": "Expressão curta e cheia de símbolos usada para caçar padrões em textos."},
+    {"word": "GRAFO", "hint": "Conjunto de pontos e ligações que explica rotas, redes e mapas."},
+    {"word": "PILHA", "hint": "O último que entra nessa estrutura é sempre o primeiro a sair."},
+    {"word": "QUERY", "hint": "Pergunta formal enviada a um repositório para filtrar exatamente o que importa."},
+    {"word": "PATCH", "hint": "Remendo cirúrgico lançado para fechar uma falha ou ajustar comportamento."},
+    {"word": "STACK", "hint": "Empilha camadas de tecnologia ou chamadas em execução."},
+    {"word": "DEBUG", "hint": "Caça paciente a um comportamento inesperado escondido no código."},
+    {"word": "ASYNC", "hint": "Permite seguir adiante sem travar tudo enquanto espera uma resposta."},
+    {"word": "AWAIT", "hint": "Pausa local que segura a linha até a promessa finalmente se cumprir."},
+    {"word": "CONST", "hint": "Declaração que promete não trocar de referência depois de nascida."},
+    {"word": "FLOAT", "hint": "Representação numérica que carrega vírgula flutuante e pequenas imprecisões."},
+    {"word": "PARSE", "hint": "Ato de ler texto bruto e transformar em estrutura compreensível."},
+    {"word": "SCOPE", "hint": "Fronteira invisível que decide até onde uma variável pode ser enxergada."},
+    {"word": "ROUTE", "hint": "Caminho que direciona cada requisição ao destino certo."},
+    {"word": "ASCII", "hint": "Tabela clássica de sete bits que deu número a cada caractere básico."},
+    {"word": "FETCH", "hint": "Ato de ir buscar dados remotos por meio de uma requisição."},
+    {"word": "QUEUE", "hint": "Aqui quem chegou primeiro é atendido primeiro, sem furar lugar."},
+    {"word": "MERGE", "hint": "Encontro de duas linhas de trabalho que precisam virar uma só."},
+    {"word": "BUILD", "hint": "Etapa que empacota e prepara tudo antes de ir para produção."},
+    {"word": "ALIAS", "hint": "Apelido curto que evita digitar um comando comprido toda hora."},
+    {"word": "ARRAY", "hint": "Coleção indexada que quase sempre começa a contar do zero."},
+    {"word": "INDEX", "hint": "Atalho estruturado que acelera buscas em grandes volumes."},
+    {"word": "CLAVE", "hint": "Símbolo de abertura que define como interpretar o restante da sequência."},
+    {"word": "PULSO", "hint": "Batida periódica que ajuda circuitos e relógios a manterem o passo."},
+    {"word": "SIGLA", "hint": "Forma encurtada que todo estudante decora logo na primeira semana."},
+    {"word": "ROTOR", "hint": "Peça que gira em máquinas antigas de codificação ou motores."},
+    {"word": "FIBRA", "hint": "Conduz luz em vez de elétrons para encurtar distâncias."},
+    {"word": "NUVEM", "hint": "No fim das contas, é sempre o computador de outra pessoa."},
+    {"word": "MODEM", "hint": "Traduz entre dois mundos: sinais contínuos e pacotes digitais."},
+    {"word": "TOKEN", "hint": "Pedaço de texto em modelos ou passaporte temporário em APIs."},
+    {"word": "FRAME", "hint": "Um único quadro dentro de uma sequência rápida que cria movimento."},
+    {"word": "BYTES", "hint": "Oito unidades binárias agrupadas que medem espaço e memória."},
+    {"word": "SHIFT", "hint": "Desloca bits para o lado ou muda o papel de outra tecla."},
+    {"word": "INPUT", "hint": "Tudo o que atravessa a borda para entrar em um sistema."},
+    {"word": "CLASS", "hint": "Molde abstrato a partir do qual vários objetos semelhantes nascem."},
+    {"word": "TRAMA", "hint": "Conjunto entrelaçado de fios, dados ou eventos que formam um todo."},
+    {"word": "FUSAO", "hint": "União intensa que produz algo diferente das partes isoladas."},
+    {"word": "SONDA", "hint": "Enviada adiante para coletar sinais em ambientes distantes ou fechados."},
+    {"word": "LUMEN", "hint": "Grandeza que mede quanta luz efetivamente chega aos olhos."},
+    {"word": "PRUMO", "hint": "Referência vertical usada para conferir se algo não está torto."},
+    {"word": "NEXOS", "hint": "Laços lógicos que sustentam um argumento ou uma rede de ideias."},
+    {"word": "NORMA", "hint": "Regra escrita que padroniza formatos, citações ou comportamentos."},
+    {"word": "ETAPA", "hint": "Divisão necessária para vencer um projeto longo sem se perder."},
+    {"word": "DELTA", "hint": "Letra que costuma representar diferença, variação ou mudança."},
+    {"word": "SIGMA", "hint": "Símbolo muito usado quando é hora de somar vários termos."},
+    {"word": "OMEGA", "hint": "Fechamento de alfabeto e também usado para limites em algoritmos."},
+    {"word": "EXATO", "hint": "Sem sobras nem aproximações fora da margem."},
+    {"word": "FATOR", "hint": "Elemento que multiplica ou influencia diretamente um resultado."},
+    {"word": "PLENO", "hint": "Estado completo, cheio ou sem lacunas pendentes."},
+    {"word": "TENSO", "hint": "Como fica o clima nos últimos minutos antes da entrega."},
+    {"word": "FLUXO", "hint": "Movimento contínuo que sai de um ponto e alimenta o próximo."},
+    {"word": "CHAVE", "hint": "Serve para abrir acessos, indexar mapas ou fechar blocos."},
+    {"word": "PONTO", "hint": "Menor posição no espaço ou marca que decide um placar."},
+    {"word": "PIXEL", "hint": "Unidade mínima indivisível de uma grade luminosa."},
+    {"word": "LINUX", "hint": "Núcleo livre que roda da maioria dos servidores até pequenos sensores."},
+    {"word": "VALOR", "hint": "Conteúdo guardado sob um nome ou peso que se atribui a algo."},
+    {"word": "SERIE", "hint": "Elementos enfileirados em sequência, um depois do outro."},
 ]
 
 
@@ -885,19 +886,51 @@ class ArcadeScoreRequest(BaseModel):
     max_combo: int = Field(default=0)
 
 
+class TermoHintRequest(BaseModel):
+    guesses: list[str] = Field(default_factory=list, max_length=TERMO_MAX_ATTEMPTS)
+
+
 @app.get("/api/games/termo/today")
 def games_termo_today():
-    day_key, puzzle_number, entry = _get_today_termo_puzzle()
+    day_key, puzzle_number, _entry = _get_today_termo_puzzle()
     lb = db.get_termo_leaderboard(day_key)
     return {
         "day_key": day_key,
         "puzzle_number": puzzle_number,
         "word_length": TERMO_WORD_LENGTH,
         "max_attempts": TERMO_MAX_ATTEMPTS,
-        "hint": entry["hint"],
+        "hint_unlock_after": TERMO_HINT_UNLOCK_AFTER,
         "total_words": len(TERMO_WORDS),
         "daily_top": lb.get("daily_top", []),
         "alltime_top": lb.get("alltime_top", []),
+    }
+
+
+@app.post("/api/games/termo/hint")
+def games_termo_hint(body: TermoHintRequest):
+    day_key, puzzle_number, entry = _get_today_termo_puzzle()
+    target = entry["word"]
+    wrong_attempts = 0
+    won = False
+    for raw in (body.guesses or [])[:TERMO_MAX_ATTEMPTS]:
+        g = _normalize_termo_word(raw)
+        if len(g) != TERMO_WORD_LENGTH:
+            continue
+        if g == target:
+            won = True
+            break
+        wrong_attempts += 1
+
+    unlocked = (not won) and wrong_attempts >= TERMO_HINT_UNLOCK_AFTER
+    return {
+        "ok": True,
+        "day_key": day_key,
+        "puzzle_number": puzzle_number,
+        "unlocked": unlocked,
+        "wrong_attempts": wrong_attempts,
+        "unlock_after": TERMO_HINT_UNLOCK_AFTER,
+        "remaining": max(0, TERMO_HINT_UNLOCK_AFTER - wrong_attempts),
+        "hint": entry["hint"] if unlocked else None,
     }
 
 

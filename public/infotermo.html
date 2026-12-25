@@ -89,15 +89,15 @@
     <div class="termo-layout">
       <!-- COLUNA DO JOGO -->
       <section class="termo-game-panel card-section" aria-label="Tabuleiro do InfoTermo">
-        <!-- Dica do dia compacta -->
+        <!-- Dica do dia (bloqueada até 3 erros) -->
         <div class="termo-hint-card" id="termo-hint-card">
           <div class="termo-hint-top">
-            <span class="termo-hint-label">💡 Dica do dia</span>
-            <button type="button" class="termo-hint-btn" id="termo-hint-toggle" aria-expanded="false" aria-controls="termo-hint-text">
-              Ver dica
+            <span class="termo-hint-label" id="termo-hint-label">🔒 Dica bloqueada (0/3 erros)</span>
+            <button type="button" class="termo-hint-btn" id="termo-hint-toggle" aria-expanded="false" aria-controls="termo-hint-text" disabled>
+              Bloqueada
             </button>
           </div>
-          <p class="termo-hint-text" id="termo-hint-text" hidden>Carregando dica...</p>
+          <p class="termo-hint-text" id="termo-hint-text" hidden>A dica é liberada apenas após 3 erros sem acertar a palavra.</p>
         </div>
 
         <!-- Toast / Feedback inline -->
@@ -229,6 +229,6 @@
     </div>
   </footer>
 
-  <script src="/infotermo.js?v=202707"></script>
+  <script src="/infotermo.js?v=202708"></script>
 </body>
 </html>

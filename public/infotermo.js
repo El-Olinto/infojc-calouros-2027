@@ -25,6 +25,7 @@
     attempts: document.getElementById('termo-attempts'),
     helpToggle: document.getElementById('termo-help-toggle'),
     rules: document.getElementById('termo-rules'),
+    hintLabel: document.getElementById('termo-hint-label'),
     hintToggle: document.getElementById('termo-hint-toggle'),
     hintText: document.getElementById('termo-hint-text'),
     toast: document.getElementById('termo-toast'),
@@ -58,6 +59,9 @@
     wordLength: DEFAULT_WORD_LENGTH,
     maxAttempts: DEFAULT_MAX_ATTEMPTS,
     hint: '',
+    hintUnlockAfter: 3,
+    hintUnlocked: false,
+    hintFetching: false,
     guesses: [],
     statesList: [],
     currentGuess: '',
@@ -497,9 +501,14 @@
       revealRow(rowIdx, confirmedGuess, states, () => {
         game.submitting = false;
         if (data.won) {
+          updateHintUI();
           finalizeGame(true);
         } else if (game.guesses.length >= game.maxAttempts) {
+          updateHintUI();
           finalizeGame(false);
+        } else {
+          updateHintUI();
+          maybeFetchHint(true);
         }
       });
     } catch (_) {
@@ -789,6 +798,88 @@
     el.panelAlltime.hidden = isDaily;
   }
 
+  function getWrongAttemptCount() {
+    if (game.won) {
+      return Math.max(0, game.guesses.length - 1);
+    }
+    return game.guesses.length;
+  }
+
+  function updateHintUI() {
+    const threshold = game.hintUnlockAfter || 3;
+    const wrong = getWrongAttemptCount();
+
+    if (game.won) {
+      if (el.hintLabel) el.hintLabel.textContent = '✅ Resolvido sem precisar de dica!';
+      if (wrong >= threshold && game.hintUnlocked && game.hint) {
+        if (el.hintLabel) el.hintLabel.textContent = '💡 Dica da rodada';
+        el.hintToggle.disabled = false;
+      } else {
+        el.hintToggle.disabled = true;
+        el.hintToggle.textContent = 'Concluído';
+        el.hintToggle.setAttribute('aria-expanded', 'false');
+        el.hintText.hidden = true;
+      }
+      return;
+    }
+
+    if (game.hintUnlocked && game.hint) {
+      if (el.hintLabel) el.hintLabel.textContent = '💡 Dica liberada!';
+      el.hintToggle.disabled = false;
+      el.hintText.textContent = game.hint;
+      el.hintToggle.textContent = el.hintText.hidden ? 'Ver dica' : 'Ocultar dica';
+      return;
+    }
+
+    if (wrong >= threshold) {
+      if (el.hintLabel) el.hintLabel.textContent = '💡 Liberando dica...';
+      el.hintToggle.disabled = true;
+      el.hintToggle.textContent = 'Carregando...';
+      return;
+    }
+
+    const shown = Math.min(wrong, threshold);
+    if (el.hintLabel) {
+      el.hintLabel.textContent = '🔒 Dica bloqueada (' + shown + '/' + threshold + ' erros)';
+    }
+    el.hintToggle.disabled = true;
+    el.hintToggle.textContent = 'Bloqueada';
+    el.hintToggle.setAttribute('aria-expanded', 'false');
+    el.hintText.hidden = true;
+    el.hintText.textContent = 'A dica é liberada apenas após ' + threshold + ' erros sem acertar a palavra.';
+  }
+
+  async function maybeFetchHint(notify) {
+    const threshold = game.hintUnlockAfter || 3;
+    if (game.won || game.hintUnlocked || game.hintFetching) return;
+    if (getWrongAttemptCount() < threshold) return;
+
+    game.hintFetching = true;
+    updateHintUI();
+
+    try {
+      const res = await fetch('/api/games/termo/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guesses: game.guesses }),
+      });
+      if (!res.ok) throw new Error('Falha ao buscar dica');
+      const data = await res.json();
+      if (data.unlocked && data.hint) {
+        game.hint = data.hint;
+        game.hintUnlocked = true;
+        if (notify) {
+          showToast('💡 Dica liberada após ' + threshold + ' erros!', 'info', 2800);
+        }
+      }
+    } catch (_) {
+      // Silently allow retry
+    } finally {
+      game.hintFetching = false;
+      updateHintUI();
+    }
+  }
+
   async function loadToday() {
     buildBoard();
     buildKeyboard();
@@ -802,7 +893,9 @@
       game.puzzleNumber = Number(data.puzzle_number || 1);
       game.wordLength = Number(data.word_length || DEFAULT_WORD_LENGTH);
       game.maxAttempts = Number(data.max_attempts || DEFAULT_MAX_ATTEMPTS);
-      game.hint = data.hint || 'Sem dica extra hoje — confia no conhecimento de INFOJC!';
+      game.hintUnlockAfter = Number(data.hint_unlock_after || 3);
+      game.hint = '';
+      game.hintUnlocked = false;
 
       if (game.wordLength !== DEFAULT_WORD_LENGTH || game.maxAttempts !== DEFAULT_MAX_ATTEMPTS) {
         buildBoard();
@@ -810,7 +903,6 @@
 
       el.puzzleBadge.textContent = 'DESAFIO #' + String(game.puzzleNumber).padStart(2, '0');
       el.dateBadge.textContent = formatDayKey(game.dayKey);
-      el.hintText.textContent = game.hint;
 
       renderRankings(data.daily_top || [], data.alltime_top || []);
 
@@ -837,6 +929,9 @@
       } else {
         updateStatusUI();
       }
+
+      updateHintUI();
+      await maybeFetchHint(false);
     } catch (_) {
       el.hintText.textContent = 'Não foi possível carregar o desafio de hoje. Recarregue a página.';
       showToast('Erro ao carregar o desafio diário.', 'error', 0);
@@ -857,7 +952,11 @@
       el.helpToggle.setAttribute('aria-expanded', String(willOpen));
     });
 
-    el.hintToggle.addEventListener('click', () => {
+    el.hintToggle.addEventListener('click', async () => {
+      if (!game.hintUnlocked) {
+        await maybeFetchHint(true);
+        if (!game.hintUnlocked) return;
+      }
       const willOpen = el.hintText.hidden;
       el.hintText.hidden = !willOpen;
       el.hintToggle.setAttribute('aria-expanded', String(willOpen));
