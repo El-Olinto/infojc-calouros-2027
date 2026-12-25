@@ -10,7 +10,7 @@ import secrets
 import time
 import unicodedata
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -1178,6 +1178,18 @@ def termo_page():
 @app.get("/arcade")
 def arcade_page():
     return FileResponse(PUBLIC_DIR / "arcade.html")
+
+
+STORY_RELEASE_AT = datetime(2026, 12, 26, 12, 0, 0, tzinfo=timezone.utc)  # 26/12/2026 09:00 (America/Fortaleza)
+
+
+@app.get("/api/games/story/release")
+def story_release(preview: str = ""):
+    key = os.environ.get("STORY_PREVIEW_KEY", "")
+    now = datetime.now(timezone.utc)
+    left = max(0, int((STORY_RELEASE_AT - now).total_seconds()))
+    released = left == 0 or bool(key and preview == key)
+    return {"release_at": STORY_RELEASE_AT.isoformat(), "released": released, "seconds_left": left}
 
 
 @app.get("/cronicas")
