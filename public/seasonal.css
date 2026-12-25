@@ -1,0 +1,972 @@
+/* ==========================================================================
+   INFOJC 2027.1 — TEMAS SAZONAIS (NATAL / ANO NOVO) & COUNTDOWN DE MATRÍCULA
+   Mobile-first (320px -> desktop) | Acessível (prefers-reduced-motion)
+   ========================================================================== */
+
+:root {
+  /* Variáveis do widget de contagem regressiva — Tema Padrão (Blueprint) */
+  --cd-bg: linear-gradient(145deg, rgba(12, 36, 82, 0.92), rgba(7, 23, 56, 0.96));
+  --cd-border: rgba(248, 216, 114, 0.36);
+  --cd-shadow: 0 18px 42px rgba(4, 12, 32, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --cd-accent: #ffd23f;
+  --cd-accent-soft: rgba(255, 210, 63, 0.14);
+  --cd-accent-strong: #f7b500;
+  --cd-accent-2: #60a5fa;
+  --cd-unit-bg: rgba(7, 23, 56, 0.72);
+  --cd-unit-border: rgba(200, 220, 255, 0.18);
+  --cd-text: #f8faff;
+  --cd-muted: #c8dcff;
+  --cd-track: rgba(255, 255, 255, 0.1);
+  --cd-fill: linear-gradient(90deg, #2563eb 0%, #f7b500 60%, #ffe89e 100%);
+}
+
+/* ==========================================================================
+   1. CANVAS DE EFEITOS SAZONAIS (NEVE / FOGOS)
+   ========================================================================== */
+#season-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 40;
+}
+
+html:not([data-season="natal"]):not([data-season="anonovo"]) #season-canvas {
+  display: none;
+}
+
+/* ==========================================================================
+   2. LUZES DE NATAL (CSS PURO — VISÍVEL APENAS EM data-season="natal")
+   ========================================================================== */
+.season-lights {
+  display: none;
+}
+
+html[data-season="natal"] .season-lights {
+  display: flex;
+  position: relative;
+  z-index: 39;
+  width: 100%;
+  height: 26px;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 0 8px;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 24, 18, 0.92) 0%, rgba(6, 24, 18, 0) 100%);
+}
+
+/* Fio contínuo das luzinhas */
+html[data-season="natal"] .season-lights::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -12px;
+  right: -12px;
+  height: 10px;
+  background:
+    radial-gradient(circle at 20px 10px, #ff4d5a 0 4px, transparent 5px),
+    radial-gradient(circle at 60px 10px, #34d399 0 4px, transparent 5px),
+    radial-gradient(circle at 100px 10px, #ffd23f 0 4px, transparent 5px),
+    radial-gradient(circle at 140px 10px, #fff6d6 0 4px, transparent 5px),
+    linear-gradient(180deg, rgba(25, 55, 42, 0.95) 0 2px, transparent 2px);
+  background-size: 160px 20px, 160px 20px, 160px 20px, 160px 20px, 100% 100%;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 2px 6px rgba(255, 210, 63, 0.45));
+  animation: season-lights-strand 2.8s ease-in-out infinite alternate;
+}
+
+/* Caso o JS insira spans .season-light-bulb individuais */
+html[data-season="natal"] .season-lights:has(.season-light-bulb)::before {
+  height: 2px;
+  background: rgba(34, 68, 52, 0.95);
+  filter: none;
+  animation: none;
+}
+
+.season-light-bulb {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 13px;
+  margin-top: 4px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: #ffd23f;
+  box-shadow: 0 0 8px currentColor, 0 0 16px currentColor;
+  animation: season-bulb-twinkle 2.2s ease-in-out infinite;
+}
+
+.season-light-bulb::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 4px;
+  border-radius: 1px;
+  background: #1d3b2e;
+}
+
+.season-light-bulb:nth-child(4n + 1) {
+  color: #ff4d5a;
+  background: #ff4d5a;
+  animation-delay: 0s;
+}
+
+.season-light-bulb:nth-child(4n + 2) {
+  color: #34d399;
+  background: #34d399;
+  animation-delay: 0.55s;
+}
+
+.season-light-bulb:nth-child(4n + 3) {
+  color: #ffd23f;
+  background: #ffd23f;
+  animation-delay: 1.1s;
+}
+
+.season-light-bulb:nth-child(4n + 4) {
+  color: #fff6d6;
+  background: #fff6d6;
+  animation-delay: 1.65s;
+}
+
+@keyframes season-lights-strand {
+  0% {
+    opacity: 0.72;
+    filter: drop-shadow(0 2px 5px rgba(255, 77, 90, 0.5));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 2px 9px rgba(255, 210, 63, 0.7));
+  }
+  100% {
+    opacity: 0.8;
+    filter: drop-shadow(0 2px 6px rgba(52, 211, 153, 0.55));
+  }
+}
+
+@keyframes season-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* ==========================================================================
+   3. BANNER DE SAUDAÇÃO SAZONAL
+   ========================================================================== */
+.season-banner {
+  display: none;
+  position: relative;
+  z-index: 35;
+  width: min(1140px, calc(100% - 24px));
+  margin: 12px auto 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  align-items: center;
+  gap: 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f8faff;
+  overflow: hidden;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.season-banner[hidden],
+.season-banner.is-hidden {
+  display: none !important;
+}
+
+html[data-season="natal"] .season-banner,
+html[data-season="anonovo"] .season-banner {
+  display: flex;
+}
+
+.season-banner-icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.season-banner-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.season-banner-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.season-banner-text {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: rgba(248, 250, 255, 0.88);
+}
+
+.season-banner-badge {
+  flex: 0 0 auto;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.season-banner-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.22);
+  color: #f8faff;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.season-banner-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: scale(1.06);
+}
+
+.season-banner-close:focus-visible {
+  outline: 2px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+/* Tema Natalino do banner */
+html[data-season="natal"] .season-banner {
+  background: linear-gradient(125deg, rgba(15, 59, 46, 0.94) 0%, rgba(27, 67, 50, 0.92) 65%, rgba(127, 29, 29, 0.42) 100%);
+  border: 1px solid rgba(255, 210, 63, 0.45);
+  box-shadow:
+    0 12px 30px rgba(4, 18, 12, 0.5),
+    0 0 0 1px rgba(239, 68, 68, 0.2) inset,
+    0 0 24px rgba(255, 210, 63, 0.12);
+}
+
+html[data-season="natal"] .season-banner-title {
+  color: #ffe89e;
+}
+
+html[data-season="natal"] .season-banner-icon {
+  background: rgba(220, 38, 38, 0.22);
+  border-color: rgba(255, 210, 63, 0.38);
+}
+
+html[data-season="natal"] .season-banner-badge {
+  background: rgba(220, 38, 38, 0.28);
+  border: 1px solid rgba(255, 210, 63, 0.45);
+  color: #fff6d6;
+}
+
+/* Tema Ano Novo do banner */
+html[data-season="anonovo"] .season-banner {
+  background: linear-gradient(125deg, rgba(11, 16, 32, 0.95) 0%, rgba(26, 31, 61, 0.94) 65%, rgba(45, 38, 22, 0.55) 100%);
+  border: 1px solid rgba(245, 208, 97, 0.5);
+  box-shadow:
+    0 12px 32px rgba(3, 6, 18, 0.6),
+    0 0 28px rgba(245, 208, 97, 0.12);
+}
+
+html[data-season="anonovo"] .season-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 232, 158, 0.12) 45%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: season-shimmer 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+html[data-season="anonovo"] .season-banner-title {
+  color: #ffe89e;
+}
+
+html[data-season="anonovo"] .season-banner-icon {
+  background: rgba(245, 208, 97, 0.16);
+  border-color: rgba(245, 208, 97, 0.42);
+}
+
+html[data-season="anonovo"] .season-banner-badge {
+  background: rgba(245, 208, 97, 0.18);
+  border: 1px solid rgba(245, 208, 97, 0.5);
+  color: #ffe89e;
+}
+
+@keyframes season-shimmer {
+  0%, 40% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* ==========================================================================
+   4. BADGE DISCRETO DE PREVIEW (?tema=natal | ?tema=anonovo | ?tema=padrao)
+   ========================================================================== */
+.season-preview-chip {
+  position: fixed;
+  bottom: 14px;
+  right: 14px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(9, 20, 44, 0.9);
+  border: 1px solid rgba(255, 210, 63, 0.45);
+  color: #f8faff;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  max-width: calc(100vw - 28px);
+}
+
+.season-preview-chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 0 8px #ffd23f;
+  flex: 0 0 auto;
+}
+
+.season-preview-chip a,
+.season-preview-chip button {
+  color: #ffe89e;
+  background: transparent;
+  border: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+
+html[data-season="natal"] .season-preview-chip {
+  background: rgba(10, 36, 28, 0.92);
+  border-color: rgba(255, 210, 63, 0.5);
+}
+
+html[data-season="anonovo"] .season-preview-chip {
+  background: rgba(11, 18, 41, 0.94);
+  border-color: rgba(245, 208, 97, 0.55);
+}
+
+/* ==========================================================================
+   5. TEMA NATALINO COMPLETO (html[data-season="natal"])
+   ========================================================================== */
+html[data-season="natal"] {
+  --grid-blue: #0d3326;
+  --grid-blue-deep: #081f18;
+  --grid-blue-dark: #051611;
+  --gold: #f5b93b;
+  --gold-light: #ffe07a;
+  --gold-shadow: #9a650c;
+  --muted-light: #d1fae5;
+
+  /* Countdown no tema Natal */
+  --cd-bg: linear-gradient(145deg, rgba(12, 46, 35, 0.94), rgba(7, 26, 20, 0.97));
+  --cd-border: rgba(255, 210, 63, 0.42);
+  --cd-shadow: 0 18px 42px rgba(2, 14, 10, 0.55), 0 0 28px rgba(220, 38, 38, 0.1);
+  --cd-accent: #ffd23f;
+  --cd-accent-soft: rgba(220, 38, 38, 0.2);
+  --cd-accent-strong: #ef4444;
+  --cd-accent-2: #34d399;
+  --cd-unit-bg: rgba(5, 24, 18, 0.78);
+  --cd-unit-border: rgba(255, 210, 63, 0.22);
+  --cd-text: #f8fffa;
+  --cd-muted: #cceee0;
+  --cd-track: rgba(255, 255, 255, 0.12);
+  --cd-fill: linear-gradient(90deg, #dc2626 0%, #f59e0b 55%, #ffd23f 100%);
+}
+
+html[data-season="natal"] body {
+  background-color: #081f18;
+  background-image:
+    linear-gradient(rgba(255, 246, 214, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 246, 214, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 14% 8%, rgba(220, 38, 38, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(255, 210, 63, 0.14) 0%, transparent 40%),
+    linear-gradient(180deg, #081f18 0%, #0d3326 52%, #0a241c 100%);
+  background-size: 38px 38px, 38px 38px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+}
+
+html[data-season="natal"] .semadec-top-bar {
+  background: rgba(5, 22, 17, 0.94);
+}
+
+html[data-season="natal"] .speed-stripe {
+  background: linear-gradient(90deg, #dc2626 0%, #ffd23f 55%, #34d399 100%);
+}
+
+html[data-season="natal"] .speed-slash {
+  background: #ffd23f;
+}
+
+html[data-season="natal"] .top-nav {
+  background: rgba(6, 26, 20, 0.92);
+  border-bottom-color: rgba(255, 210, 63, 0.48);
+  box-shadow: 0 6px 24px rgba(2, 14, 10, 0.35);
+}
+
+html[data-season="natal"] .hero-panel,
+html[data-season="natal"] .video-panel,
+html[data-season="natal"] .telao-panel,
+html[data-season="natal"] .card-section,
+html[data-season="natal"] .hub-card {
+  background: linear-gradient(160deg, rgba(13, 47, 36, 0.88), rgba(7, 27, 21, 0.94));
+  border-color: rgba(255, 210, 63, 0.28);
+  box-shadow: 0 14px 34px rgba(2, 14, 10, 0.42);
+}
+
+html[data-season="natal"] .hub-card:hover {
+  border-color: rgba(255, 210, 63, 0.6);
+  box-shadow: 0 16px 36px rgba(2, 14, 10, 0.5), 0 0 18px rgba(220, 38, 38, 0.16);
+}
+
+html[data-season="natal"] .btn-gold {
+  background: linear-gradient(135deg, #ffd23f 0%, #f5b93b 58%, #e11d48 140%);
+  color: #0b1f16;
+  border-color: rgba(255, 246, 214, 0.6);
+  box-shadow: 0 8px 22px rgba(220, 38, 38, 0.28), 0 4px 12px rgba(255, 210, 63, 0.25);
+}
+
+html[data-season="natal"] .btn-gold:hover {
+  filter: brightness(1.06);
+}
+
+html[data-season="natal"] .pixel-tag.tag-gold {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #fff6d6;
+  border-color: rgba(255, 210, 63, 0.65);
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+}
+
+/* ==========================================================================
+   6. TEMA FELIZ ANO NOVO COMPLETO (html[data-season="anonovo"])
+   ========================================================================== */
+html[data-season="anonovo"] {
+  --grid-blue: #0b1229;
+  --grid-blue-deep: #070c1d;
+  --grid-blue-dark: #040712;
+  --gold: #f5d061;
+  --gold-light: #ffe89e;
+  --gold-shadow: #9b7819;
+  --muted-light: #e2e8f0;
+
+  /* Countdown no tema Ano Novo */
+  --cd-bg: linear-gradient(145deg, rgba(13, 20, 44, 0.94), rgba(6, 10, 24, 0.98));
+  --cd-border: rgba(245, 208, 97, 0.46);
+  --cd-shadow: 0 20px 48px rgba(2, 4, 14, 0.65), 0 0 32px rgba(245, 208, 97, 0.1);
+  --cd-accent: #ffe89e;
+  --cd-accent-soft: rgba(245, 208, 97, 0.14);
+  --cd-accent-strong: #f5d061;
+  --cd-accent-2: #38bdf8;
+  --cd-unit-bg: rgba(7, 11, 28, 0.84);
+  --cd-unit-border: rgba(226, 232, 240, 0.22);
+  --cd-text: #f8fafc;
+  --cd-muted: #cbd5e1;
+  --cd-track: rgba(226, 232, 240, 0.12);
+  --cd-fill: linear-gradient(90deg, #38bdf8 0%, #f5d061 55%, #fff7d6 100%);
+}
+
+html[data-season="anonovo"] body {
+  background-color: #050814;
+  background-image:
+    linear-gradient(rgba(226, 232, 240, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 232, 240, 0.04) 1px, transparent 1px),
+    radial-gradient(circle at 20% 0%, rgba(245, 208, 97, 0.17) 0%, transparent 45%),
+    radial-gradient(circle at 82% 14%, rgba(56, 189, 248, 0.13) 0%, transparent 42%),
+    linear-gradient(180deg, #050814 0%, #0b1229 52%, #111834 100%);
+  background-size: 38px 38px, 38px 38px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+}
+
+html[data-season="anonovo"] .semadec-top-bar {
+  background: rgba(5, 8, 20, 0.94);
+}
+
+html[data-season="anonovo"] .speed-stripe {
+  background: linear-gradient(90deg, #f5d061 0%, #fff7d6 50%, #38bdf8 100%);
+}
+
+html[data-season="anonovo"] .speed-slash {
+  background: #ffe89e;
+}
+
+html[data-season="anonovo"] .top-nav {
+  background: rgba(7, 11, 26, 0.92);
+  border-bottom-color: rgba(245, 208, 97, 0.5);
+  box-shadow: 0 6px 26px rgba(2, 4, 14, 0.45);
+}
+
+html[data-season="anonovo"] .hero-panel,
+html[data-season="anonovo"] .video-panel,
+html[data-season="anonovo"] .telao-panel,
+html[data-season="anonovo"] .card-section,
+html[data-season="anonovo"] .hub-card {
+  background: linear-gradient(160deg, rgba(13, 20, 44, 0.88), rgba(7, 11, 26, 0.95));
+  border-color: rgba(245, 208, 97, 0.3);
+  box-shadow: 0 14px 36px rgba(2, 4, 14, 0.5);
+}
+
+html[data-season="anonovo"] .hub-card:hover {
+  border-color: rgba(245, 208, 97, 0.65);
+  box-shadow: 0 16px 38px rgba(2, 4, 14, 0.6), 0 0 20px rgba(56, 189, 248, 0.14);
+}
+
+html[data-season="anonovo"] .btn-gold {
+  background: linear-gradient(135deg, #fff3c4 0%, #f5d061 52%, #d4a024 100%);
+  color: #0b1020;
+  border-color: rgba(255, 248, 220, 0.72);
+  box-shadow: 0 8px 24px rgba(245, 208, 97, 0.28);
+}
+
+html[data-season="anonovo"] .pixel-tag.tag-gold {
+  background: linear-gradient(135deg, #f5d061 0%, #ffe89e 100%);
+  color: #0b1020;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 16px rgba(245, 208, 97, 0.32);
+}
+
+html[data-season="anonovo"] .gold-display {
+  background: linear-gradient(100deg, #ffe89e 0%, #ffffff 32%, #f5d061 62%, #38bdf8 85%, #ffe89e 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: anonovo-gold-shimmer 5.5s linear infinite;
+}
+
+@keyframes anonovo-gold-shimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+/* ==========================================================================
+   7. WIDGET DE CONTAGEM REGRESSIVA DA MATRÍCULA (.matricula-countdown)
+   ========================================================================== */
+.matricula-countdown {
+  position: relative;
+  width: 100%;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--cd-bg);
+  border: 1px solid var(--cd-border);
+  box-shadow: var(--cd-shadow);
+  color: var(--cd-text);
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.matricula-countdown::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--cd-fill);
+  opacity: 0.92;
+}
+
+.matricula-countdown--compact {
+  padding: 14px;
+  border-radius: 14px;
+}
+
+.cd-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--cd-accent-soft);
+  border: 1px solid var(--cd-border);
+  color: var(--cd-accent);
+}
+
+.cd-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: cd-pulse 1.8s ease-in-out infinite;
+}
+
+.cd-badge--open {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+
+.cd-badge--correction {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+.cd-badge--closed {
+  background: rgba(148, 163, 184, 0.18);
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #e2e8f0;
+}
+
+.cd-badge--closed::before {
+  animation: none;
+  box-shadow: none;
+}
+
+@keyframes cd-pulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.cd-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(1.12rem, 2.8vw, 1.48rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cd-text);
+  margin: 0;
+}
+
+.matricula-countdown--compact .cd-title {
+  font-size: clamp(1rem, 2.2vw, 1.18rem);
+}
+
+.cd-subtitle {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--cd-muted);
+  margin: 0;
+}
+
+/* Grid do relógio: 2x2 no mobile muito estreito, 4 colunas assim que couber */
+.cd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.matricula-countdown--compact .cd-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cd-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 6px;
+  border-radius: 12px;
+  background: var(--cd-unit-bg);
+  border: 1px solid var(--cd-unit-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  text-align: center;
+  min-width: 0;
+}
+
+.matricula-countdown--compact .cd-unit {
+  padding: 9px 4px;
+  border-radius: 10px;
+}
+
+.cd-value {
+  font-family: 'Space Mono', 'Chakra Petch', monospace;
+  font-size: clamp(1.55rem, 6vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--cd-accent);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 12px rgba(255, 210, 63, 0.2);
+}
+
+.matricula-countdown--compact .cd-value {
+  font-size: clamp(1.2rem, 3.8vw, 1.6rem);
+}
+
+.cd-label {
+  margin-top: 4px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cd-muted);
+}
+
+/* Barra de progresso */
+.cd-progress-wrap {
+  margin-bottom: 12px;
+}
+
+.cd-progress-bar {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--cd-track);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cd-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--cd-fill);
+  box-shadow: 0 0 12px rgba(255, 210, 63, 0.35);
+  transition: width 0.6s ease;
+}
+
+.cd-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.69rem;
+  color: var(--cd-muted);
+  flex-wrap: wrap;
+}
+
+/* Banner de estado (quando aberto / correção / encerrado) */
+.cd-state-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--cd-accent-soft);
+  border: 1px solid var(--cd-border);
+  color: var(--cd-text);
+}
+
+/* Metadados com datas oficiais */
+.cd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--cd-muted);
+}
+
+.cd-meta strong {
+  color: var(--cd-text);
+  font-weight: 600;
+}
+
+/* Botões de ação */
+.cd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cd-actions a,
+.cd-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid var(--cd-border);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--cd-text);
+  transition: transform 0.16s ease, filter 0.16s ease, background 0.16s ease;
+}
+
+.cd-actions a:hover,
+.cd-actions button:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cd-actions .cd-btn-primary,
+.cd-actions .cd-action-link--primary,
+.cd-actions .btn-gold {
+  background: linear-gradient(135deg, var(--cd-accent) 0%, #f5b93b 100%);
+  color: #091a3d;
+  border-color: rgba(255, 246, 214, 0.6);
+}
+
+.cd-actions a:focus-visible,
+.cd-actions button:focus-visible {
+  outline: 2px solid var(--cd-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   8. RESPONSIVIDADE (MOBILE-FIRST -> TABLET / DESKTOP)
+   ========================================================================== */
+@media (min-width: 480px) {
+  .cd-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .season-banner {
+    padding: 13px 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .season-banner {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .season-banner-badge {
+    order: 4;
+    margin-left: 50px;
+  }
+
+  .season-banner-close {
+    order: 3;
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .matricula-countdown {
+    padding: 22px 24px;
+  }
+
+  .matricula-countdown--compact {
+    padding: 16px 18px;
+  }
+
+  .cd-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .cd-title {
+    flex: 1 1 100%;
+  }
+
+  .cd-subtitle {
+    flex: 1 1 100%;
+  }
+
+  .cd-grid {
+    gap: 12px;
+  }
+
+  .cd-unit {
+    padding: 14px 10px;
+  }
+}
+
+/* ==========================================================================
+   9. ACESSIBILIDADE: REDUÇÃO DE MOVIMENTO
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html[data-season="natal"] .season-lights::before,
+  .season-light-bulb,
+  html[data-season="anonovo"] .season-banner::after,
+  html[data-season="anonovo"] .gold-display,
+  .cd-badge::before {
+    animation: none !important;
+  }
+
+  .cd-progress-fill,
+  .season-banner,
+  .season-banner-close,
+  .cd-actions a,
+  .cd-actions button {
+    transition: none !important;
+  }
+}

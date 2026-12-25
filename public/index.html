@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=202704" />
+  <link rel="stylesheet" href="/seasonal.css?v=202705" />
+  <script src="/seasonal.js?v=202705"></script>
 </head>
 <body>
   <!-- Faixa diagonal dourada estilo Grid SEMADEC -->
@@ -110,6 +112,9 @@
         </p>
       </aside>
     </section>
+
+    <!-- CONTAGEM REGRESSIVA AO VIVO PARA A MATRÍCULA -->
+    <section id="matricula-countdown-mount" data-matricula-countdown aria-label="Contagem regressiva para a matrícula 2027.1"></section>
 
     <!-- TELÃO ANIMADO -->
     <section class="telao-panel" aria-label="Telão dos aprovados">
@@ -309,6 +314,7 @@
           <span class="mono-mini" id="checklist-progress">0/6</span>
         </div>
         <p class="muted-small">Marque o que você já resolveu (fica salvo neste dispositivo).</p>
+        <div data-matricula-countdown="compact" aria-label="Resumo do prazo de matrícula"></div>
         <ul class="checklist" id="matricula-checklist"></ul>
       </div>
     </section>
@@ -368,5 +374,6 @@
   <script src="/pythos.js?v=202704"></script>
   <script src="/characters.js?v=202716"></script>
   <script src="/app.js?v=202704"></script>
+  <script src="/countdown.js?v=202705" defer></script>
 </body>
 </html>

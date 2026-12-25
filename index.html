@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="./public/seasonal.css?v=202705" />
+  <script src="./public/seasonal.js?v=202705"></script>
 </head>
 <body>
   <!-- Grade pixelada de fundo nos cantos -->
@@ -47,6 +49,8 @@
 
     <!-- SEPARADOR PIXELADO ENTRE BLOCO ESCURO E BLOCO CLARO -->
     <div class="pixel-divider" aria-hidden="true"></div>
+
+    <section id="matricula-countdown-mount" data-matricula-countdown aria-label="Contagem regressiva para a matrícula 2027.1"></section>
 
     <!-- BLOCO 2: VERIFICAÇÃO (ESTILO CARD CLARO BRUTALISTA + PIXEL) -->
     <section class="verify-panel" aria-live="polite">
@@ -131,5 +135,6 @@
   </main>
 
   <script src="app.js"></script>
+  <script src="./public/countdown.js?v=202705" defer></script>
 </body>
 </html>
