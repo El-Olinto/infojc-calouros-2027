@@ -4,8 +4,16 @@ import json
 import os
 import sqlite3
 import unicodedata
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+FORTALEZA_TZ = timezone(timedelta(hours=-3))
+
+
+def get_fortaleza_today() -> str:
+    """Returns today's date as YYYY-MM-DD in America/Fortaleza (UTC-3)."""
+    return datetime.now(FORTALEZA_TZ).strftime("%Y-%m-%d")
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -159,6 +167,7 @@ def init_db() -> None:
         cur = conn.cursor()
         pk_type = "SERIAL PRIMARY KEY" if USE_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
         bool_true = "TRUE" if USE_POSTGRES else "1"
+        bool_false = "FALSE" if USE_POSTGRES else "0"
 
         cur.execute(
             """
@@ -219,6 +228,50 @@ def init_db() -> None:
                 sort_order INTEGER NOT NULL DEFAULT 0
             )
             """
+        )
+
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS termo_scores (
+                id {pk_type},
+                day_key TEXT NOT NULL,
+                puzzle_number INTEGER NOT NULL,
+                player_name TEXT NOT NULL,
+                player_key TEXT NOT NULL,
+                won BOOLEAN NOT NULL DEFAULT {bool_false},
+                attempts INTEGER NOT NULL,
+                elapsed_ms INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS arcade_scores (
+                id {pk_type},
+                day_key TEXT NOT NULL,
+                player_name TEXT NOT NULL,
+                player_key TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                bugs_squashed INTEGER NOT NULL DEFAULT 0,
+                max_combo INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_termo_day ON termo_scores (day_key, won, attempts, elapsed_ms)"
+        )
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_termo_player ON termo_scores (player_key)"
+        )
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_arcade_day ON arcade_scores (day_key, score)"
+        )
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_arcade_score ON arcade_scores (score)"
         )
 
         # Safe migrations for existing DBs
@@ -665,3 +718,404 @@ def delete_commission_member(member_id: int) -> bool:
         return cur.rowcount > 0
     finally:
         conn.close()
+
+
+def _format_termo_entry(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": int(row["id"]),
+        "day_key": str(row["day_key"]),
+        "puzzle_number": int(row["puzzle_number"]),
+        "player_name": str(row["player_name"]),
+        "player_key": str(row["player_key"]),
+        "won": bool(row["won"]),
+        "attempts": int(row["attempts"]),
+        "elapsed_ms": int(row["elapsed_ms"]),
+        "created_at": str(row["created_at"]),
+    }
+
+
+def _is_termo_better(
+    new_won: bool,
+    new_attempts: int,
+    new_elapsed_ms: int,
+    old_won: bool,
+    old_attempts: int,
+    old_elapsed_ms: int,
+) -> bool:
+    if new_won != old_won:
+        return new_won
+    if new_attempts != old_attempts:
+        return new_attempts < old_attempts
+    return new_elapsed_ms < old_elapsed_ms
+
+
+def submit_termo_score(
+    day_key: str,
+    puzzle_number: int,
+    player_name: str,
+    won: bool,
+    attempts: int,
+    elapsed_ms: int,
+) -> dict[str, Any]:
+    clean_day = str(day_key or "").strip() or get_fortaleza_today()
+    clean_name = str(player_name or "").strip()[:60]
+    player_key = normalize_name(clean_name)
+    if not player_key:
+        raise ValueError("player_name is required")
+
+    clean_puzzle = int(puzzle_number)
+    clean_won = bool(won)
+    clean_attempts = max(1, min(6, int(attempts))) if clean_won else 7
+    clean_elapsed = max(0, int(elapsed_ms))
+    db_won = clean_won if USE_POSTGRES else (1 if clean_won else 0)
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+            FROM termo_scores
+            WHERE day_key = {_ph(1)} AND player_key = {_ph(1)}
+            ORDER BY id ASC
+            LIMIT 1
+            """,
+            (clean_day, player_key),
+        )
+        existing = _fetch_one(cur)
+
+        if existing:
+            old_entry = _format_termo_entry(existing)
+            if _is_termo_better(
+                clean_won,
+                clean_attempts,
+                clean_elapsed,
+                old_entry["won"],
+                old_entry["attempts"],
+                old_entry["elapsed_ms"],
+            ):
+                cur.execute(
+                    f"""
+                    UPDATE termo_scores
+                    SET puzzle_number = {_ph(1)}, player_name = {_ph(1)}, won = {_ph(1)},
+                        attempts = {_ph(1)}, elapsed_ms = {_ph(1)}
+                    WHERE id = {_ph(1)}
+                    """,
+                    (clean_puzzle, clean_name, db_won, clean_attempts, clean_elapsed, old_entry["id"]),
+                )
+                cur.execute(
+                    f"""
+                    SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+                    FROM termo_scores
+                    WHERE id = {_ph(1)}
+                    """,
+                    (old_entry["id"],),
+                )
+                updated = _fetch_one(cur)
+                conn.commit()
+                return {
+                    "entry": _format_termo_entry(updated) if updated else old_entry,
+                    "already_played": True,
+                }
+            return {"entry": old_entry, "already_played": True}
+
+        if USE_POSTGRES:
+            cur.execute(
+                """
+                INSERT INTO termo_scores (day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+                """,
+                (clean_day, clean_puzzle, clean_name, player_key, db_won, clean_attempts, clean_elapsed),
+            )
+            row = _fetch_one(cur)
+        else:
+            cur.execute(
+                """
+                INSERT INTO termo_scores (day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (clean_day, clean_puzzle, clean_name, player_key, db_won, clean_attempts, clean_elapsed),
+            )
+            cur.execute(
+                """
+                SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+                FROM termo_scores
+                WHERE id = ?
+                """,
+                (cur.lastrowid,),
+            )
+            row = _fetch_one(cur)
+        conn.commit()
+        return {"entry": _format_termo_entry(row) if row else {}, "already_played": False}
+    finally:
+        conn.close()
+
+
+def get_termo_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[str, Any]:
+    target_day = str(day_key or "").strip() or get_fortaleza_today()
+    max_rows = max(1, min(100, int(limit)))
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+            FROM termo_scores
+            WHERE day_key = {_ph(1)}
+            ORDER BY won DESC, attempts ASC, elapsed_ms ASC, created_at ASC
+            LIMIT {_ph(1)}
+            """,
+            (target_day, max_rows),
+        )
+        daily_top = [_format_termo_entry(r) for r in _fetch_all(cur)]
+
+        cur.execute(
+            """
+            SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+            FROM termo_scores
+            ORDER BY created_at ASC, id ASC
+            """
+        )
+        all_rows = [_format_termo_entry(r) for r in _fetch_all(cur)]
+    finally:
+        conn.close()
+
+    by_player: dict[str, dict[str, Any]] = {}
+    for row in all_rows:
+        pk = row["player_key"]
+        stats = by_player.get(pk)
+        if stats is None:
+            stats = {
+                "player_key": pk,
+                "player_name": row["player_name"],
+                "wins": 0,
+                "games_played": 0,
+                "win_attempts_sum": 0,
+                "all_attempts_sum": 0,
+                "best_attempts": None,
+                "best_time_ms": None,
+            }
+            by_player[pk] = stats
+        stats["player_name"] = row["player_name"]
+        stats["games_played"] += 1
+        stats["all_attempts_sum"] += row["attempts"]
+        if row["won"]:
+            stats["wins"] += 1
+            stats["win_attempts_sum"] += row["attempts"]
+            if stats["best_attempts"] is None or row["attempts"] < stats["best_attempts"]:
+                stats["best_attempts"] = row["attempts"]
+            if stats["best_time_ms"] is None or row["elapsed_ms"] < stats["best_time_ms"]:
+                stats["best_time_ms"] = row["elapsed_ms"]
+
+    alltime_list: list[dict[str, Any]] = []
+    for stats in by_player.values():
+        wins = int(stats["wins"])
+        games = int(stats["games_played"])
+        avg_attempts = (
+            round(float(stats["win_attempts_sum"]) / wins, 2)
+            if wins > 0
+            else round(float(stats["all_attempts_sum"]) / games, 2)
+        )
+        alltime_list.append(
+            {
+                "player_key": stats["player_key"],
+                "player_name": stats["player_name"],
+                "wins": wins,
+                "games_played": games,
+                "best_attempts": int(stats["best_attempts"]) if stats["best_attempts"] is not None else None,
+                "avg_attempts": float(avg_attempts),
+                "best_time_ms": int(stats["best_time_ms"]) if stats["best_time_ms"] is not None else None,
+            }
+        )
+
+    alltime_list.sort(
+        key=lambda r: (
+            -r["wins"],
+            r["best_attempts"] if r["best_attempts"] is not None else 999,
+            r["avg_attempts"],
+            r["best_time_ms"] if r["best_time_ms"] is not None else 10**12,
+            r["player_name"].lower(),
+        )
+    )
+
+    return {
+        "day_key": target_day,
+        "daily_top": daily_top,
+        "alltime_top": alltime_list[:max_rows],
+    }
+
+
+def _format_arcade_entry(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": int(row["id"]),
+        "day_key": str(row["day_key"]),
+        "player_name": str(row["player_name"]),
+        "player_key": str(row["player_key"]),
+        "score": int(row["score"]),
+        "bugs_squashed": int(row["bugs_squashed"]),
+        "max_combo": int(row["max_combo"]),
+        "created_at": str(row["created_at"]),
+    }
+
+
+def submit_arcade_score(
+    day_key: str,
+    player_name: str,
+    score: int,
+    bugs_squashed: int,
+    max_combo: int,
+) -> dict[str, Any]:
+    clean_day = str(day_key or "").strip() or get_fortaleza_today()
+    clean_name = str(player_name or "").strip()[:60]
+    player_key = normalize_name(clean_name)
+    if not player_key:
+        raise ValueError("player_name is required")
+
+    clean_score = max(0, int(score))
+    clean_bugs = max(0, int(bugs_squashed))
+    clean_combo = max(0, int(max_combo))
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"SELECT MAX(score) AS best_score FROM arcade_scores WHERE day_key = {_ph(1)} AND player_key = {_ph(1)}",
+            (clean_day, player_key),
+        )
+        prev_daily_row = _fetch_one(cur)
+        prev_daily_best = (
+            int(prev_daily_row["best_score"])
+            if prev_daily_row and prev_daily_row.get("best_score") is not None
+            else None
+        )
+
+        cur.execute(
+            f"SELECT MAX(score) AS best_score FROM arcade_scores WHERE player_key = {_ph(1)}",
+            (player_key,),
+        )
+        prev_alltime_row = _fetch_one(cur)
+        prev_alltime_best = (
+            int(prev_alltime_row["best_score"])
+            if prev_alltime_row and prev_alltime_row.get("best_score") is not None
+            else None
+        )
+
+        if USE_POSTGRES:
+            cur.execute(
+                """
+                INSERT INTO arcade_scores (day_key, player_name, player_key, score, bugs_squashed, max_combo)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING id, day_key, player_name, player_key, score, bugs_squashed, max_combo, created_at
+                """,
+                (clean_day, clean_name, player_key, clean_score, clean_bugs, clean_combo),
+            )
+            row = _fetch_one(cur)
+        else:
+            cur.execute(
+                """
+                INSERT INTO arcade_scores (day_key, player_name, player_key, score, bugs_squashed, max_combo)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (clean_day, clean_name, player_key, clean_score, clean_bugs, clean_combo),
+            )
+            cur.execute(
+                """
+                SELECT id, day_key, player_name, player_key, score, bugs_squashed, max_combo, created_at
+                FROM arcade_scores
+                WHERE id = ?
+                """,
+                (cur.lastrowid,),
+            )
+            row = _fetch_one(cur)
+
+        conn.commit()
+        is_daily_best = prev_daily_best is None or clean_score > prev_daily_best
+        is_alltime_best = prev_alltime_best is None or clean_score > prev_alltime_best
+        return {
+            "entry": _format_arcade_entry(row) if row else {},
+            "is_daily_best": bool(is_daily_best),
+            "is_alltime_best": bool(is_alltime_best),
+        }
+    finally:
+        conn.close()
+
+
+def get_arcade_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[str, Any]:
+    target_day = str(day_key or "").strip() or get_fortaleza_today()
+    max_rows = max(1, min(100, int(limit)))
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT id, day_key, player_name, player_key, score, bugs_squashed, max_combo, created_at
+            FROM arcade_scores
+            ORDER BY created_at ASC, id ASC
+            """
+        )
+        all_rows = [_format_arcade_entry(r) for r in _fetch_all(cur)]
+    finally:
+        conn.close()
+
+    daily_best_by_player: dict[str, dict[str, Any]] = {}
+    alltime_by_player: dict[str, dict[str, Any]] = {}
+
+    for row in all_rows:
+        pk = row["player_key"]
+
+        # Track daily best per player for target_day
+        if row["day_key"] == target_day:
+            cur_daily = daily_best_by_player.get(pk)
+            if cur_daily is None or (
+                row["score"],
+                row["bugs_squashed"],
+                row["max_combo"],
+            ) > (
+                cur_daily["score"],
+                cur_daily["bugs_squashed"],
+                cur_daily["max_combo"],
+            ):
+                daily_best_by_player[pk] = row
+
+        # Track all-time stats per player
+        stats = alltime_by_player.get(pk)
+        if stats is None:
+            alltime_by_player[pk] = {
+                "player_key": pk,
+                "player_name": row["player_name"],
+                "best_score": row["score"],
+                "games_played": 1,
+                "best_combo": row["max_combo"],
+                "best_bugs": row["bugs_squashed"],
+                "last_day_key": row["day_key"],
+            }
+        else:
+            stats["games_played"] += 1
+            stats["player_name"] = row["player_name"]
+            if row["day_key"] >= stats["last_day_key"]:
+                stats["last_day_key"] = row["day_key"]
+            if row["score"] > stats["best_score"]:
+                stats["best_score"] = row["score"]
+            if row["max_combo"] > stats["best_combo"]:
+                stats["best_combo"] = row["max_combo"]
+            if row["bugs_squashed"] > stats["best_bugs"]:
+                stats["best_bugs"] = row["bugs_squashed"]
+
+    daily_top = sorted(
+        daily_best_by_player.values(),
+        key=lambda r: (-r["score"], -r["bugs_squashed"], -r["max_combo"], r["created_at"], r["id"]),
+    )[:max_rows]
+
+    alltime_top = sorted(
+        alltime_by_player.values(),
+        key=lambda r: (-r["best_score"], -r["best_combo"], -r["best_bugs"], r["player_name"].lower()),
+    )[:max_rows]
+
+    return {
+        "day_key": target_day,
+        "daily_top": daily_top,
+        "alltime_top": alltime_top,
+    }

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17448E" />
+  <title>InfoTermo • Palavra Diária | INFOJC 2027.1</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=202706" />
+  <link rel="stylesheet" href="/seasonal.css?v=202707" />
+  <link rel="stylesheet" href="/infotermo.css?v=202707" />
+  <script src="/seasonal.js?v=202706"></script>
+</head>
+<body>
+  <div class="semadec-top-bar" aria-hidden="true">
+    <div class="speed-stripe"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+  </div>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menu">
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+      </button>
+      <a href="/" class="nav-brand">
+        <img src="/assets/logo-info.svg" alt="Logo INFOJC" class="brand-logo-img" />
+        <span>INFOJC <strong>2027.1</strong></span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
+        <a href="/">Início</a>
+        <a href="/quiz">Quiz</a>
+        <a href="/infotermo" class="active" aria-current="page">InfoTermo</a>
+        <a href="/arcade">Arcade</a>
+        <a href="/admin" class="nav-admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap termo-page-wrap">
+    <section class="termo-hero card-section">
+      <div class="termo-hero-main">
+        <div class="termo-badges">
+          <span class="pixel-tag tag-gold" id="termo-puzzle-badge">DESAFIO #--</span>
+          <span class="pixel-tag tag-outline" id="termo-date-badge">PALAVRA DIÁRIA</span>
+        </div>
+        <h1 class="termo-title">INFO<span>TERMO</span></h1>
+        <p class="termo-subtitle">
+          Descubra a palavra secreta de <strong>5 letras</strong> do universo de Informática e do IFRN João Câmara em até <strong>6 tentativas</strong>.
+        </p>
+      </div>
+
+      <div class="termo-status-strip">
+        <div class="termo-stat-pill" aria-label="Tempo de partida">
+          <span class="termo-stat-label">TEMPO</span>
+          <strong class="termo-stat-value" id="termo-timer">00:00</strong>
+        </div>
+        <div class="termo-stat-pill" aria-label="Tentativas usadas">
+          <span class="termo-stat-label">TENTATIVAS</span>
+          <strong class="termo-stat-value" id="termo-attempts">0/6</strong>
+        </div>
+        <button type="button" class="termo-help-btn" id="termo-help-toggle" aria-expanded="false" aria-controls="termo-rules">
+          ? Como jogar
+        </button>
+      </div>
+
+      <div class="termo-rules" id="termo-rules" hidden>
+        <div class="termo-rule-item">
+          <span class="termo-mini-tile is-correct" aria-hidden="true">I</span>
+          <span><strong>Verde:</strong> letra certa no lugar certo.</span>
+        </div>
+        <div class="termo-rule-item">
+          <span class="termo-mini-tile is-present" aria-hidden="true">F</span>
+          <span><strong>Amarelo:</strong> letra existe, mas em outra posição.</span>
+        </div>
+        <div class="termo-rule-item">
+          <span class="termo-mini-tile is-absent" aria-hidden="true">X</span>
+          <span><strong>Escuro:</strong> letra não faz parte da palavra de hoje.</span>
+        </div>
+        <p class="termo-rule-note">Acentos são normalizados automaticamente (ex.: Ç → C, Á → A). Seu progresso fica salvo neste dispositivo.</p>
+      </div>
+    </section>
+
+    <div class="termo-layout">
+      <!-- COLUNA DO JOGO -->
+      <section class="termo-game-panel card-section" aria-label="Tabuleiro do InfoTermo">
+        <!-- Dica do dia compacta -->
+        <div class="termo-hint-card" id="termo-hint-card">
+          <div class="termo-hint-top">
+            <span class="termo-hint-label">💡 Dica do dia</span>
+            <button type="button" class="termo-hint-btn" id="termo-hint-toggle" aria-expanded="false" aria-controls="termo-hint-text">
+              Ver dica
+            </button>
+          </div>
+          <p class="termo-hint-text" id="termo-hint-text" hidden>Carregando dica...</p>
+        </div>
+
+        <!-- Toast / Feedback inline -->
+        <div class="termo-toast" id="termo-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+        <!-- Tabuleiro 6x5 -->
+        <div class="termo-board-wrap">
+          <div class="termo-board" id="termo-board" role="grid" aria-label="Tabuleiro de 6 tentativas por 5 letras"></div>
+        </div>
+
+        <!-- Card de fim de jogo (exibido quando vence ou perde) -->
+        <section class="termo-result-card" id="termo-result-card" hidden aria-live="polite">
+          <div class="termo-result-head">
+            <span class="termo-result-icon" id="termo-result-icon" aria-hidden="true">🎉</span>
+            <div>
+              <h2 class="termo-result-title" id="termo-result-title">Você acertou!</h2>
+              <p class="termo-result-meta" id="termo-result-meta">Tentativa 0/6 • Tempo 00:00</p>
+            </div>
+          </div>
+
+          <div class="termo-secret-box" id="termo-secret-box" hidden>
+            <span class="termo-secret-label">PALAVRA DO DIA</span>
+            <strong class="termo-secret-word" id="termo-secret-word">-----</strong>
+          </div>
+
+          <!-- Formulário para salvar no ranking -->
+          <form class="termo-save-form" id="termo-save-form" novalidate>
+            <label for="termo-player-name" class="termo-save-label">
+              Seu nome para o ranking ao vivo
+            </label>
+            <div class="termo-save-row">
+              <input
+                type="text"
+                id="termo-player-name"
+                maxlength="40"
+                autocomplete="nickname"
+                placeholder="Ex.: Ana Clara"
+              />
+              <button type="submit" class="btn btn-gold termo-save-btn" id="termo-save-btn">
+                Salvar no ranking
+              </button>
+            </div>
+            <p class="termo-save-feedback" id="termo-save-feedback" role="status"></p>
+          </form>
+
+          <!-- Prévia e compartilhamento WhatsApp -->
+          <div class="termo-share-box">
+            <pre class="termo-share-preview" id="termo-share-preview" aria-label="Prévia do resultado em emojis"></pre>
+            <div class="termo-share-actions">
+              <button type="button" class="btn btn-gold termo-share-btn" id="termo-copy-btn">
+                Copiar resultado pro WhatsApp
+              </button>
+              <a
+                href="#"
+                class="btn termo-wa-btn"
+                id="termo-wa-link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir no WhatsApp
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Teclado Virtual QWERTY -->
+        <div class="termo-keyboard" id="termo-keyboard" role="group" aria-label="Teclado virtual"></div>
+      </section>
+
+      <!-- COLUNA DO RANKING -->
+      <aside class="termo-ranking-panel card-section" aria-label="Ranking ao vivo do InfoTermo">
+        <div class="termo-ranking-head">
+          <div>
+            <span class="pixel-tag tag-gold-small">RANKING AO VIVO</span>
+            <h2 class="termo-ranking-title">Placar da Turma</h2>
+          </div>
+          <button type="button" class="termo-refresh-btn" id="termo-refresh-ranking" title="Atualizar ranking" aria-label="Atualizar ranking">
+            ↻
+          </button>
+        </div>
+
+        <div class="termo-tabs" role="tablist" aria-label="Tipo de ranking">
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-daily"
+            class="termo-tab is-active"
+            aria-selected="true"
+            aria-controls="tab-panel-daily"
+            data-rank-tab="daily"
+          >
+            Hoje
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-alltime"
+            class="termo-tab"
+            aria-selected="false"
+            aria-controls="tab-panel-alltime"
+            data-rank-tab="alltime"
+          >
+            Geral
+          </button>
+        </div>
+
+        <div id="tab-panel-daily" role="tabpanel" aria-labelledby="tab-btn-daily" class="termo-tab-panel">
+          <ul class="termo-rank-list" id="termo-rank-daily">
+            <li class="termo-rank-empty">Carregando ranking de hoje...</li>
+          </ul>
+        </div>
+
+        <div id="tab-panel-alltime" role="tabpanel" aria-labelledby="tab-btn-alltime" class="termo-tab-panel" hidden>
+          <ul class="termo-rank-list" id="termo-rank-alltime">
+            <li class="termo-rank-empty">Carregando ranking geral...</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer-bar page-wrap">
+    <span>INFOJC 2027.1 • IFRN Campus João Câmara</span>
+    <div class="footer-links">
+      <a href="/">Portal</a>
+      <a href="/quiz">Quiz</a>
+      <a href="/arcade">Arcade</a>
+      <a href="/admin">Admin</a>
+    </div>
+  </footer>
+
+  <script src="/infotermo.js?v=202707"></script>
+</body>
+</html>

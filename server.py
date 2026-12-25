@@ -5,9 +5,12 @@ import hmac
 import json
 import math
 import os
+import re
 import secrets
 import time
+import unicodedata
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -743,10 +746,305 @@ def admin_delete_commission(member_id: int, _user: str = Depends(require_admin))
     return {"ok": True}
 
 
+# --- Jogos: InfoTermo & Arcade (Pythos Bug Hunt) ---
+TERMO_EPOCH = date(2026, 12, 25)
+TERMO_WORD_LENGTH = 5
+TERMO_MAX_ATTEMPTS = 6
+
+TERMO_WORDS: list[dict[str, str]] = [
+    {"word": "MOUSE", "hint": "Periférico essencial para clicar nos laboratórios de informática."},
+    {"word": "REDES", "hint": "Disciplina e infraestrutura que conecta computadores do campus."},
+    {"word": "SENHA", "hint": "Segredo que protege sua conta no SUAP (nunca compartilhe!)."},
+    {"word": "NUVEM", "hint": "Onde ficam salvos arquivos e sistemas acessíveis de qualquer lugar."},
+    {"word": "TECLA", "hint": "Cada botão físico do teclado que faz o código sair."},
+    {"word": "CABOS", "hint": "Fios que levam energia e internet entre os equipamentos."},
+    {"word": "LINUX", "hint": "Sistema operacional do pinguim muito querido nos laboratórios."},
+    {"word": "DRIVE", "hint": "Espaço na nuvem onde a turma guarda slides e trabalhos."},
+    {"word": "CHAVE", "hint": "Código ou conceito essencial para destravar uma solução ou acesso."},
+    {"word": "PONTO", "hint": "Final da frase ou marcação importante na programação e no placar."},
+    {"word": "TELAS", "hint": "Monitores brilhando cheios de código no vespertino."},
+    {"word": "SALAS", "hint": "Espaços do IFRN João Câmara onde acontecem aulas e projetos."},
+    {"word": "PROVA", "hint": "Avaliação temida que o estudo em grupo ajuda a encarar."},
+    {"word": "NOTAS", "hint": "O que todo calouro torce para ver lá em cima no SUAP."},
+    {"word": "FARDA", "hint": "Uniforme que dá orgulho de vestir pelo campus."},
+    {"word": "PASTA", "hint": "Diretório onde você organiza arquivos e projetos."},
+    {"word": "AUDIO", "hint": "Som de vídeos, podcasts e reuniões da turma."},
+    {"word": "VIDEO", "hint": "Formato de gravação para tutoriais, apresentações e projetos."},
+    {"word": "TEXTO", "hint": "Conteúdo escrito em artigos, mensagens ou arquivos simples."},
+    {"word": "PIXEL", "hint": "Menor pontinho luminoso que forma uma imagem digital."},
+    {"word": "DADOS", "hint": "Matéria-prima da informática, de planilhas a inteligência artificial."},
+    {"word": "FLUXO", "hint": "Caminho que a lógica ou o trabalho segue em um sistema."},
+    {"word": "MODEM", "hint": "Equipamento que modula o sinal para você ter internet em casa."},
+    {"word": "PLACA", "hint": "Componente eletrônico central de computadores e projetos de robótica."},
+    {"word": "PORTA", "hint": "Entrada lógica de rede ou conector físico do computador."},
+    {"word": "TOKEN", "hint": "Credencial temporária usada para autenticar APIs e logins."},
+    {"word": "TURMA", "hint": "O grupo que vai caminhar junto pelos próximos anos de INFOJC."},
+    {"word": "LIVRO", "hint": "Companheiro da biblioteca para mergulhar em teoria e histórias."},
+    {"word": "CANTO", "hint": "Aquele lugar favorito no campus para descansar no intervalo."},
+    {"word": "FESTA", "hint": "Comemoração depois de fechar o semestre ou um grande evento."},
+    {"word": "JOGOS", "hint": "Diversão no intervalo e também área incrível para programar."},
+    {"word": "MUNDO", "hint": "O que a tecnologia ajuda a conectar todos os dias."},
+    {"word": "IDEIA", "hint": "Faísca inicial que vira trabalho, site, app ou projeto integrador."},
+    {"word": "FORCA", "hint": "Garra para não desistir no primeiro erro de compilação."},
+    {"word": "BANCO", "hint": "Estrutura que guarda registros e informações em sistemas."},
+    {"word": "SITES", "hint": "Páginas da web que você aprende a criar e estilizar."},
+    {"word": "BOTAO", "hint": "Elemento clicável que dispara uma ação na interface."},
+    {"word": "ICONE", "hint": "Pequeno símbolo gráfico que representa um app ou função."},
+    {"word": "LETRA", "hint": "Cada caractere do alfabeto que forma palavras e comandos."},
+    {"word": "LINHA", "hint": "Unidade horizontal de texto ou código em um editor."},
+    {"word": "MAPAS", "hint": "Ferramentas visuais usadas para localização e rotas digitais."},
+    {"word": "ORDEM", "hint": "Organização necessária para algoritmos e estudos renderem bem."},
+    {"word": "PAUSA", "hint": "Intervalo necessário para respirar, tomar água e voltar focado."},
+    {"word": "RITMO", "hint": "Constância nos estudos para atravessar o ano letivo sem sufoco."},
+    {"word": "SABER", "hint": "Conhecimento construído dentro e fora da sala de aula."},
+    {"word": "SERIE", "hint": "Sequência de episódios, aulas ou testes em laboratório."},
+    {"word": "TEMPO", "hint": "Recurso precioso para equilibrar aulas, projetos e descanso."},
+    {"word": "VALOR", "hint": "Importância atribuída a uma variável ou a uma amizade."},
+    {"word": "VISAO", "hint": "Perspectiva de quem enxerga além do problema imediato."},
+    {"word": "ZEROS", "hint": "Ao lado dos uns, formam a linguagem binária das máquinas."},
+    {"word": "LOGAR", "hint": "Entrar no sistema informando suas credenciais."},
+    {"word": "BAIXA", "hint": "Registro de saída, conclusão ou redução em uma lista."},
+    {"word": "FLASH", "hint": "Luz rápida da câmera ou tipo de memória rápida."},
+    {"word": "CORES", "hint": "Paleta visual que dá identidade a interfaces e apresentações."},
+    {"word": "FONTE", "hint": "Fornece energia ao PC ou define o estilo do texto na tela."},
+    {"word": "CAMPO", "hint": "Área de preenchimento em um formulário digital."},
+    {"word": "VENTO", "hint": "Brisa constante que refresca o pátio do campus."},
+    {"word": "CALOR", "hint": "Marca registrada do verão em João Câmara."},
+    {"word": "UNIAO", "hint": "Força da turma quando todo mundo colabora no mesmo projeto."},
+    {"word": "SUBIR", "hint": "Enviar código para o repositório ou colocar um site no ar."},
+    {"word": "VIVER", "hint": "Aproveitar cada etapa da jornada no ensino técnico."},
+    {"word": "LOGIN", "hint": "Ato de acessar uma plataforma com usuário e senha."},
+]
+
+
+def _normalize_termo_word(text: str) -> str:
+    if not text:
+        return ""
+    decomposed = unicodedata.normalize("NFKD", str(text))
+    ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"[^A-Z]", "", ascii_only.upper())
+
+
+def _evaluate_termo_guess(guess: str, target: str) -> list[str]:
+    """Official 2-pass Wordle/Termo evaluation handling repeated letters."""
+    length = len(target)
+    states = ["absent"] * length
+    remaining: dict[str, int] = {}
+
+    for i in range(length):
+        if guess[i] == target[i]:
+            states[i] = "correct"
+        else:
+            ch = target[i]
+            remaining[ch] = remaining.get(ch, 0) + 1
+
+    for i in range(length):
+        if states[i] == "correct":
+            continue
+        ch = guess[i]
+        if remaining.get(ch, 0) > 0:
+            states[i] = "present"
+            remaining[ch] -= 1
+
+    return states
+
+
+def _sanitize_player_name(name: str) -> str:
+    cleaned = re.sub(r"[\x00-\x1f\x7f<>\"'&`]", "", str(name or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if len(cleaned) > 28:
+        cleaned = cleaned[:28].strip()
+    return cleaned
+
+
+def _get_today_termo_puzzle() -> tuple[str, int, dict[str, str]]:
+    day_key = db.get_fortaleza_today()
+    try:
+        d = date.fromisoformat(day_key)
+    except ValueError:
+        d = TERMO_EPOCH
+    puzzle_number = max(1, (d - TERMO_EPOCH).days + 1)
+    entry = TERMO_WORDS[(puzzle_number - 1) % len(TERMO_WORDS)]
+    return day_key, puzzle_number, entry
+
+
+class TermoGuessRequest(BaseModel):
+    guess: str = Field(..., min_length=1, max_length=20)
+
+
+class TermoFinishRequest(BaseModel):
+    player_name: str = Field(..., min_length=1, max_length=60)
+    guesses: list[str] = Field(default_factory=list)
+    elapsed_ms: int = Field(default=0)
+
+
+class ArcadeScoreRequest(BaseModel):
+    player_name: str = Field(..., min_length=1, max_length=60)
+    score: int
+    bugs_squashed: int = Field(default=0)
+    max_combo: int = Field(default=0)
+
+
+@app.get("/api/games/termo/today")
+def games_termo_today():
+    day_key, puzzle_number, entry = _get_today_termo_puzzle()
+    lb = db.get_termo_leaderboard(day_key)
+    return {
+        "day_key": day_key,
+        "puzzle_number": puzzle_number,
+        "word_length": TERMO_WORD_LENGTH,
+        "max_attempts": TERMO_MAX_ATTEMPTS,
+        "hint": entry["hint"],
+        "total_words": len(TERMO_WORDS),
+        "daily_top": lb.get("daily_top", []),
+        "alltime_top": lb.get("alltime_top", []),
+    }
+
+
+@app.post("/api/games/termo/guess")
+def games_termo_guess(body: TermoGuessRequest):
+    guess = _normalize_termo_word(body.guess)
+    if len(guess) != TERMO_WORD_LENGTH:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Digite exatamente {TERMO_WORD_LENGTH} letras de A a Z.",
+        )
+    day_key, puzzle_number, entry = _get_today_termo_puzzle()
+    target = entry["word"]
+    states = _evaluate_termo_guess(guess, target)
+    return {
+        "ok": True,
+        "day_key": day_key,
+        "puzzle_number": puzzle_number,
+        "guess": guess,
+        "states": states,
+        "won": guess == target,
+    }
+
+
+@app.post("/api/games/termo/finish")
+def games_termo_finish(body: TermoFinishRequest):
+    player_name = _sanitize_player_name(body.player_name)
+    if len(player_name) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Informe um nome entre 2 e 28 caracteres.",
+        )
+
+    day_key, puzzle_number, entry = _get_today_termo_puzzle()
+    target = entry["word"]
+
+    won = False
+    attempts = TERMO_MAX_ATTEMPTS + 1
+    valid_guesses = 0
+    for raw_guess in (body.guesses or [])[:TERMO_MAX_ATTEMPTS]:
+        norm = _normalize_termo_word(raw_guess)
+        if len(norm) != TERMO_WORD_LENGTH:
+            continue
+        valid_guesses += 1
+        if norm == target:
+            won = True
+            attempts = valid_guesses
+            break
+
+    elapsed_ms = max(0, min(3_600_000, int(body.elapsed_ms or 0)))
+
+    saved = db.submit_termo_score(
+        day_key=day_key,
+        puzzle_number=puzzle_number,
+        player_name=player_name,
+        won=won,
+        attempts=attempts,
+        elapsed_ms=elapsed_ms,
+    )
+    lb = (
+        saved
+        if ("daily_top" in saved and "alltime_top" in saved)
+        else db.get_termo_leaderboard(day_key)
+    )
+    return {
+        "ok": True,
+        "already_played": bool(saved.get("already_played", False)),
+        "entry": saved.get("entry"),
+        "won": won,
+        "attempts": attempts,
+        "secret_word": target,
+        "day_key": day_key,
+        "puzzle_number": puzzle_number,
+        "daily_top": lb.get("daily_top", []),
+        "alltime_top": lb.get("alltime_top", []),
+    }
+
+
+@app.get("/api/games/termo/leaderboard")
+def games_termo_leaderboard(day_key: str | None = None):
+    return db.get_termo_leaderboard(day_key)
+
+
+@app.get("/api/games/arcade/leaderboard")
+def games_arcade_leaderboard(day_key: str | None = None):
+    return db.get_arcade_leaderboard(day_key)
+
+
+@app.post("/api/games/arcade/score")
+def games_arcade_score(body: ArcadeScoreRequest):
+    player_name = _sanitize_player_name(body.player_name)
+    if len(player_name) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Informe um nome entre 2 e 28 caracteres.",
+        )
+
+    if not (0 <= body.score <= 15000):
+        raise HTTPException(status_code=400, detail="Pontuação fora do limite permitido.")
+    if not (0 <= body.bugs_squashed <= 250):
+        raise HTTPException(status_code=400, detail="Quantidade de bugs inválida.")
+    if not (0 <= body.max_combo <= 250):
+        raise HTTPException(status_code=400, detail="Combo máximo inválido.")
+
+    day_key = db.get_fortaleza_today()
+    saved = db.submit_arcade_score(
+        day_key=day_key,
+        player_name=player_name,
+        score=body.score,
+        bugs_squashed=body.bugs_squashed,
+        max_combo=body.max_combo,
+    )
+    lb = (
+        saved
+        if ("daily_top" in saved and "alltime_top" in saved)
+        else db.get_arcade_leaderboard(day_key)
+    )
+    return {
+        "ok": True,
+        "entry": saved.get("entry"),
+        "is_daily_best": bool(saved.get("is_daily_best", False)),
+        "is_alltime_best": bool(saved.get("is_alltime_best", False)),
+        "day_key": day_key,
+        "daily_top": lb.get("daily_top", []),
+        "alltime_top": lb.get("alltime_top", []),
+    }
+
+
 # --- Static & Page Routes ---
 @app.get("/quiz")
 def quiz_page():
     return FileResponse(PUBLIC_DIR / "quiz.html")
+
+
+@app.get("/infotermo")
+def infotermo_page():
+    return FileResponse(PUBLIC_DIR / "infotermo.html")
+
+
+@app.get("/termo")
+def termo_page():
+    return FileResponse(PUBLIC_DIR / "infotermo.html")
+
+
+@app.get("/arcade")
+def arcade_page():
+    return FileResponse(PUBLIC_DIR / "arcade.html")
 
 
 @app.get("/admin")

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#17448E" />
+  <title>Pythos Bug Hunt • Arcade 8-Bit | INFOJC 2027.1</title>
+  <meta name="description" content="Jogo arcade 8-bit oficial dos calouros de Informática 2027.1 do IFRN João Câmara. Ajude o Pythos a caçar bugs, pegar commits dourados e desviar de erros 404!" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=202706" />
+  <link rel="stylesheet" href="/seasonal.css?v=202707" />
+  <link rel="stylesheet" href="/arcade.css?v=202707" />
+  <script src="/seasonal.js?v=202706"></script>
+</head>
+<body>
+  <!-- Faixa diagonal dourada estilo Grid SEMADEC -->
+  <div class="semadec-top-bar" aria-hidden="true">
+    <div class="speed-stripe"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+    <div class="speed-slash"></div>
+  </div>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menu">
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+      </button>
+      <a href="/" class="nav-brand">
+        <img src="/assets/logo-info.svg" alt="Logo INFOJC" class="brand-logo-img" />
+        <span>INFOJC <strong>2027.1</strong></span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
+        <a href="/">Início</a>
+        <a href="/quiz">Quiz</a>
+        <a href="/infotermo">InfoTermo</a>
+        <a href="/arcade" class="is-active" aria-current="page">Arcade</a>
+        <a href="/admin" class="nav-admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-wrap arcade-page-wrap">
+    <!-- Cabeçalho Compacto do Arcade -->
+    <section class="arcade-hero card-section">
+      <div class="arcade-hero-top">
+        <span class="pixel-tag tag-gold">ARCADE 8-BIT • 30 SEGUNDOS</span>
+        <button type="button" id="sound-toggle" class="sound-btn" aria-pressed="true" title="Alternar efeitos sonoros 8-bit">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+          <span id="sound-label">Som ON</span>
+        </button>
+      </div>
+      <div class="arcade-title-row">
+        <img src="/assets/avatars/pythos.png" alt="Pythos pixel-art" class="arcade-mascot-thumb" />
+        <div>
+          <h1 class="arcade-title">Pythos <span>Bug Hunt</span></h1>
+          <p class="arcade-subtitle">
+            Mova o Pythos para capturar <strong>bugs verdes</strong> e <strong>commits dourados</strong>, e desvie dos <strong>erros 404</strong>!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layout principal: Jogo + Ranking ao vivo -->
+    <div class="arcade-grid">
+      <!-- COLUNA DO JOGO -->
+      <section class="arcade-stage-card card-section" aria-label="Área do jogo Pythos Bug Hunt">
+        <!-- Barra do Jogador -->
+        <div class="player-bar">
+          <label for="player-name-input" class="player-bar-label">
+            <span aria-hidden="true">👾</span> Seu nome no ranking:
+          </label>
+          <div class="player-bar-controls">
+            <input
+              type="text"
+              id="player-name-input"
+              maxlength="28"
+              autocomplete="nickname"
+              placeholder="Ex.: Maria Clara"
+              aria-label="Nome do jogador para o ranking"
+            />
+            <span id="player-saved-pill" class="saved-pill" aria-live="polite" hidden>Salvo ✓</span>
+          </div>
+        </div>
+
+        <!-- HUD em tempo real -->
+        <div class="arcade-hud" role="status" aria-live="off">
+          <div class="hud-stat">
+            <span class="hud-label">PONTOS</span>
+            <strong class="hud-value hud-score" id="hud-score">0</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">TEMPO</span>
+            <strong class="hud-value hud-time" id="hud-time">30s</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">COMBO</span>
+            <strong class="hud-value hud-combo" id="hud-combo">×1</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">BUGS</span>
+            <strong class="hud-value hud-bugs" id="hud-bugs">0</strong>
+          </div>
+        </div>
+
+        <!-- Barra de tempo visual -->
+        <div class="time-bar-track" aria-hidden="true">
+          <div class="time-bar-fill" id="time-bar-fill"></div>
+        </div>
+
+        <!-- Moldura do Canvas -->
+        <div class="canvas-shell" id="canvas-shell">
+          <canvas
+            id="game-canvas"
+            width="480"
+            height="560"
+            aria-label="Tela do jogo Pythos Bug Hunt. Arraste ou use as setas do teclado para mover o Pythos."
+          ></canvas>
+
+          <!-- Overlay Inicial -->
+          <div class="game-overlay" id="start-overlay">
+            <div class="overlay-box">
+              <img src="/assets/avatars/pythos.png" alt="Pythos pronto para caçar bugs" class="overlay-pythos" />
+              <h2 class="overlay-title">PRONTO PRO DEBUG?</h2>
+              <p class="overlay-desc">Você tem <strong>30 segundos</strong> para fazer o maior placar da turma 2027.1!</p>
+
+              <ul class="legend-list" aria-label="Legenda de itens">
+                <li class="legend-item legend-bug">
+                  <span class="legend-dot" aria-hidden="true"></span>
+                  <span><strong>Bug Verde</strong> +10 × combo</span>
+                </li>
+                <li class="legend-item legend-star">
+                  <span class="legend-dot" aria-hidden="true"></span>
+                  <span><strong>Commit Dourado</strong> +35 × combo + 2s</span>
+                </li>
+                <li class="legend-item legend-err">
+                  <span class="legend-dot" aria-hidden="true"></span>
+                  <span><strong>Erro 404</strong> -25 pts &amp; zera combo</span>
+                </li>
+              </ul>
+
+              <button type="button" id="start-btn" class="btn btn-gold btn-arcade-cta">
+                ▶ JOGAR AGORA
+              </button>
+              <p class="controls-hint">
+                📱 Arraste o dedo na tela &nbsp;•&nbsp; 💻 Mouse, ← → ou A / D
+              </p>
+            </div>
+          </div>
+
+          <!-- Overlay de Fim de Partida -->
+          <div class="game-overlay" id="gameover-overlay" hidden>
+            <div class="overlay-box gameover-box">
+              <div class="record-badges" id="record-badges" aria-live="polite"></div>
+
+              <h2 class="overlay-title">FIM DE PARTIDA!</h2>
+              <div class="gameover-score-big">
+                <span id="final-score">0</span>
+                <small>PTS</small>
+              </div>
+
+              <div class="gameover-stats">
+                <div class="go-stat">
+                  <span class="go-label">Bugs</span>
+                  <strong id="final-bugs">0</strong>
+                </div>
+                <div class="go-stat">
+                  <span class="go-label">Combo máx</span>
+                  <strong id="final-combo">×1</strong>
+                </div>
+                <div class="go-stat">
+                  <span class="go-label">Status</span>
+                  <strong id="save-status" class="save-status">Salvando...</strong>
+                </div>
+              </div>
+
+              <div class="gameover-actions">
+                <button type="button" id="replay-btn" class="btn btn-gold btn-arcade-cta">
+                  ↻ JOGAR DE NOVO
+                </button>
+                <div class="share-row">
+                  <a
+                    id="whatsapp-share-btn"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-whatsapp"
+                  >
+                    📲 Mandar no WhatsApp
+                  </a>
+                  <button type="button" id="copy-share-btn" class="btn btn-ghost">
+                    📋 Copiar placar
+                  </button>
+                </div>
+                <p id="copy-feedback" class="copy-feedback" aria-live="polite" hidden></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões táteis opcionais de apoio no mobile -->
+        <div class="touch-dpad" aria-hidden="true">
+          <button type="button" id="btn-left" class="dpad-btn" tabindex="-1">◀</button>
+          <span class="dpad-tip">Arraste no canvas ou use ← →</span>
+          <button type="button" id="btn-right" class="dpad-btn" tabindex="-1">▶</button>
+        </div>
+      </section>
+
+      <!-- COLUNA DO RANKING AO VIVO -->
+      <aside class="arcade-rank-card card-section" aria-label="Ranking ao vivo do Arcade">
+        <div class="rank-head">
+          <div>
+            <span class="pixel-tag tag-gold-small">RANKING AO VIVO</span>
+            <h2 class="rank-title">Placar da Turma</h2>
+          </div>
+          <button type="button" id="refresh-rank-btn" class="icon-refresh-btn" title="Atualizar ranking" aria-label="Atualizar ranking">
+            ↻
+          </button>
+        </div>
+
+        <div class="rank-tabs" role="tablist" aria-label="Filtrar ranking">
+          <button
+            type="button"
+            role="tab"
+            id="tab-daily"
+            class="rank-tab is-active"
+            aria-selected="true"
+            aria-controls="rank-panel"
+            data-tab="daily"
+          >
+            🔥 Recordes de Hoje
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-alltime"
+            class="rank-tab"
+            aria-selected="false"
+            aria-controls="rank-panel"
+            data-tab="alltime"
+          >
+            👑 Recordes Gerais
+          </button>
+        </div>
+
+        <p class="rank-meta" id="rank-meta">Carregando placar do dia...</p>
+
+        <div id="rank-panel" role="tabpanel" aria-labelledby="tab-daily" class="rank-list-wrap">
+          <ol id="leaderboard-list" class="leaderboard-list">
+            <li class="rank-empty">Carregando recordes...</li>
+          </ol>
+        </div>
+
+        <div class="rank-footer-tip">
+          <p>💡 Dica: pegue <strong>Commits Dourados</strong> para ganhar <strong>+2s</strong> extras e manter seu combo em <strong>×5</strong>!</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/arcade.js?v=202707" defer></script>
+</body>
+</html>
