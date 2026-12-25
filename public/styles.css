@@ -423,7 +423,13 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.video-header .pixel-tag,
+.video-header .mono-mini {
+  white-space: nowrap;
 }
 
 .mono-mini {
@@ -588,6 +594,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.form-row-2 .field-group {
+  justify-content: flex-end;
 }
 
 .field-group label {
@@ -2251,18 +2261,9 @@ div[id] {
     gap: 14px;
   }
 
-  .deco-code {
-    top: 56px;
-    left: 12px;
-    font-size: 1.05rem;
-    opacity: 0.6;
-  }
-
+  .deco-code,
   .deco-braces {
-    top: 56px;
-    right: 12px;
-    font-size: 1.1rem;
-    opacity: 0.6;
+    display: none;
   }
 
   .deco-tetris,

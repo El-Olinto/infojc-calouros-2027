@@ -173,7 +173,9 @@
 
     const fragment = document.createDocumentFragment();
     for (let i = 0; i < LIGHT_COUNT; i += 1) {
-      fragment.appendChild(document.createElement('span'));
+      const bulb = document.createElement('span');
+      bulb.className = 'season-light-bulb';
+      fragment.appendChild(bulb);
     }
     lights.appendChild(fragment);
 
