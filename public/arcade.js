@@ -1264,15 +1264,38 @@
       saveStatusEl.className = 'save-status is-ok';
 
       const badges = [];
+      const meKey = String((data.entry && data.entry.player_key) || playerName || '').trim().toLowerCase();
+      const meName = String((data.entry && data.entry.player_name) || playerName || '').trim().toLowerCase();
+      const findRank = (list) => {
+        if (!Array.isArray(list)) return -1;
+        return list.findIndex((item) => {
+          const ik = String(item.player_key || '').trim().toLowerCase();
+          const iname = String(item.player_name || '').trim().toLowerCase();
+          return (meKey && ik && ik === meKey) || (meName && iname && iname === meName);
+        });
+      };
+
+      const allPos = findRank(leaderboardData.alltime_top);
+      const dayPos = findRank(leaderboardData.daily_top);
+
       if (data.is_alltime_best) {
-        badges.push('<span class="record-badge is-alltime">👑 RECORDE GERAL!</span>');
+        badges.push('<span class="record-badge is-alltime">👑 VOCÊ BATEU O RECORDE GERAL!</span>');
       }
       if (data.is_daily_best) {
-        badges.push('<span class="record-badge">🏆 NOVO RECORDE DO DIA!</span>');
+        badges.push('<span class="record-badge">🔥 VOCÊ BATEU SEU RECORDE DIÁRIO!</span>');
+      }
+      if (allPos >= 0 && allPos < 3) {
+        const medals = ['🥇', '🥈', '🥉'];
+        badges.push(`<span class="record-badge is-alltime">${medals[allPos]} ${allPos + 1}º lugar no pódio geral!</span>`);
+      } else if (allPos >= 3) {
+        badges.push(`<span class="record-badge">🏆 ${allPos + 1}º lugar no ranking geral!</span>`);
+      }
+      if (dayPos >= 0 && dayPos < 3 && !data.is_daily_best) {
+        badges.push(`<span class="record-badge">⚡ ${dayPos + 1}º lugar no ranking diário!</span>`);
       }
       if (badges.length) {
         recordBadges.innerHTML = badges.join('');
-        sfx.record();
+        if (data.is_alltime_best || data.is_daily_best) sfx.record();
       }
     } catch (_) {
       saveStatusEl.textContent = 'Offline';
