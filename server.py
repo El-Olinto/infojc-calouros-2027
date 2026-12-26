@@ -39,7 +39,50 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 ADMIN_USER = os.getenv("ADMIN_USER", "comissao2027")
-ADMIN_PASS = os.getenv("ADMIN_PASS", "infojc2027")
+ADMIN_PASS = os.getenv("ADMIN_PASS", "")
+_ADMIN_SALT = b"infojc-admin-v1"
+_ADMIN_DEFAULT_HASH = "75220233fcb06bd94974e705078397952eea3c159998efcc81a0fdb244df86ed"
+
+
+def _admin_pass_ok(pw: str) -> bool:
+    if ADMIN_PASS:
+        return hmac.compare_digest(pw, ADMIN_PASS)
+    dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), _ADMIN_SALT, 200000).hex()
+    return hmac.compare_digest(dk, _ADMIN_DEFAULT_HASH)
+
+
+_LOGIN_FAILS: dict = {}
+_GUESS_COUNT: dict = {}
+_GAME_SECRET_CACHE: list = []
+
+
+def _client_ip(request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+
+
+def _game_secret() -> bytes:
+    if not _GAME_SECRET_CACHE:
+        _GAME_SECRET_CACHE.append(db.get_or_create_secret("game_hmac_secret").encode())
+    return _GAME_SECRET_CACHE[0]
+
+
+def _gsign(payload: dict) -> str:
+    import base64, json as _j
+    b = base64.urlsafe_b64encode(_j.dumps(payload, separators=(",", ":")).encode()).decode()
+    return b + "." + hmac.new(_game_secret(), b.encode(), hashlib.sha256).hexdigest()
+
+
+def _gverify(tok: str):
+    import base64, json as _j
+    try:
+        b, sig = (tok or "").split(".", 1)
+        if not hmac.compare_digest(sig, hmac.new(_game_secret(), b.encode(), hashlib.sha256).hexdigest()):
+            return None
+        return _j.loads(base64.urlsafe_b64decode(b.encode()))
+    except Exception:
+        return None
+
 SESSION_SECRET = os.getenv("SESSION_SECRET", secrets.token_hex(32))
 COOKIE_NAME = "infojc_admin_session"
 SESSION_TTL = 60 * 60 * 12  # 12h
@@ -641,19 +684,28 @@ def admin_me(user: str = Depends(require_admin)):
 
 
 @app.post("/api/admin/login")
-def admin_login(body: LoginRequest, response: Response):
+def admin_login(body: LoginRequest, response: Response, request: Request):
+    import time as _t
+    ip = _client_ip(request)
+    fails = [x for x in _LOGIN_FAILS.get(ip, []) if _t.time() - x < 600]
+    if len(fails) >= 5:
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 10 minutos.")
     u_ok = hmac.compare_digest(body.username.strip(), ADMIN_USER)
-    p_ok = hmac.compare_digest(body.password, ADMIN_PASS)
+    p_ok = _admin_pass_ok(body.password)
     if not (u_ok and p_ok):
+        fails.append(_t.time())
+        _LOGIN_FAILS[ip] = fails
         raise HTTPException(status_code=401, detail="Usuário ou senha inválidos.")
     token = _sign_token(ADMIN_USER)
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
         httponly=True,
-        samesite="lax",
+        samesite="strict",
+        secure=(request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"),
         max_age=SESSION_TTL,
     )
+    _LOGIN_FAILS.pop(ip, None)
     return {"ok": True, "username": ADMIN_USER}
 
 
@@ -865,7 +917,8 @@ def _get_today_termo_puzzle() -> tuple[str, int, dict[str, str]]:
     except ValueError:
         d = TERMO_EPOCH
     puzzle_number = max(1, (d - TERMO_EPOCH).days + 1)
-    entry = TERMO_WORDS[(puzzle_number - 1) % len(TERMO_WORDS)]
+    idx = int(hmac.new(_game_secret(), f"termo:{day_key}".encode(), hashlib.sha256).hexdigest(), 16) % len(TERMO_WORDS)
+    entry = TERMO_WORDS[idx]
     return day_key, puzzle_number, entry
 
 
@@ -884,6 +937,7 @@ class ArcadeScoreRequest(BaseModel):
     score: int
     bugs_squashed: int = Field(default=0)
     max_combo: int = Field(default=0)
+    session_token: str = Field(default="", max_length=600)
 
 
 class TermoHintRequest(BaseModel):
@@ -907,7 +961,7 @@ def games_termo_today():
 
 
 @app.post("/api/games/termo/hint")
-def games_termo_hint(body: TermoHintRequest):
+def games_termo_hint(body: TermoHintRequest, request: Request):
     day_key, puzzle_number, entry = _get_today_termo_puzzle()
     target = entry["word"]
     wrong_attempts = 0
@@ -921,7 +975,8 @@ def games_termo_hint(body: TermoHintRequest):
             break
         wrong_attempts += 1
 
-    unlocked = (not won) and wrong_attempts >= TERMO_HINT_UNLOCK_AFTER
+    seen = _GUESS_COUNT.get((_client_ip(request), day_key), 0)
+    unlocked = (not won) and wrong_attempts >= TERMO_HINT_UNLOCK_AFTER and seen >= TERMO_HINT_UNLOCK_AFTER
     return {
         "ok": True,
         "day_key": day_key,
@@ -935,7 +990,7 @@ def games_termo_hint(body: TermoHintRequest):
 
 
 @app.post("/api/games/termo/guess")
-def games_termo_guess(body: TermoGuessRequest):
+def games_termo_guess(body: TermoGuessRequest, request: Request):
     guess = _normalize_termo_word(body.guess)
     if len(guess) != TERMO_WORD_LENGTH:
         raise HTTPException(
@@ -944,6 +999,12 @@ def games_termo_guess(body: TermoGuessRequest):
         )
     day_key, puzzle_number, entry = _get_today_termo_puzzle()
     target = entry["word"]
+    k = (_client_ip(request), day_key)
+    if len(_GUESS_COUNT) > 5000:
+        _GUESS_COUNT.clear()
+    _GUESS_COUNT[k] = _GUESS_COUNT.get(k, 0) + 1
+    if _GUESS_COUNT[k] > 40:
+        raise HTTPException(status_code=429, detail="Muitas tentativas hoje.")
     states = _evaluate_termo_guess(guess, target)
     return {
         "ok": True,
@@ -956,7 +1017,7 @@ def games_termo_guess(body: TermoGuessRequest):
 
 
 @app.post("/api/games/termo/finish")
-def games_termo_finish(body: TermoFinishRequest):
+def games_termo_finish(body: TermoFinishRequest, request: Request):
     player_name = _sanitize_player_name(body.player_name)
     if len(player_name) < 2:
         raise HTTPException(
@@ -980,7 +1041,13 @@ def games_termo_finish(body: TermoFinishRequest):
             attempts = valid_guesses
             break
 
-    elapsed_ms = max(0, min(3_600_000, int(body.elapsed_ms or 0)))
+    seen = _GUESS_COUNT.get((_client_ip(request), day_key), 0)
+    if won and seen < 1:
+        won = False
+        attempts = TERMO_MAX_ATTEMPTS + 1
+    if not won and seen < TERMO_MAX_ATTEMPTS:
+        raise HTTPException(status_code=403, detail="Partida ainda não terminou.")
+    elapsed_ms = max(3000, min(3_600_000, int(body.elapsed_ms or 0)))
 
     saved = db.submit_termo_score(
         day_key=day_key,
@@ -1019,8 +1086,25 @@ def games_arcade_leaderboard(day_key: str | None = None):
     return db.get_arcade_leaderboard(day_key)
 
 
+@app.post("/api/games/arcade/start")
+def games_arcade_start():
+    import time as _t, secrets as _s
+    return {"ok": True, "session_token": _gsign({"g": "arcade", "nid": _s.token_hex(8), "t0": _t.time()})}
+
+
 @app.post("/api/games/arcade/score")
 def games_arcade_score(body: ArcadeScoreRequest):
+    import time as _t
+    tk = _gverify(body.session_token)
+    if not tk or tk.get("g") != "arcade":
+        raise HTTPException(status_code=403, detail="Sessão inválida.")
+    dur = _t.time() - float(tk.get("t0", 0))
+    if not (20 <= dur <= 120):
+        raise HTTPException(status_code=403, detail="Sessão expirada ou rápida demais.")
+    if body.bugs_squashed > 120 or body.score > 175 * max(1, body.bugs_squashed) or body.max_combo > body.bugs_squashed:
+        raise HTTPException(status_code=400, detail="Pontuação implausível.")
+    if not db.consume_game_nonce(str(tk.get("nid")), "arcade"):
+        raise HTTPException(status_code=403, detail="Sessão já utilizada.")
     player_name = _sanitize_player_name(body.player_name)
     if len(player_name) < 2:
         raise HTTPException(
@@ -1205,6 +1289,41 @@ def historia_page():
 @app.get("/admin")
 def admin_page():
     return FileResponse(PUBLIC_DIR / "admin.html")
+
+
+
+_STORY_ASSET_PREFIXES = ("/story-", "/cronicas.js", "/cronicas.css", "/cronicas-fx.css")
+_STORY_PAGES = ("/cronicas", "/cronicas.html", "/historia")
+
+
+def _story_released() -> bool:
+    return datetime.now(timezone.utc) >= STORY_RELEASE_AT
+
+
+@app.middleware("http")
+async def _gate_and_headers(request: Request, call_next):
+    path = request.url.path
+    preview = os.getenv("STORY_PREVIEW_KEY", "")
+    bypass = bool(preview) and (
+        request.query_params.get("preview") == preview or request.cookies.get("story_preview") == preview
+    )
+    set_pv = bool(preview) and request.query_params.get("preview") == preview
+    resp = None
+    if not _story_released() and not bypass:
+        if path in _STORY_PAGES:
+            resp = FileResponse(PUBLIC_DIR / "cronicas-aguarde.html")
+            resp.headers["Cache-Control"] = "no-store"
+        elif path.startswith(_STORY_ASSET_PREFIXES) and not path.startswith("/story-gate"):
+            from fastapi.responses import JSONResponse
+            resp = JSONResponse({"detail": "Em breve."}, status_code=403, headers={"Cache-Control": "no-store"})
+    if resp is None:
+        resp = await call_next(request)
+    if set_pv:
+        resp.set_cookie("story_preview", preview, httponly=True, samesite="strict")
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return resp
 
 
 app.mount("/", StaticFiles(directory=str(PUBLIC_DIR), html=True), name="public")

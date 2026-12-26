@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>PROTOCOLO_ESPELHO // Transmissão Criptografada • INFOJC 2027.1</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #030712;
+      --bg-panel: rgba(7, 13, 28, 0.78);
+      --bg-panel-deep: rgba(4, 8, 19, 0.9);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.42);
+      --gold: #facc15;
+      --gold-soft: rgba(250, 204, 21, 0.28);
+      --crimson: #f43f5e;
+      --crimson-glow: rgba(244, 63, 94, 0.45);
+      --emerald: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --border-line: rgba(56, 189, 248, 0.22);
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      --font-body: 'Poppins', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 24%, rgba(23, 68, 142, 0.24) 0%, transparent 55%),
+        radial-gradient(circle at 82% 14%, rgba(244, 63, 94, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 18% 82%, rgba(250, 204, 21, 0.07) 0%, transparent 45%),
+        var(--bg-void);
+    }
+
+    /* Canvas: Digital Rain & Floating Hex Particles */
+    #signal-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    /* CRT Scanlines & Noir Vignette */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0) 50%,
+          rgba(0, 0, 0, 0.3) 50%
+        );
+      background-size: 100% 4px;
+      opacity: 0.45;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 45%,
+        rgba(2, 4, 12, 0.86) 100%
+      );
+    }
+
+    /* Screen Glitch Flash on Frequency Test */
+    body.crt-burst::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(56, 189, 248, 0.16) 0%,
+        rgba(244, 63, 94, 0.18) 48%,
+        rgba(250, 204, 21, 0.12) 100%
+      );
+      mix-blend-mode: screen;
+      animation: crtFlash 0.42s steps(3, end) forwards;
+    }
+
+    body.crt-burst .terminal-shell {
+      animation: shellShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes crtFlash {
+      0% { opacity: 0.95; transform: translateY(-2px); }
+      35% { opacity: 0.25; transform: translateY(3px); }
+      70% { opacity: 0.75; transform: translateY(-1px); }
+      100% { opacity: 0; transform: translateY(0); }
+    }
+
+    @keyframes shellShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-3px, 1px, 0) skewX(-0.6deg); }
+      45% { transform: translate3d(3px, -1px, 0) skewX(0.6deg); }
+      70% { transform: translate3d(-2px, 0, 0); }
+    }
+
+    /* Layout Wrapper */
+    .viewport-wrap {
+      position: relative;
+      z-index: 3;
+      width: min(100%, 880px);
+      margin: 0 auto;
+      padding: clamp(14px, 3vw, 28px) clamp(12px, 3.5vw, 28px) clamp(24px, 4vw, 36px);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(14px, 2.4vh, 24px);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 4px;
+    }
+
+    .signal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(8, 15, 32, 0.85);
+      border: 1px solid rgba(244, 63, 94, 0.36);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.12), inset 0 0 12px rgba(244, 63, 94, 0.08);
+      font-family: var(--font-mono);
+      font-size: clamp(0.65rem, 1.9vw, 0.76rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fecdd3;
+      max-width: 100%;
+    }
+
+    .signal-dot {
+      color: var(--crimson);
+      text-shadow: 0 0 10px var(--crimson), 0 0 18px var(--crimson);
+      flex-shrink: 0;
+      line-height: 1;
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.32; transform: scale(0.78); }
+    }
+
+    .audio-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: rgba(10, 20, 42, 0.84);
+      color: #e0f2fe;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .audio-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(14, 30, 62, 0.92);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.24);
+    }
+
+    .audio-btn:active {
+      transform: scale(0.97);
+    }
+
+    .audio-btn[aria-pressed="true"] {
+      border-color: var(--gold);
+      color: #fef08a;
+      background: rgba(36, 28, 8, 0.86);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.22);
+    }
+
+    .audio-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .audio-eq span {
+      width: 2px;
+      height: 4px;
+      background: currentColor;
+      border-radius: 1px;
+      transition: height 0.2s ease;
+    }
+
+    .audio-btn[aria-pressed="true"] .audio-eq span:nth-child(1) {
+      animation: eqBar 0.8s ease-in-out infinite;
+    }
+    .audio-btn[aria-pressed="true"] .audio-eq span:nth-child(2) {
+      animation: eqBar 0.6s ease-in-out 0.18s infinite;
+    }
+    .audio-btn[aria-pressed="true"] .audio-eq span:nth-child(3) {
+      animation: eqBar 0.9s ease-in-out 0.32s infinite;
+    }
+
+    @keyframes eqBar {
+      0%, 100% { height: 3px; }
+      50% { height: 12px; }
+    }
+
+    /* Main Terminal Shell */
+    .terminal-shell {
+      position: relative;
+      width: 100%;
+      border-radius: 20px;
+      padding: clamp(20px, 4vw, 38px) clamp(16px, 4vw, 40px);
+      background:
+        linear-gradient(165deg, rgba(12, 22, 46, 0.84) 0%, rgba(5, 9, 22, 0.92) 100%);
+      border: 1px solid var(--border-line);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.78),
+        0 0 40px rgba(23, 68, 142, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    /* Corner Tactical Brackets */
+    .terminal-shell::before,
+    .terminal-shell::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .terminal-shell::before {
+      top: 10px;
+      left: 10px;
+      border-top: 2px solid var(--gold);
+      border-left: 2px solid var(--gold);
+      opacity: 0.75;
+    }
+
+    .terminal-shell::after {
+      bottom: 10px;
+      right: 10px;
+      border-bottom: 2px solid var(--cyan);
+      border-right: 2px solid var(--cyan);
+      opacity: 0.75;
+    }
+
+    /* Top Golden/Cyan Diagnostic Strip inside Card */
+    .telemetry-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: clamp(14px, 2.5vw, 22px);
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(56, 189, 248, 0.18);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .telemetry-row strong {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Hologram & Radar Ring Centerpiece */
+    .hologram-stage {
+      position: relative;
+      width: clamp(122px, 24vw, 158px);
+      height: clamp(122px, 24vw, 158px);
+      margin: 0 auto clamp(14px, 2.5vw, 20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .radar-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.18), inset 0 0 20px rgba(56, 189, 248, 0.12);
+    }
+
+    .radar-ring--outer {
+      inset: -10px;
+      border: 1px dashed rgba(250, 204, 21, 0.34);
+      animation: spinSlow 26s linear infinite;
+    }
+
+    .radar-ring--pulse {
+      border-color: rgba(56, 189, 248, 0.55);
+      animation: radarExpand 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .radar-sweep {
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 285deg,
+        rgba(56, 189, 248, 0.28) 345deg,
+        rgba(250, 204, 21, 0.45) 360deg
+      );
+      animation: spinSlow 5.5s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes radarExpand {
+      0% { transform: scale(0.86); opacity: 0.9; }
+      75% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    .hologram-frame {
+      position: relative;
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, rgba(18, 42, 84, 0.85), rgba(3, 7, 18, 0.96));
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow:
+        0 0 22px rgba(56, 189, 248, 0.34),
+        0 0 36px rgba(250, 204, 21, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hologram-avatar {
+      width: 86%;
+      height: 86%;
+      object-fit: contain;
+      filter:
+        contrast(1.2)
+        brightness(0.76)
+        saturate(0.72)
+        hue-rotate(-8deg)
+        drop-shadow(-2px 0 6px rgba(56, 189, 248, 0.65))
+        drop-shadow(2px 0 6px rgba(250, 204, 21, 0.48));
+      opacity: 0.9;
+      user-select: none;
+      -webkit-user-drag: none;
+      animation: holoFlicker 6s infinite;
+    }
+
+    .hologram-scanbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 22%;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        rgba(56, 189, 248, 0.25),
+        rgba(250, 204, 21, 0.2),
+        transparent
+      );
+      animation: scanSweep 3.4s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanSweep {
+      0% { top: -25%; }
+      100% { top: 110%; }
+    }
+
+    @keyframes holoFlicker {
+      0%, 92%, 96%, 100% {
+        opacity: 0.9;
+        transform: translate3d(0, 0, 0);
+      }
+      93% {
+        opacity: 0.62;
+        transform: translate3d(-2px, 0, 0);
+      }
+      95% {
+        opacity: 0.98;
+        transform: translate3d(2px, -1px, 0);
+      }
+    }
+
+    /* Title & Glitch Typography */
+    .title-block {
+      text-align: center;
+      margin-bottom: clamp(18px, 3vw, 26px);
+    }
+
+    .glitch-title {
+      position: relative;
+      display: inline-block;
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.32rem, 5.4vw, 3.15rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: clamp(0.04em, 0.35vw, 0.11em);
+      color: #f8fafc;
+      text-transform: uppercase;
+      text-shadow:
+        0 0 22px rgba(56, 189, 248, 0.38),
+        0 0 42px rgba(23, 68, 142, 0.45);
+      max-width: 100%;
+    }
+
+    .glitch-title::before,
+    .glitch-title::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    .glitch-title::before {
+      color: var(--cyan);
+      z-index: -1;
+      clip-path: polygon(0 0, 100% 0, 100% 44%, 0 44%);
+      animation: glitchTop 4.8s infinite linear alternate-reverse;
+    }
+
+    .glitch-title::after {
+      color: var(--crimson);
+      z-index: -2;
+      clip-path: polygon(0 58%, 100% 58%, 100% 100%, 0 100%);
+      animation: glitchBottom 4.1s infinite linear alternate-reverse;
+    }
+
+    @keyframes glitchTop {
+      0%, 86%, 92%, 100% { transform: translate(0, 0); }
+      88% { transform: translate(-2.5px, -1px); }
+      90% { transform: translate(2.5px, 1px); }
+    }
+
+    @keyframes glitchBottom {
+      0%, 82%, 90%, 100% { transform: translate(0, 0); }
+      84% { transform: translate(2.5px, 1px); }
+      87% { transform: translate(-2.5px, -1px); }
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      font-family: var(--font-mono);
+      font-size: clamp(0.68rem, 2vw, 0.84rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      text-transform: uppercase;
+      text-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+    }
+
+    .release-stamp {
+      margin: 6px 0 0;
+      font-size: clamp(0.75rem, 2vw, 0.85rem);
+      color: var(--text-muted);
+    }
+
+    /* Countdown Grid */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(8px, 2.4vw, 18px);
+      max-width: 540px;
+      margin: 0 auto clamp(18px, 3vw, 24px);
+    }
+
+    .time-card {
+      position: relative;
+      padding: clamp(12px, 2.5vw, 18px) 8px;
+      border-radius: 14px;
+      background: var(--bg-panel-deep);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      box-shadow:
+        inset 0 0 22px rgba(56, 189, 248, 0.06),
+        0 10px 24px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .time-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--gold), transparent);
+      opacity: 0.8;
+    }
+
+    .time-value {
+      display: block;
+      font-family: var(--font-display);
+      font-size: clamp(1.85rem, 7.6vw, 3.35rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 20px var(--cyan-glow);
+    }
+
+    .time-label {
+      display: block;
+      margin-top: 7px;
+      font-family: var(--font-mono);
+      font-size: clamp(0.6rem, 1.8vw, 0.72rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+    }
+
+    /* Final 10-minute Alert Escalation */
+    body.final-countdown .time-card {
+      border-color: rgba(244, 63, 94, 0.55);
+      box-shadow: inset 0 0 24px rgba(244, 63, 94, 0.14), 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    body.final-countdown .time-value {
+      color: #ffe4e6;
+      text-shadow: 0 0 22px var(--crimson-glow);
+    }
+
+    /* Unlocked State */
+    body.access-granted .time-card {
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+
+    body.access-granted .time-value {
+      color: var(--emerald);
+      text-shadow: 0 0 22px rgba(52, 211, 153, 0.55);
+    }
+
+    /* Decryption Progress Bar */
+    .decrypt-panel {
+      max-width: 620px;
+      margin: 0 auto clamp(16px, 2.6vw, 22px);
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(4, 9, 22, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.22);
+    }
+
+    .decrypt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: clamp(0.64rem, 1.85vw, 0.75rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fef08a;
+    }
+
+    .decrypt-pct {
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .decrypt-track {
+      position: relative;
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      overflow: hidden;
+    }
+
+    .decrypt-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, var(--cyan) 58%, var(--gold) 100%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+      transition: width 0.6s ease;
+    }
+
+    .decrypt-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        transparent 100%
+      );
+      animation: barShimmer 2.4s linear infinite;
+    }
+
+    @keyframes barShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Intercepted Terminal Log Box */
+    .terminal-log {
+      max-width: 620px;
+      margin: 0 auto clamp(16px, 2.8vw, 22px);
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: rgba(2, 6, 16, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-left: 3px solid var(--cyan);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .log-prev {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: clamp(0.66rem, 1.8vw, 0.74rem);
+      line-height: 1.45;
+      color: rgba(148, 163, 184, 0.55);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-active-wrap {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: clamp(0.73rem, 2vw, 0.84rem);
+      line-height: 1.55;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .log-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 0.95em;
+      margin-left: 3px;
+      vertical-align: text-bottom;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      animation: blinkCursor 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Frequency Probe Alert Box */
+    .oracle-feedback {
+      max-width: 620px;
+      margin: 0 auto;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, opacity 0.28s ease, margin 0.28s ease;
+    }
+
+    .oracle-feedback.is-visible {
+      max-height: 140px;
+      opacity: 1;
+      margin-bottom: 18px;
+    }
+
+    .oracle-feedback-inner {
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(44, 10, 22, 0.82);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.2);
+      font-family: var(--font-mono);
+      font-size: clamp(0.69rem, 1.9vw, 0.78rem);
+      font-weight: 700;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+      color: #fecdd3;
+      text-align: center;
+    }
+
+    body.access-granted .oracle-feedback-inner {
+      background: rgba(6, 46, 34, 0.88);
+      border-color: rgba(52, 211, 153, 0.7);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.3);
+      color: #a7f3d0;
+    }
+
+    /* Action Buttons */
+    .actions-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-family: var(--font-display);
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+      flex: 1 1 235px;
+    }
+
+    .btn-action:active {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn-tune {
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(56, 189, 248, 0.12));
+      color: #fef08a;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(250, 204, 21, 0.08);
+    }
+
+    .btn-tune:hover {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.26), rgba(56, 189, 248, 0.2));
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .btn-back {
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-main);
+    }
+
+    .btn-back:hover {
+      border-color: var(--cyan);
+      background: rgba(20, 34, 62, 0.92);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.22);
+      transform: translateY(-1px);
+    }
+
+    /* Footer */
+    .bottom-meta {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      padding-top: 2px;
+    }
+
+    .bottom-meta span {
+      color: rgba(250, 204, 21, 0.78);
+    }
+
+    /* Small Mobile Polish (360px+) */
+    @media (max-width: 540px) {
+      .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .signal-badge {
+        justify-content: center;
+        text-align: center;
+      }
+
+      .audio-btn {
+        width: 100%;
+      }
+
+      .telemetry-row {
+        justify-content: center;
+        text-align: center;
+      }
+
+      .decrypt-header {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* Respect Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+
+      .radar-sweep,
+      .hologram-scanbar,
+      .glitch-title::before,
+      .glitch-title::after {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="signal-canvas" aria-hidden="true"></canvas>
+  <div class="crt-overlay" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <div class="viewport-wrap">
+    <header class="top-bar">
+      <div class="signal-badge" role="status">
+        <span class="signal-dot" aria-hidden="true"></span>
+        <span>● TRANSMISSÃO CRIPTOGRAFADA // LAB-01 IFJC</span>
+      </div>
+
+      <button
+        type="button"
+        id="audio-toggle"
+        class="audio-btn"
+        aria-pressed="false"
+        aria-label="Alternar áudio ambiente da transmissão"
+      >
+        <span id="audio-icon" aria-hidden="true">🔇</span>
+        <span id="audio-label">Ativar Áudio do Sinal</span>
+        <span class="audio-eq" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+      </button>
+    </header>
+
+    <main class="terminal-shell" aria-labelledby="protocol-heading">
+      <div class="telemetry-row">
+        <span>NÓ: <strong>IFRN-JC // SERVIDOR CENTRAL</strong></span>
+        <span id="sync-indicator">SINCRONIA: VERIFICANDO RELÓGIO...</span>
+      </div>
+
+      <div class="hologram-stage" aria-hidden="true">
+        <div class="radar-ring radar-ring--outer"></div>
+        <div class="radar-ring radar-ring--pulse"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-sweep"></div>
+        <div class="hologram-frame">
+          <img
+            src="/assets/avatars/pythos.png"
+            alt=""
+            class="hologram-avatar"
+            width="120"
+            height="120"
+          />
+          <div class="hologram-scanbar"></div>
+        </div>
+      </div>
+
+      <div class="title-block">
+        <h1
+          id="protocol-heading"
+          class="glitch-title"
+          data-text="PROTOCOLO_ESPELHO"
+        >PROTOCOLO_ESPELHO</h1>
+        <p class="subtitle">CRÔNICAS DO IFJC • PRÓLOGO + CAPÍTULOS 1 &amp; 2</p>
+        <p class="release-stamp">Desbloqueio oficial: <strong>28/12/2026 (segunda) às 09h00</strong> (Horário de Brasília)</p>
+      </div>
+
+      <section
+        class="countdown-grid"
+        role="timer"
+        aria-label="Contagem regressiva para abertura das Crônicas do IFJC"
+      >
+        <div class="time-card">
+          <span class="time-value" id="cd-hours">--</span>
+          <span class="time-label">HORAS</span>
+        </div>
+        <div class="time-card">
+          <span class="time-value" id="cd-minutes">--</span>
+          <span class="time-label">MINUTOS</span>
+        </div>
+        <div class="time-card">
+          <span class="time-value" id="cd-seconds">--</span>
+          <span class="time-label">SEGUNDOS</span>
+        </div>
+      </section>
+
+      <section class="decrypt-panel" aria-label="Progresso de descriptografia">
+        <div class="decrypt-header">
+          <span id="decrypt-label">DESCRIPTOGRAFANDO NÚCLEO DE MEMÓRIA...</span>
+          <span class="decrypt-pct" id="decrypt-pct">0.0%</span>
+        </div>
+        <div
+          class="decrypt-track"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          id="decrypt-progressbar"
+        >
+          <div class="decrypt-fill" id="decrypt-fill"></div>
+        </div>
+      </section>
+
+      <section class="terminal-log" aria-live="polite" aria-atomic="false">
+        <p class="log-prev" id="log-prev">// CANAL DE TELEMETRIA LAB-01 CONECTADO</p>
+        <p class="log-active-wrap">
+          <span id="log-active">&gt; [23:57:04] ALERTA: Processo anômalo detectado nos servidores do Campus João Câmara...</span><span class="log-cursor" aria-hidden="true"></span>
+        </p>
+      </section>
+
+      <div class="oracle-feedback" id="oracle-feedback" role="status" aria-live="polite">
+        <div class="oracle-feedback-inner" id="oracle-feedback-text">
+          FREQUÊNCIA BLOQUEADA PELO ORÁCULO — RETORNE ÀS 09H00 PARA INICIAR O TUTORIAL
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" class="btn-action btn-tune" id="tune-btn">
+          <span aria-hidden="true">📡</span>
+          <span>Sintonizar Terminal</span>
+        </button>
+        <a href="/" class="btn-action btn-back">
+          <span aria-hidden="true">←</span>
+          <span>Voltar ao Portal dos Calouros</span>
+        </a>
+      </div>
+    </main>
+
+    <footer class="bottom-meta">
+      INFOJC 2027.1 • <span>CANAL DE CONTENÇÃO CRIPTOGRÁFICA</span> • IFRN CAMPUS JOÃO CÂMARA
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var FALLBACK_RELEASE_ISO = '2026-12-26T12:00:00Z';
+      var DECRYPT_START_MS = Date.parse('2026-12-25T23:30:00Z');
+      var DEFAULT_RELEASE_MS = Date.parse(FALLBACK_RELEASE_ISO);
+
+      var LOG_LINES = [
+        '> [23:57:04] ALERTA: Processo anômalo detectado nos servidores do Campus João Câmara...',
+        '> [23:57:19] 13 assinaturas psicométricas da turma 2027.1 foram isoladas na memória.',
+        '> [23:58:02] Pacote interceptado: [ORIGEM: INTERNA // SLOT #14: AGUARDANDO EXPLORADOR]',
+        '> [23:58:41] Pythos tentou selar o Laboratório 01. O arquivo respondeu de volta.',
+        '> [23:59:12] Prepare o caderno. Os enigmas não terão piedade de chutes.',
+        '> [23:59:59] Abertura dos portões programada: 28/12 (segunda) às 09h00 (Horário de Brasília).'
+      ];
+
+      var PROBE_SUBCODES = [
+        'CHAVE_SHA: 0x14F9..E7 // PORTA 2027 SELADA',
+        'ECO DETECTADO NO ESPELHO // ASSINATURA #14 PENDENTE',
+        'HANDSHAKE RECUSADO PELO NÚCLEO // AGUARDE 09H00 BRT'
+      ];
+
+      var prefersReducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var elHours = document.getElementById('cd-hours');
+      var elMinutes = document.getElementById('cd-minutes');
+      var elSeconds = document.getElementById('cd-seconds');
+      var elDecryptLabel = document.getElementById('decrypt-label');
+      var elDecryptPct = document.getElementById('decrypt-pct');
+      var elDecryptFill = document.getElementById('decrypt-fill');
+      var elDecryptBar = document.getElementById('decrypt-progressbar');
+      var elSyncIndicator = document.getElementById('sync-indicator');
+      var elLogPrev = document.getElementById('log-prev');
+      var elLogActive = document.getElementById('log-active');
+      var elOracleBox = document.getElementById('oracle-feedback');
+      var elOracleText = document.getElementById('oracle-feedback-text');
+      var elTuneBtn = document.getElementById('tune-btn');
+      var elAudioBtn = document.getElementById('audio-toggle');
+      var elAudioIcon = document.getElementById('audio-icon');
+      var elAudioLabel = document.getElementById('audio-label');
+
+      // Monotonic clock state to resist local OS clock tampering
+      var releaseEpochMs = DEFAULT_RELEASE_MS;
+      var anchorPerfMs = performance.now();
+      var anchorSecondsLeft = Math.max(0, (DEFAULT_RELEASE_MS - Date.now()) / 1000);
+      var serverSynced = false;
+      var isUnlocking = false;
+      var zeroCheckInFlight = false;
+      var lastZeroCheckPerf = 0;
+
+      function pad2(n) {
+        return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+      }
+
+      function getRemainingSeconds() {
+        var elapsedSec = (performance.now() - anchorPerfMs) / 1000;
+        return Math.max(0, anchorSecondsLeft - elapsedSec);
+      }
+
+      function getEstimatedServerNowMs() {
+        return releaseEpochMs - getRemainingSeconds() * 1000;
+      }
+
+      function triggerUnlockSequence() {
+        if (isUnlocking) return;
+        isUnlocking = true;
+        document.body.classList.remove('final-countdown');
+        document.body.classList.add('access-granted');
+
+        elHours.textContent = '00';
+        elMinutes.textContent = '00';
+        elSeconds.textContent = '00';
+
+        elDecryptLabel.textContent = 'ACESSO LIBERADO // INICIANDO CRÔNICAS...';
+        elDecryptPct.textContent = '100.0%';
+        elDecryptFill.style.width = '100%';
+        elDecryptBar.setAttribute('aria-valuenow', '100');
+
+        elOracleText.textContent = 'ACESSO LIBERADO // INICIANDO CRÔNICAS...';
+        elOracleBox.classList.add('is-visible');
+        elLogActive.textContent = '> [09:00:00] ACESSO LIBERADO // INICIANDO CRÔNICAS...';
+        elSyncIndicator.textContent = 'SINCRONIA: PORTÕES ABERTOS';
+
+        playUnlockChord();
+
+        setTimeout(function () {
+          window.location.replace('/cronicas?unlocked=' + Date.now());
+        }, 650);
+      }
+
+      function syncWithServer(isZeroVerification) {
+        if (isUnlocking) return;
+        if (isZeroVerification) {
+          if (zeroCheckInFlight) return;
+          var nowPerf = performance.now();
+          if (nowPerf - lastZeroCheckPerf < 2500) return;
+          zeroCheckInFlight = true;
+          lastZeroCheckPerf = nowPerf;
+        }
+
+        fetch('/api/games/story/release', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (j) {
+            zeroCheckInFlight = false;
+            if (!j || typeof j !== 'object') return;
+
+            if (j.release_at) {
+              var parsedRelease = Date.parse(j.release_at);
+              if (!Number.isNaN(parsedRelease)) {
+                releaseEpochMs = parsedRelease;
+              }
+            }
+
+            if (j.released === true) {
+              triggerUnlockSequence();
+              return;
+            }
+
+            if (typeof j.seconds_left === 'number' && Number.isFinite(j.seconds_left)) {
+              anchorPerfMs = performance.now();
+              anchorSecondsLeft = Math.max(0, j.seconds_left);
+              serverSynced = true;
+              elSyncIndicator.textContent = 'SINCRONIA: SERVIDOR IFJC [OK]';
+            }
+
+            renderTick();
+          })
+          .catch(function () {
+            zeroCheckInFlight = false;
+            if (!serverSynced) {
+              anchorPerfMs = performance.now();
+              anchorSecondsLeft = Math.max(0, (DEFAULT_RELEASE_MS - Date.now()) / 1000);
+              elSyncIndicator.textContent = 'SINCRONIA: MODO CONTINGÊNCIA (BRT)';
+            }
+          });
+      }
+
+      function renderTick() {
+        if (isUnlocking) return;
+
+        var remFloat = getRemainingSeconds();
+        var remWhole = Math.ceil(remFloat - 0.05);
+        if (remFloat <= 0.05) remWhole = 0;
+
+        var hrs = Math.floor(remWhole / 3600);
+        var mins = Math.floor((remWhole % 3600) / 60);
+        var secs = remWhole % 60;
+
+        elHours.textContent = pad2(hrs);
+        elMinutes.textContent = pad2(mins);
+        elSeconds.textContent = pad2(secs);
+
+        document.body.classList.toggle('final-countdown', remWhole > 0 && remWhole <= 600);
+
+        // Decryption percentage between 2026-12-25T23:30:00Z and releaseEpochMs
+        var nowServerMs = getEstimatedServerNowMs();
+        var spanMs = Math.max(1, releaseEpochMs - DECRYPT_START_MS);
+        var rawPct = ((nowServerMs - DECRYPT_START_MS) / spanMs) * 100;
+        var clampedPct = Math.min(100, Math.max(0, rawPct));
+        var formattedPct = clampedPct.toFixed(1);
+
+        elDecryptLabel.textContent = 'DESCRIPTOGRAFANDO NÚCLEO DE MEMÓRIA... ' + formattedPct + '%';
+        elDecryptPct.textContent = formattedPct + '%';
+        elDecryptFill.style.width = formattedPct + '%';
+        elDecryptBar.setAttribute('aria-valuenow', Math.round(clampedPct));
+
+        if (remFloat <= 0) {
+          syncWithServer(true);
+        }
+      }
+
+      // Rotating Typewriter Terminal Logs (every 4.5s)
+      var logIndex = 0;
+      var typeTimer = null;
+      var currentDisplayedLine = LOG_LINES[0];
+
+      function typeLine(text) {
+        if (typeTimer) {
+          clearInterval(typeTimer);
+          typeTimer = null;
+        }
+
+        if (prefersReducedMotion) {
+          elLogActive.textContent = text;
+          currentDisplayedLine = text;
+          return;
+        }
+
+        elLogActive.textContent = '';
+        var idx = 0;
+        typeTimer = setInterval(function () {
+          idx += 2;
+          if (idx >= text.length) {
+            elLogActive.textContent = text;
+            currentDisplayedLine = text;
+            clearInterval(typeTimer);
+            typeTimer = null;
+            return;
+          }
+          elLogActive.textContent = text.slice(0, idx);
+        }, 22);
+      }
+
+      function cycleTerminalLog() {
+        if (isUnlocking) return;
+        elLogPrev.textContent = currentDisplayedLine;
+        logIndex = (logIndex + 1) % LOG_LINES.length;
+        typeLine(LOG_LINES[logIndex]);
+      }
+
+      // Interactive "Testar Frequência" button
+      var probeCount = 0;
+      var burstTimeout = null;
+
+      elTuneBtn.addEventListener('click', function () {
+        if (isUnlocking) return;
+
+        if (!prefersReducedMotion) {
+          document.body.classList.remove('crt-burst');
+          void document.body.offsetWidth;
+          document.body.classList.add('crt-burst');
+          if (burstTimeout) clearTimeout(burstTimeout);
+          burstTimeout = setTimeout(function () {
+            document.body.classList.remove('crt-burst');
+          }, 450);
+        }
+
+        var subcode = PROBE_SUBCODES[probeCount % PROBE_SUBCODES.length];
+        probeCount++;
+
+        elOracleText.textContent =
+          'FREQUÊNCIA BLOQUEADA PELO ORÁCULO — RETORNE ÀS 09H00 PARA INICIAR O TUTORIAL [' + subcode + ']';
+        elOracleBox.classList.add('is-visible');
+
+        playProbeGlitchSound();
+      });
+
+      // Web Audio API Synthesizer: Low Submarine/Server Drone + Soft Rain Noise + 1s Sonar Tick
+      var audioCtx = null;
+      var masterGain = null;
+      var audioActive = false;
+      var sonarInterval = null;
+
+      function createRainNoiseNode(ctx) {
+        var bufferSize = ctx.sampleRate * 3;
+        var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        var output = buffer.getChannelData(0);
+        var b0 = 0, b1 = 0, b2 = 0;
+        for (var i = 0; i < bufferSize; i++) {
+          var white = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.96300 * b1 + white * 0.2965164;
+          b2 = 0.57000 * b2 + white * 1.0526913;
+          output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.04;
+        }
+        var source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+
+        var filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 950;
+        filter.Q.value = 0.7;
+
+        var gain = ctx.createGain();
+        gain.gain.value = 0.24;
+
+        source.connect(filter);
+        filter.connect(gain);
+        source.start(0);
+        return gain;
+      }
+
+      function initAudioGraph() {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return false;
+
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+
+        // Deep submarine/server pulse oscillators
+        var osc1 = audioCtx.createOscillator();
+        var osc2 = audioCtx.createOscillator();
+        var subFilter = audioCtx.createBiquadFilter();
+        var droneGain = audioCtx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.value = 54; // Low A1 server hum
+        osc2.type = 'sine';
+        osc2.frequency.value = 54.6; // Slow 0.6Hz eerie beat modulation
+
+        subFilter.type = 'lowpass';
+        subFilter.frequency.value = 135;
+        subFilter.Q.value = 2.2;
+
+        // Subtle LFO breathing on filter cutoff
+        var lfo = audioCtx.createOscillator();
+        var lfoGain = audioCtx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.18;
+        lfoGain.gain.value = 38;
+        lfo.connect(lfoGain);
+        lfoGain.connect(subFilter.frequency);
+
+        droneGain.gain.value = 0.26;
+
+        osc1.connect(subFilter);
+        osc2.connect(subFilter);
+        subFilter.connect(droneGain);
+        droneGain.connect(masterGain);
+
+        osc1.start();
+        osc2.start();
+        lfo.start();
+
+        // Soft rain static layer
+        var rainNode = createRainNoiseNode(audioCtx);
+        rainNode.connect(masterGain);
+
+        // 1-second sonar tick pulse
+        sonarInterval = setInterval(function () {
+          if (!audioActive || !audioCtx || audioCtx.state !== 'running') return;
+          var now = audioCtx.currentTime;
+          var pingOsc = audioCtx.createOscillator();
+          var pingGain = audioCtx.createGain();
+
+          pingOsc.type = 'sine';
+          pingOsc.frequency.setValueAtTime(1320, now);
+          pingOsc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+
+          pingGain.gain.setValueAtTime(0.0001, now);
+          pingGain.gain.linearRampToValueAtTime(0.055, now + 0.008);
+          pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+          pingOsc.connect(pingGain);
+          pingGain.connect(masterGain);
+
+          pingOsc.start(now);
+          pingOsc.stop(now + 0.28);
+        }, 1000);
+
+        return true;
+      }
+
+      function playProbeGlitchSound() {
+        if (!audioActive || !audioCtx || audioCtx.state !== 'running') return;
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.setValueAtTime(310, now + 0.055);
+        osc.frequency.setValueAtTime(740, now + 0.11);
+
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      function playUnlockChord() {
+        if (!audioActive || !audioCtx || audioCtx.state !== 'running') return;
+        var now = audioCtx.currentTime;
+        var freqs = [440, 554.37, 659.25, 880];
+        freqs.forEach(function (f, idx) {
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.05);
+          g.gain.setValueAtTime(0.0001, now + idx * 0.05);
+          g.gain.linearRampToValueAtTime(0.07, now + idx * 0.05 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now + idx * 0.05);
+          osc.stop(now + 0.62);
+        });
+      }
+
+      elAudioBtn.addEventListener('click', function () {
+        if (!audioCtx) {
+          var ok = initAudioGraph();
+          if (!ok) return;
+        }
+
+        if (!audioActive) {
+          audioCtx.resume();
+          var now = audioCtx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+          masterGain.gain.exponentialRampToValueAtTime(0.85, now + 0.35);
+          audioActive = true;
+          elAudioBtn.setAttribute('aria-pressed', 'true');
+          elAudioIcon.textContent = '🔊';
+          elAudioLabel.textContent = 'Sinal Ativo';
+        } else {
+          var t = audioCtx.currentTime;
+          masterGain.gain.cancelScheduledValues(t);
+          masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), t);
+          masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+          audioActive = false;
+          elAudioBtn.setAttribute('aria-pressed', 'false');
+          elAudioIcon.textContent = '🔇';
+          elAudioLabel.textContent = 'Ativar Áudio do Sinal';
+        }
+      });
+
+      // Background Canvas: Digital Rain + Floating Hex Particles
+      var canvas = document.getElementById('signal-canvas');
+      var ctx2d = canvas.getContext('2d');
+      var HEX_TOKENS = ['0x14', '0x7F', 'LAB01', '0xA9', 'IFJC', '23:57', '0xE2', '0x00', 'SYNC', '0x3C'];
+      var rainDrops = [];
+      var hexParticles = [];
+
+      function resizeCanvas() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        var rainCount = Math.min(95, Math.max(36, Math.floor(w / 18)));
+        rainDrops = [];
+        for (var i = 0; i < rainCount; i++) {
+          rainDrops.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            len: 10 + Math.random() * 22,
+            speed: 2.2 + Math.random() * 4.2,
+            alpha: 0.12 + Math.random() * 0.28
+          });
+        }
+
+        var hexCount = Math.min(28, Math.max(12, Math.floor(w / 55)));
+        hexParticles = [];
+        for (var k = 0; k < hexCount; k++) {
+          hexParticles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            vy: -(0.18 + Math.random() * 0.45),
+            vx: (Math.random() - 0.5) * 0.2,
+            text: HEX_TOKENS[k % HEX_TOKENS.length],
+            gold: k % 4 === 0,
+            alpha: 0.14 + Math.random() * 0.24
+          });
+        }
+      }
+
+      function drawCanvasFrame(animate) {
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        ctx2d.clearRect(0, 0, w, h);
+
+        // Digital Rain Streaks
+        ctx2d.lineWidth = 1;
+        for (var i = 0; i < rainDrops.length; i++) {
+          var r = rainDrops[i];
+          ctx2d.strokeStyle = 'rgba(56, 189, 248, ' + r.alpha + ')';
+          ctx2d.beginPath();
+          ctx2d.moveTo(r.x, r.y);
+          ctx2d.lineTo(r.x - 1.2, r.y + r.len);
+          ctx2d.stroke();
+
+          if (animate) {
+            r.y += r.speed;
+            r.x -= 0.18;
+            if (r.y > h + 25) {
+              r.y = -25;
+              r.x = Math.random() * w;
+            }
+          }
+        }
+
+        // Floating Hex Telemetry Particles
+        ctx2d.font = '11px "Space Mono", monospace';
+        for (var k = 0; k < hexParticles.length; k++) {
+          var p = hexParticles[k];
+          ctx2d.fillStyle = p.gold
+            ? 'rgba(250, 204, 21, ' + p.alpha + ')'
+            : 'rgba(148, 197, 255, ' + p.alpha + ')';
+          ctx2d.fillText(p.text, p.x, p.y);
+
+          if (animate) {
+            p.y += p.vy;
+            p.x += p.vx;
+            if (p.y < -20) {
+              p.y = h + 20;
+              p.x = Math.random() * w;
+            }
+          }
+        }
+
+        if (animate && !isUnlocking) {
+          requestAnimationFrame(function () {
+            drawCanvasFrame(true);
+          });
+        }
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', function () {
+        resizeCanvas();
+        if (prefersReducedMotion) drawCanvasFrame(false);
+      });
+
+      if (prefersReducedMotion) {
+        drawCanvasFrame(false);
+      } else {
+        drawCanvasFrame(true);
+      }
+
+      // Initialize Countdown, Server Sync (every 30s), and Log Rotator (every 4.5s)
+      renderTick();
+      syncWithServer(false);
+      setInterval(renderTick, 250);
+      setInterval(function () {
+        syncWithServer(false);
+      }, 30000);
+      setInterval(cycleTerminalLog, 4500);
+    })();
+  </script>
+</body>
+</html>

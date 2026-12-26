@@ -2,7 +2,9 @@
 import hashlib
 import json
 import os
+import secrets
 import sqlite3
+import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -261,6 +263,44 @@ def init_db() -> None:
             """
         )
 
+        tutorial_col_def = (
+            "BOOLEAN NOT NULL DEFAULT FALSE" if USE_POSTGRES else "INTEGER NOT NULL DEFAULT 0"
+        )
+
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS security_kv (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS used_game_nonces (
+                nonce TEXT PRIMARY KEY,
+                game TEXT NOT NULL,
+                created_ts INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS enigma_attempts (
+                session_key TEXT NOT NULL,
+                enigma_id TEXT NOT NULL,
+                wrong_count INTEGER NOT NULL DEFAULT 0,
+                solved BOOLEAN NOT NULL DEFAULT {bool_false},
+                last_attempt_ts INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (session_key, enigma_id)
+            )
+            """
+        )
+
         cur.execute(
             f"""
             CREATE TABLE IF NOT EXISTS story_progress (
@@ -268,9 +308,12 @@ def init_db() -> None:
                 player_key TEXT NOT NULL,
                 player_name TEXT NOT NULL,
                 chapter_unlocked INTEGER NOT NULL DEFAULT 1,
+                tutorial_done {tutorial_col_def},
                 chapters_completed_json TEXT NOT NULL DEFAULT '[]',
                 artifacts_json TEXT NOT NULL DEFAULT '[]',
                 achievements_json TEXT NOT NULL DEFAULT '[]',
+                enigmas_solved_json TEXT NOT NULL DEFAULT '[]',
+                clues_json TEXT NOT NULL DEFAULT '[]',
                 total_xp INTEGER NOT NULL DEFAULT 0,
                 ending_key TEXT NOT NULL DEFAULT '',
                 updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -293,12 +336,19 @@ def init_db() -> None:
         cur.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_story_player ON story_progress (player_key)"
         )
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_used_game_nonces_ts ON used_game_nonces (created_ts)"
+        )
 
         # Safe migrations for existing DBs
         _ensure_column(cur, "approved_students", "cota", "TEXT NOT NULL DEFAULT 'AC'")
         _ensure_column(cur, "approved_students", "colocacao", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(cur, "freshman_profiles", "personalidade", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(cur, "freshman_profiles", "personalidade_key", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(cur, "used_game_nonces", "created_ts", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(cur, "story_progress", "tutorial_done", tutorial_col_def)
+        _ensure_column(cur, "story_progress", "enigmas_solved_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column(cur, "story_progress", "clues_json", "TEXT NOT NULL DEFAULT '[]'")
         conn.commit()
 
         for k, v in DEFAULT_SETTINGS.items():
@@ -1175,18 +1225,32 @@ def _unique_str_list(items: list[Any]) -> list[str]:
     return result
 
 
+_STORY_PROGRESS_COLS = (
+    "id, player_key, player_name, chapter_unlocked, tutorial_done, "
+    "chapters_completed_json, artifacts_json, achievements_json, "
+    "enigmas_solved_json, clues_json, total_xp, ending_key, updated_at"
+)
+
+
 def _format_story_progress(row: dict[str, Any]) -> dict[str, Any]:
     chapters = _unique_int_list(_parse_json_list(row.get("chapters_completed_json")))
     artifacts = _unique_str_list(_parse_json_list(row.get("artifacts_json")))
     achievements = _unique_str_list(_parse_json_list(row.get("achievements_json")))
+    enigmas = _unique_str_list(_parse_json_list(row.get("enigmas_solved_json")))
+    clues = _unique_str_list(_parse_json_list(row.get("clues_json")))
     return {
         "id": int(row["id"]),
         "player_key": str(row["player_key"]),
         "player_name": str(row["player_name"]),
         "chapter_unlocked": int(row["chapter_unlocked"]),
+        "tutorial_done": bool(row.get("tutorial_done")) or (0 in chapters),
         "chapters_completed": chapters,
         "artifacts": artifacts,
         "achievements": achievements,
+        "enigmas_solved": enigmas,
+        "enigmas_count": len(enigmas),
+        "clues": clues,
+        "clues_count": len(clues),
         "chapters_count": len(chapters),
         "artifacts_count": len(artifacts),
         "total_xp": int(row["total_xp"]),
@@ -1203,16 +1267,22 @@ def save_story_progress(
     achievements: list[str],
     total_xp: int,
     ending_key: str = "",
+    tutorial_done: bool = False,
+    enigmas_solved: list[str] | None = None,
+    clues: list[str] | None = None,
 ) -> dict[str, Any]:
     clean_name = str(player_name or "").strip()[:60]
     player_key = normalize_name(clean_name)
     if not player_key:
         raise ValueError("player_name is required")
 
-    new_chapter_unlocked = max(1, int(chapter_unlocked))
+    new_chapter_unlocked = max(0, min(5, int(chapter_unlocked)))
     new_chapters = _unique_int_list(list(chapters_completed or []))
+    new_tutorial_done = bool(tutorial_done) or (0 in new_chapters)
     new_artifacts = _unique_str_list(list(artifacts or []))
     new_achievements = _unique_str_list(list(achievements or []))
+    new_enigmas = _unique_str_list(list(enigmas_solved or []))
+    new_clues = _unique_str_list(list(clues or []))
     new_total_xp = max(0, int(total_xp))
     new_ending_key = str(ending_key or "").strip()[:60]
 
@@ -1221,9 +1291,7 @@ def save_story_progress(
         cur = conn.cursor()
         cur.execute(
             f"""
-            SELECT id, player_key, player_name, chapter_unlocked,
-                   chapters_completed_json, artifacts_json, achievements_json,
-                   total_xp, ending_key, updated_at
+            SELECT {_STORY_PROGRESS_COLS}
             FROM story_progress
             WHERE player_key = {_ph(1)}
             LIMIT 1
@@ -1234,25 +1302,34 @@ def save_story_progress(
 
         if existing:
             old = _format_story_progress(existing)
-            merged_unlocked = max(old["chapter_unlocked"], new_chapter_unlocked)
+            merged_unlocked = max(0, min(5, max(old["chapter_unlocked"], new_chapter_unlocked)))
             merged_chapters = _unique_int_list(old["chapters_completed"] + new_chapters)
+            merged_tutorial = bool(old["tutorial_done"] or new_tutorial_done or (0 in merged_chapters))
             merged_artifacts = _unique_str_list(old["artifacts"] + new_artifacts)
             merged_achievements = _unique_str_list(old["achievements"] + new_achievements)
+            merged_enigmas = _unique_str_list(old["enigmas_solved"] + new_enigmas)
+            merged_clues = _unique_str_list(old["clues"] + new_clues)
             merged_xp = max(old["total_xp"], new_total_xp)
             merged_ending = new_ending_key or old["ending_key"]
 
+            db_tutorial = merged_tutorial if USE_POSTGRES else (1 if merged_tutorial else 0)
             chapters_json = json.dumps(merged_chapters, ensure_ascii=False)
             artifacts_json = json.dumps(merged_artifacts, ensure_ascii=False)
             achievements_json = json.dumps(merged_achievements, ensure_ascii=False)
+            enigmas_json = json.dumps(merged_enigmas, ensure_ascii=False)
+            clues_json = json.dumps(merged_clues, ensure_ascii=False)
 
             cur.execute(
                 f"""
                 UPDATE story_progress
                 SET player_name = {_ph(1)},
                     chapter_unlocked = {_ph(1)},
+                    tutorial_done = {_ph(1)},
                     chapters_completed_json = {_ph(1)},
                     artifacts_json = {_ph(1)},
                     achievements_json = {_ph(1)},
+                    enigmas_solved_json = {_ph(1)},
+                    clues_json = {_ph(1)},
                     total_xp = {_ph(1)},
                     ending_key = {_ph(1)},
                     updated_at = CURRENT_TIMESTAMP
@@ -1261,9 +1338,12 @@ def save_story_progress(
                 (
                     clean_name,
                     merged_unlocked,
+                    db_tutorial,
                     chapters_json,
                     artifacts_json,
                     achievements_json,
+                    enigmas_json,
+                    clues_json,
                     merged_xp,
                     merged_ending,
                     player_key,
@@ -1271,9 +1351,7 @@ def save_story_progress(
             )
             cur.execute(
                 f"""
-                SELECT id, player_key, player_name, chapter_unlocked,
-                       chapters_completed_json, artifacts_json, achievements_json,
-                       total_xp, ending_key, updated_at
+                SELECT {_STORY_PROGRESS_COLS}
                 FROM story_progress
                 WHERE player_key = {_ph(1)}
                 LIMIT 1
@@ -1282,61 +1360,56 @@ def save_story_progress(
             )
             row = _fetch_one(cur)
         else:
+            db_tutorial = new_tutorial_done if USE_POSTGRES else (1 if new_tutorial_done else 0)
             chapters_json = json.dumps(new_chapters, ensure_ascii=False)
             artifacts_json = json.dumps(new_artifacts, ensure_ascii=False)
             achievements_json = json.dumps(new_achievements, ensure_ascii=False)
+            enigmas_json = json.dumps(new_enigmas, ensure_ascii=False)
+            clues_json = json.dumps(new_clues, ensure_ascii=False)
+
+            insert_vals = (
+                player_key,
+                clean_name,
+                new_chapter_unlocked,
+                db_tutorial,
+                chapters_json,
+                artifacts_json,
+                achievements_json,
+                enigmas_json,
+                clues_json,
+                new_total_xp,
+                new_ending_key,
+            )
 
             if USE_POSTGRES:
                 cur.execute(
-                    """
+                    f"""
                     INSERT INTO story_progress (
-                        player_key, player_name, chapter_unlocked,
+                        player_key, player_name, chapter_unlocked, tutorial_done,
                         chapters_completed_json, artifacts_json, achievements_json,
-                        total_xp, ending_key
+                        enigmas_solved_json, clues_json, total_xp, ending_key
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id, player_key, player_name, chapter_unlocked,
-                              chapters_completed_json, artifacts_json, achievements_json,
-                              total_xp, ending_key, updated_at
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING {_STORY_PROGRESS_COLS}
                     """,
-                    (
-                        player_key,
-                        clean_name,
-                        new_chapter_unlocked,
-                        chapters_json,
-                        artifacts_json,
-                        achievements_json,
-                        new_total_xp,
-                        new_ending_key,
-                    ),
+                    insert_vals,
                 )
                 row = _fetch_one(cur)
             else:
                 cur.execute(
                     """
                     INSERT INTO story_progress (
-                        player_key, player_name, chapter_unlocked,
+                        player_key, player_name, chapter_unlocked, tutorial_done,
                         chapters_completed_json, artifacts_json, achievements_json,
-                        total_xp, ending_key
+                        enigmas_solved_json, clues_json, total_xp, ending_key
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (
-                        player_key,
-                        clean_name,
-                        new_chapter_unlocked,
-                        chapters_json,
-                        artifacts_json,
-                        achievements_json,
-                        new_total_xp,
-                        new_ending_key,
-                    ),
+                    insert_vals,
                 )
                 cur.execute(
-                    """
-                    SELECT id, player_key, player_name, chapter_unlocked,
-                           chapters_completed_json, artifacts_json, achievements_json,
-                           total_xp, ending_key, updated_at
+                    f"""
+                    SELECT {_STORY_PROGRESS_COLS}
                     FROM story_progress
                     WHERE id = ?
                     """,
@@ -1360,9 +1433,7 @@ def get_story_progress(player_name: str) -> dict[str, Any] | None:
         cur = conn.cursor()
         cur.execute(
             f"""
-            SELECT id, player_key, player_name, chapter_unlocked,
-                   chapters_completed_json, artifacts_json, achievements_json,
-                   total_xp, ending_key, updated_at
+            SELECT {_STORY_PROGRESS_COLS}
             FROM story_progress
             WHERE player_key = {_ph(1)}
             LIMIT 1
@@ -1382,10 +1453,8 @@ def get_story_leaderboard(limit: int = 15) -> list[dict[str, Any]]:
     try:
         cur = conn.cursor()
         cur.execute(
-            """
-            SELECT id, player_key, player_name, chapter_unlocked,
-                   chapters_completed_json, artifacts_json, achievements_json,
-                   total_xp, ending_key, updated_at
+            f"""
+            SELECT {_STORY_PROGRESS_COLS}
             FROM story_progress
             """
         )
@@ -1396,9 +1465,257 @@ def get_story_leaderboard(limit: int = 15) -> list[dict[str, Any]]:
     rows.sort(
         key=lambda r: (
             -r["artifacts_count"],
+            -r["enigmas_count"],
             -r["total_xp"],
             r["updated_at"],
         )
     )
     return rows[:max_rows]
 
+
+def get_or_create_secret(key: str, nbytes: int = 32) -> str:
+    clean_key = str(key or "").strip()
+    if not clean_key:
+        raise ValueError("key is required")
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"SELECT value FROM security_kv WHERE key = {_ph(1)}", (clean_key,))
+        row = _fetch_one(cur)
+        if row and row.get("value"):
+            return str(row["value"])
+
+        candidate = secrets.token_hex(max(16, int(nbytes)))
+        if USE_POSTGRES:
+            cur.execute(
+                "INSERT INTO security_kv (key, value, updated_at) VALUES (%s, %s, CURRENT_TIMESTAMP) ON CONFLICT (key) DO NOTHING",
+                (clean_key, candidate),
+            )
+        else:
+            cur.execute(
+                "INSERT OR IGNORE INTO security_kv (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+                (clean_key, candidate),
+            )
+        conn.commit()
+
+        cur.execute(f"SELECT value FROM security_kv WHERE key = {_ph(1)}", (clean_key,))
+        row = _fetch_one(cur)
+        return str(row["value"]) if row and row.get("value") else candidate
+    finally:
+        conn.close()
+
+
+def get_admin_password_hash() -> str | None:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"SELECT value FROM security_kv WHERE key = {_ph(1)}", ("admin_password_hash",))
+        row = _fetch_one(cur)
+        val = str(row["value"]).strip() if row and row.get("value") else ""
+        return val or None
+    finally:
+        conn.close()
+
+
+def set_admin_password_hash(pw_hash: str) -> None:
+    clean_hash = str(pw_hash or "").strip()
+    if not clean_hash:
+        raise ValueError("pw_hash is required")
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        if USE_POSTGRES:
+            cur.execute(
+                """
+                INSERT INTO security_kv (key, value, updated_at)
+                VALUES (%s, %s, CURRENT_TIMESTAMP)
+                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
+                """,
+                ("admin_password_hash", clean_hash),
+            )
+        else:
+            cur.execute(
+                "INSERT OR REPLACE INTO security_kv (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)",
+                ("admin_password_hash", clean_hash),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def consume_game_nonce(nonce: str, game: str) -> bool:
+    clean_nonce = str(nonce or "").strip()[:128]
+    if not clean_nonce:
+        return False
+    clean_game = str(game or "").strip()[:40] or "unknown"
+    now_ts = int(time.time())
+    cutoff_ts = now_ts - 604800
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"DELETE FROM used_game_nonces WHERE created_ts < {_ph(1)}",
+            (cutoff_ts,),
+        )
+        if USE_POSTGRES:
+            cur.execute(
+                """
+                INSERT INTO used_game_nonces (nonce, game, created_ts)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (nonce) DO NOTHING
+                RETURNING nonce
+                """,
+                (clean_nonce, clean_game, now_ts),
+            )
+            inserted = _fetch_one(cur) is not None
+        else:
+            cur.execute(
+                "INSERT OR IGNORE INTO used_game_nonces (nonce, game, created_ts) VALUES (?, ?, ?)",
+                (clean_nonce, clean_game, now_ts),
+            )
+            inserted = cur.rowcount == 1
+        conn.commit()
+        return bool(inserted)
+    finally:
+        conn.close()
+
+
+def get_enigma_attempt_state(session_key: str, enigma_id: str) -> dict[str, Any]:
+    sk = str(session_key or "").strip()[:128]
+    eid = str(enigma_id or "").strip()[:80]
+    if not sk or not eid:
+        return {"wrong_count": 0, "solved": False, "last_attempt_ts": 0}
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT wrong_count, solved, last_attempt_ts
+            FROM enigma_attempts
+            WHERE session_key = {_ph(1)} AND enigma_id = {_ph(1)}
+            """,
+            (sk, eid),
+        )
+        row = _fetch_one(cur)
+        if not row:
+            return {"wrong_count": 0, "solved": False, "last_attempt_ts": 0}
+        return {
+            "wrong_count": int(row["wrong_count"]),
+            "solved": bool(row["solved"]),
+            "last_attempt_ts": int(row["last_attempt_ts"]),
+        }
+    finally:
+        conn.close()
+
+
+def record_enigma_attempt(session_key: str, enigma_id: str, correct: bool, now_ts: int) -> dict[str, Any]:
+    sk = str(session_key or "").strip()[:128]
+    eid = str(enigma_id or "").strip()[:80]
+    if not sk or not eid:
+        raise ValueError("session_key and enigma_id are required")
+
+    ts = int(now_ts)
+    is_correct = bool(correct)
+    db_true = True if USE_POSTGRES else 1
+    db_false = False if USE_POSTGRES else 0
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        if is_correct:
+            cur.execute(
+                f"""
+                INSERT INTO enigma_attempts (session_key, enigma_id, wrong_count, solved, last_attempt_ts)
+                VALUES ({_ph(5)})
+                ON CONFLICT (session_key, enigma_id)
+                DO UPDATE SET solved = {_ph(1)}, last_attempt_ts = {_ph(1)}
+                """,
+                (sk, eid, 0, db_true, ts, db_true, ts),
+            )
+        else:
+            cur.execute(
+                f"""
+                INSERT INTO enigma_attempts (session_key, enigma_id, wrong_count, solved, last_attempt_ts)
+                VALUES ({_ph(5)})
+                ON CONFLICT (session_key, enigma_id)
+                DO UPDATE SET wrong_count = enigma_attempts.wrong_count + 1, last_attempt_ts = {_ph(1)}
+                """,
+                (sk, eid, 1, db_false, ts, ts),
+            )
+
+        cur.execute(
+            f"""
+            SELECT wrong_count, solved, last_attempt_ts
+            FROM enigma_attempts
+            WHERE session_key = {_ph(1)} AND enigma_id = {_ph(1)}
+            """,
+            (sk, eid),
+        )
+        row = _fetch_one(cur)
+        conn.commit()
+        if not row:
+            return {
+                "wrong_count": 0 if is_correct else 1,
+                "solved": is_correct,
+                "last_attempt_ts": ts,
+            }
+        return {
+            "wrong_count": int(row["wrong_count"]),
+            "solved": bool(row["solved"]),
+            "last_attempt_ts": int(row["last_attempt_ts"]),
+        }
+    finally:
+        conn.close()
+
+
+
+
+# --- Segurança: segredos persistentes e nonces de uso único ---
+def _ensure_sec_tables(cur) -> None:
+    cur.execute("CREATE TABLE IF NOT EXISTS security_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    cur.execute("CREATE TABLE IF NOT EXISTS used_nonces (nonce TEXT PRIMARY KEY, created_ts INTEGER NOT NULL)")
+
+
+def get_or_create_secret(key: str, nbytes: int = 32) -> str:
+    import secrets as _s
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        _ensure_sec_tables(cur)
+        cur.execute(f"SELECT value FROM security_kv WHERE key = {_ph(1)}", (key,))
+        row = cur.fetchone()
+        if not row:
+            cur.execute(
+                f"INSERT INTO security_kv (key, value) VALUES ({_ph(2)}) ON CONFLICT (key) DO NOTHING",
+                (key, _s.token_hex(nbytes)),
+            )
+            conn.commit()
+            cur.execute(f"SELECT value FROM security_kv WHERE key = {_ph(1)}", (key,))
+            row = cur.fetchone()
+        return row[0]
+    finally:
+        conn.close()
+
+
+def consume_game_nonce(nonce: str, game: str = "") -> bool:
+    """True só na primeira vez que o nonce é usado (anti-replay)."""
+    import time as _t
+    now = int(_t.time())
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        _ensure_sec_tables(cur)
+        cur.execute(f"DELETE FROM used_nonces WHERE created_ts < {_ph(1)}", (now - 7 * 86400,))
+        cur.execute(
+            f"INSERT INTO used_nonces (nonce, created_ts) VALUES ({_ph(2)}) ON CONFLICT (nonce) DO NOTHING",
+            (f"{game}:{nonce}", now),
+        )
+        ok = cur.rowcount == 1
+        conn.commit()
+        return ok
+    finally:
+        conn.close()

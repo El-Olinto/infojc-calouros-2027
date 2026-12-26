@@ -389,7 +389,10 @@
     timeBarFill.style.width = `${pct}%`;
   }
 
+  let sessionToken = '';
   function startGame() {
+    sessionToken = '';
+    fetch('/api/games/arcade/start', { method: 'POST' }).then(r => r.json()).then(d => { sessionToken = d.session_token || ''; }).catch(() => {});
     ensureAudio();
     savePlayerName(false);
 
@@ -937,6 +940,7 @@
           score,
           bugs_squashed: bugsSquashed,
           max_combo: maxCombo,
+          session_token: sessionToken,
         }),
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
