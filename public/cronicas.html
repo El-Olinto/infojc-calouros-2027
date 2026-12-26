@@ -10,13 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=202706" />
-  <link rel="stylesheet" href="/seasonal.css?v=202707" />
-  <link rel="stylesheet" href="/story-gate.css?v=1" />
-  <link rel="stylesheet" href="/cronicas.css?v=202708" />
-  <link rel="stylesheet" href="/cronicas-fx.css?v=202708" />
-  <script src="/seasonal.js?v=202706"></script>
-  <script src="/story-gate.js?v=1" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=202710" />
+  <link rel="stylesheet" href="/seasonal.css?v=202710" />
+  <link rel="stylesheet" href="/cronicas.css?v=202710" />
+  <link rel="stylesheet" href="/cronicas-fx.css?v=202710" />
+  <script src="/seasonal.js?v=202710"></script>
 </head>
 <body class="cronicas-body">
   <!-- Faixa diagonal dourada estilo Grid SEMADEC -->
@@ -64,6 +62,11 @@
           <span class="sr-only">Volume do áudio</span>
           <input type="range" id="audio-volume" min="0" max="100" value="65" aria-label="Volume do áudio" />
         </label>
+        <button type="button" id="btn-open-dossier" class="story-tool-btn story-dossier-trigger" title="Abrir Dossiê de Pistas">
+          <span aria-hidden="true">📓</span>
+          <span>Dossiê</span>
+          <span id="dossier-count-badge" class="dossier-count-badge" aria-live="polite">0</span>
+        </button>
       </div>
 
       <div class="story-player-bar">
@@ -125,9 +128,18 @@
             <strong class="story-stat-value" id="stat-artifacts">0/13</strong>
           </div>
           <div class="story-stat-pill">
+            <span class="story-stat-label">Enigmas</span>
+            <strong class="story-stat-value" id="stat-enigmas">0/8</strong>
+          </div>
+          <div class="story-stat-pill">
             <span class="story-stat-label">Capítulos</span>
             <strong class="story-stat-value" id="stat-chapters">0/5</strong>
           </div>
+        </div>
+
+        <div class="story-hero-actions">
+          <button type="button" id="btn-hero-start" class="btn btn-gold">Começar Prólogo →</button>
+          <button type="button" id="btn-hero-dossier" class="btn btn-ghost">📓 Abrir Dossiê</button>
         </div>
       </div>
 
@@ -143,6 +155,9 @@
           <span class="story-hud-item" id="hud-xp-label">0 XP</span>
           <span class="story-hud-item" id="hud-progress-label">0%</span>
         </div>
+        <button type="button" id="btn-play-dossier" class="btn btn-ghost btn-sm story-dossier-trigger" title="Consultar Dossiê de Pistas">
+          📓 Dossiê
+        </button>
       </div>
 
       <div class="story-stage card-section" id="story-stage">
@@ -169,6 +184,8 @@
         <div id="story-choices" class="story-choices" aria-label="Escolhas do jogador"></div>
 
         <div id="story-minigame-mount" class="story-minigame-mount" hidden></div>
+
+        <div id="story-enigma-mount" class="story-enigma-mount" hidden></div>
       </div>
     </section>
 
@@ -239,6 +256,27 @@
       </div>
     </div>
 
+    <!-- MODAL DO DOSSIÊ DE PISTAS -->
+    <div id="story-dossier-modal" class="story-modal story-dossier-modal" role="dialog" aria-modal="true" aria-labelledby="story-dossier-title" hidden>
+      <div class="story-modal-backdrop" data-dossier-close></div>
+      <div class="story-modal-card story-dossier-card card-section">
+        <button type="button" id="story-dossier-close" class="story-modal-close" aria-label="Fechar dossiê" data-dossier-close>×</button>
+        <div class="story-modal-badge">
+          <span class="pixel-tag tag-gold">DOSSIÊ INVESTIGATIVO</span>
+        </div>
+        <h2 id="story-dossier-title" class="story-modal-title">📓 Dossiê de Pistas</h2>
+        <p class="story-modal-desc">Cruze pistas catalogadas nos capítulos para resolver enigmas sem depender de chutes.</p>
+        <div class="story-dossier-search-wrap">
+          <label for="story-dossier-search" class="sr-only">Buscar pistas no Dossiê</label>
+          <input type="search" id="story-dossier-search" class="story-dossier-search" placeholder="Filtrar pistas por título, texto ou capítulo..." autocomplete="off" />
+        </div>
+        <div id="story-dossier-list" class="story-dossier-list" role="region" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- TOAST NÃO-BLOQUEANTE DE PISTA / ARTEFATO -->
+    <div id="story-clue-toast" class="story-clue-toast" role="status" aria-live="polite" hidden></div>
+
     <!-- LINHAGEM GRID SEMADEC + FOOTER -->
     <div class="lineage-bar">
       <span>INFO 2024.1</span>
@@ -265,13 +303,15 @@
     </footer>
   </main>
 
-  <script src="/story-audio.js?v=202708"></script>
-  <script src="/story-codex.js?v=202708"></script>
-  <script src="/story-achievements.js?v=202708"></script>
-  <script src="/story-fx.js?v=202708"></script>
-  <script src="/story-minigames.js?v=202708"></script>
-  <script src="/story-data-ch1.js?v=202708"></script>
-  <script src="/story-data-ch2.js?v=202708"></script>
-  <script src="/cronicas.js?v=202708"></script>
+  <script src="/story-audio.js?v=202710"></script>
+  <script src="/story-codex.js?v=202710"></script>
+  <script src="/story-achievements.js?v=202710"></script>
+  <script src="/story-fx.js?v=202710"></script>
+  <script src="/story-enigmas.js?v=202710"></script>
+  <script src="/story-minigames.js?v=202710"></script>
+  <script src="/story-data-ch0.js?v=202710"></script>
+  <script src="/story-data-ch1.js?v=202710"></script>
+  <script src="/story-data-ch2.js?v=202710"></script>
+  <script src="/cronicas.js?v=202710"></script>
 </body>
 </html>

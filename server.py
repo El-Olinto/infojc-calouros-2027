@@ -1144,6 +1144,283 @@ def games_arcade_score(body: ArcadeScoreRequest):
 
 
 # --- Crônicas de Pythos (História) ---
+VALID_STORY_ARTIFACTS = {
+    "chave_lab01",
+    "pincel_neon",
+    "xicara_obsidiana",
+    "fita_dourada",
+    "prisma_logico",
+    "xadrez_real",
+    "regua_prata",
+    "antena_turma",
+    "escudo_empatico",
+    "selo_acordo",
+    "bussola_livre",
+    "lente_futuro",
+    "reliquia_pythos",
+}
+
+STORY_ENIGMAS: dict[str, dict] = {
+    "ch0_porta27": {
+        "answer": "INFO27",
+        "kind": "code",
+        "xp": 120,
+        "success_msg": "Tranca óptica destravada. Bem-vindo ao Laboratório 01.",
+        "hint1": "Combine a sigla do curso técnico com os dois últimos dígitos do ano da turma.",
+        "hint2": "São 4 letras (curso de Informática) seguidas de 2 dígitos (2027).",
+    },
+    "ch1_painel_relogio": {
+        "answer": "5213",
+        "kind": "code",
+        "xp": 150,
+        "success_msg": "Painel de emergência do Rack B estabilizado.",
+        "hint1": "Confira os registros do Dossiê sobre o horário e o código do painel no Laboratório 01.",
+        "hint2": "O código possui exatamente 4 dígitos numéricos.",
+    },
+    "ch1_cifra_fita": {
+        "answer": "ORACULO",
+        "kind": "code",
+        "xp": 160,
+        "success_msg": "Fita Dourada decodificada! A assinatura oculta foi revelada.",
+        "hint1": "Desloque cada letra da cifra 'RUDFXOR' em 3 posições para trás no alfabeto (César -3).",
+        "hint2": "É o título dado à serpente-naja guardiã do IFJC (7 letras, sem acento).",
+    },
+    "ch1_reles_logicos": {
+        "answer": "BETA",
+        "kind": "code",
+        "xp": 180,
+        "success_msg": "Quadro blindado estabilizado pelo relé correto.",
+        "hint1": "Releia os depoimentos dos logs eliminando contradições entre os relés.",
+        "hint2": "Considere apenas o segundo canal do painel lógico (em letras gregas).",
+    },
+    "ch2_sequencia_arquivos": {
+        "answer": "139",
+        "kind": "code",
+        "xp": 170,
+        "success_msg": "Cofre de Partições desbloqueado! Cálculo cirúrgico.",
+        "hint1": "Na progressão 03 → 07 → 15 → 31 → 63, cada termo dobra o anterior e soma 1 (2^n - 1).",
+        "hint2": "Calcule (63 × 2 + 1) e some os 12 arquétipos humanos da turma.",
+    },
+    "ch2_matriz_subpixel": {
+        "answer": "110010011",
+        "kind": "matrix",
+        "xp": 190,
+        "success_msg": "Matriz óptica 3×3 em simetria absoluta! Zero dispersão.",
+        "hint1": "Acenda os 3 nós da diagonal principal e mantenha o canto inferior-esquerdo (L3·C1) desligado.",
+        "hint2": "Com a diagonal acesa, a linha 2 já atingiu meta 1 e a coluna 1 já atingiu meta 1 — preencha L1·C2 e L3·C2.",
+    },
+    "ch2_rota_fantasma": {
+        "answer": "127.0.0.1",
+        "kind": "ip",
+        "xp": 180,
+        "success_msg": "Origem confirmada: interface de loopback! O servidor está falando consigo mesmo.",
+        "hint1": "TTL intacto, 0.00 ms e interface 'lo' indicam tráfego local na própria máquina.",
+        "hint2": "Consulte na Tabela de Rotas do IFJC o endereço reservado ao loopback.",
+    },
+    "ch2_assinatura_espelho": {
+        "answer": "ESPELHO",
+        "kind": "code",
+        "xp": 220,
+        "success_msg": "Arquivo PROTOCOLO_ESPELHO.MEM montado na ROM profunda.",
+        "hint1": "Converta os pares hexadecimais 45 53 50 45 4C 48 4F usando o Cartão Perfurado ASCII do Dossiê.",
+        "hint2": "45=E, 53=S, 50=P... continue a conversão dos 4 bytes restantes para formar uma palavra de 7 letras.",
+    },
+}
+
+_HINT_THRESHOLDS = {1: 3, 2: 5, 3: 7}
+
+
+def _enigma_cooldown_sec(wrong_count: int) -> int:
+    if wrong_count >= 6:
+        return 8
+    if wrong_count >= 4:
+        return 5
+    if wrong_count >= 2:
+        return 3
+    return 0
+
+
+def _enigma_session_key(session_id: str, request: Request) -> str:
+    clean_sid = re.sub(r"[^a-zA-Z0-9_\-:.]", "", str(session_id or "")).strip()[:96]
+    if clean_sid:
+        return "sid:" + db.sha256_hex(clean_sid)[:32]
+    return "ip:" + db.sha256_hex(_client_ip(request))[:32]
+
+
+def _normalize_enigma_answer(raw: str, kind: str) -> str:
+    text = str(raw or "").strip()
+    if kind == "matrix":
+        return re.sub(r"[^01]", "", text)
+    if kind == "ip":
+        return re.sub(r"[^0-9.]", "", text)
+    decomposed = unicodedata.normalize("NFKD", text)
+    ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"[^A-Z0-9]", "", ascii_only.upper())
+
+
+class StoryEnigmaSolveRequest(BaseModel):
+    enigma_id: str = Field(..., min_length=1, max_length=80)
+    answer: str = Field(default="", max_length=200)
+    session_id: str = Field(default="", max_length=128)
+
+
+class StoryEnigmaHintRequest(BaseModel):
+    enigma_id: str = Field(..., min_length=1, max_length=80)
+    tier: int = Field(default=1, ge=1, le=3)
+    session_id: str = Field(default="", max_length=128)
+
+
+@app.post("/api/games/story/enigma/solve")
+def games_story_enigma_solve(body: StoryEnigmaSolveRequest, request: Request):
+    eid = str(body.enigma_id or "").strip()
+    cfg = STORY_ENIGMAS.get(eid)
+    if not cfg:
+        raise HTTPException(status_code=404, detail="Enigma desconhecido.")
+
+    sk = _enigma_session_key(body.session_id, request)
+    now_ts = int(time.time())
+    state = db.get_enigma_attempt_state(sk, eid)
+    wc = int(state["wrong_count"])
+
+    if not state["solved"] and wc >= 2:
+        req_cd = _enigma_cooldown_sec(wc)
+        elapsed = now_ts - int(state["last_attempt_ts"])
+        if elapsed < req_cd:
+            rem = req_cd - elapsed
+            return {
+                "ok": True,
+                "correct": False,
+                "enigma_id": eid,
+                "wrong_attempts": wc,
+                "cooldown_sec": rem,
+                "hint1_unlocked": wc >= _HINT_THRESHOLDS[1],
+                "hint2_unlocked": wc >= _HINT_THRESHOLDS[2],
+                "override_unlocked": wc >= _HINT_THRESHOLDS[3],
+                "xp_awarded": 0,
+                "message": f"Bloqueio anti-chute ativo. Aguarde {rem}s antes de tentar novamente.",
+            }
+
+    submitted = _normalize_enigma_answer(body.answer, cfg["kind"])
+    expected = _normalize_enigma_answer(cfg["answer"], cfg["kind"])
+    is_correct = bool(submitted) and hmac.compare_digest(submitted, expected)
+
+    if is_correct:
+        db.record_enigma_attempt(sk, eid, True, now_ts)
+        xp_awarded = int(cfg["xp"])
+        proof_token = _gsign(
+            {
+                "g": "story_enigma",
+                "eid": eid,
+                "sid": sk,
+                "xp": xp_awarded,
+                "bypassed": False,
+                "ts": now_ts,
+            }
+        )
+        return {
+            "ok": True,
+            "correct": True,
+            "enigma_id": eid,
+            "wrong_attempts": wc,
+            "cooldown_sec": 0,
+            "hint1_unlocked": wc >= _HINT_THRESHOLDS[1],
+            "hint2_unlocked": wc >= _HINT_THRESHOLDS[2],
+            "override_unlocked": wc >= _HINT_THRESHOLDS[3],
+            "xp_awarded": xp_awarded,
+            "proof_token": proof_token,
+            "message": cfg["success_msg"],
+        }
+
+    updated = db.record_enigma_attempt(sk, eid, False, now_ts)
+    new_wc = int(updated["wrong_count"])
+    cooldown = _enigma_cooldown_sec(new_wc)
+    return {
+        "ok": True,
+        "correct": False,
+        "enigma_id": eid,
+        "wrong_attempts": new_wc,
+        "cooldown_sec": cooldown,
+        "hint1_unlocked": new_wc >= _HINT_THRESHOLDS[1],
+        "hint2_unlocked": new_wc >= _HINT_THRESHOLDS[2],
+        "override_unlocked": new_wc >= _HINT_THRESHOLDS[3],
+        "xp_awarded": 0,
+        "message": "Acesso negado. Cruze os dados com as pistas do Dossiê.",
+    }
+
+
+@app.post("/api/games/story/enigma/hint")
+def games_story_enigma_hint(body: StoryEnigmaHintRequest, request: Request):
+    from fastapi.responses import JSONResponse
+
+    eid = str(body.enigma_id or "").strip()
+    cfg = STORY_ENIGMAS.get(eid)
+    if not cfg:
+        raise HTTPException(status_code=404, detail="Enigma desconhecido.")
+
+    tier = int(body.tier)
+    needed = _HINT_THRESHOLDS.get(tier, 3)
+    sk = _enigma_session_key(body.session_id, request)
+    now_ts = int(time.time())
+    state = db.get_enigma_attempt_state(sk, eid)
+    wc = int(state["wrong_count"])
+
+    flags = {
+        "wrong_attempts": wc,
+        "hint1_unlocked": wc >= _HINT_THRESHOLDS[1],
+        "hint2_unlocked": wc >= _HINT_THRESHOLDS[2],
+        "override_unlocked": wc >= _HINT_THRESHOLDS[3],
+    }
+
+    if wc < needed:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "ok": False,
+                "enigma_id": eid,
+                "tier": tier,
+                **flags,
+                "message": f"Protocolo bloqueado. Exige pelo menos {needed} tentativas incorretas (atual: {wc}).",
+            },
+        )
+
+    if tier == 3:
+        db.record_enigma_attempt(sk, eid, True, now_ts)
+        override_token = _gsign(
+            {
+                "g": "story_enigma",
+                "eid": eid,
+                "sid": sk,
+                "xp": 0,
+                "bypassed": True,
+                "ts": now_ts,
+            }
+        )
+        return {
+            "ok": True,
+            "enigma_id": eid,
+            "tier": 3,
+            "bypassed": True,
+            "xp_awarded": 0,
+            "override_token": override_token,
+            "proof_token": override_token,
+            **flags,
+            "message": "Protocolo de Contorno ativado. Acesso liberado em modo de contingência (0 XP).",
+        }
+
+    hint_key = "hint1" if tier == 1 else "hint2"
+    xp_penalty = 15 if tier == 1 else 25
+    hint_text = cfg[hint_key]
+    return {
+        "ok": True,
+        "enigma_id": eid,
+        "tier": tier,
+        "hint": hint_text,
+        "xp_penalty": xp_penalty,
+        **flags,
+        "message": hint_text,
+    }
+
+
 def _sanitize_story_token(text: str, max_len: int = 48) -> str:
     cleaned = re.sub(r"<[^>]*>", "", str(text or ""))
     cleaned = re.sub(r"[\x00-\x1f\x7f<>\"'&`]", "", cleaned)
@@ -1166,13 +1443,40 @@ def _sanitize_story_list(items: list[str] | None, max_items: int = 20, max_len: 
     return result
 
 
+def _parse_story_chapters(items: list[int | str] | None) -> list[int]:
+    result: set[int] = set()
+    for raw in items or []:
+        if isinstance(raw, bool):
+            continue
+        if isinstance(raw, str):
+            val = raw.strip().lower()
+            if val.startswith("ch") and val[2:].isdigit():
+                val = val[2:]
+            if not val.isdigit():
+                continue
+            num = int(val)
+        else:
+            try:
+                num = int(raw)
+            except (TypeError, ValueError):
+                continue
+        if 0 <= num <= 5:
+            result.add(num)
+    return sorted(result)
+
+
 class StoryProgressSaveRequest(BaseModel):
     player_name: str = Field(..., min_length=1, max_length=60)
-    chapter_unlocked: int = 1
-    chapters_completed: list[int] = Field(default_factory=list)
+    chapter_unlocked: int = 0
+    tutorial_done: bool = False
+    chapters_completed: list[int | str] = Field(default_factory=list)
     artifacts: list[str] = Field(default_factory=list)
     achievements: list[str] = Field(default_factory=list)
-    total_xp: int = 0
+    enigmas_solved: list[str] = Field(default_factory=list)
+    clues: list[str] = Field(default_factory=list)
+    endings: list[str] = Field(default_factory=list)
+    total_xp: int | None = None
+    xp: int | None = None
     ending_key: str = ""
 
 
@@ -1193,34 +1497,52 @@ def games_story_save(body: StoryProgressSaveRequest):
             detail="Informe um nome entre 2 e 28 caracteres.",
         )
 
-    if not (1 <= body.chapter_unlocked <= 5):
+    if not (0 <= body.chapter_unlocked <= 5):
         raise HTTPException(
             status_code=400,
-            detail="Capítulo desbloqueado deve estar entre 1 e 5.",
+            detail="Capítulo desbloqueado deve estar entre 0 e 5.",
         )
 
-    if not (0 <= body.total_xp <= 50000):
+    raw_xp = body.total_xp if body.total_xp is not None else (body.xp if body.xp is not None else 0)
+    if not (0 <= raw_xp <= 50000):
         raise HTTPException(
             status_code=400,
             detail="XP total fora do limite permitido (0 a 50000).",
         )
 
-    if len(body.artifacts or []) > 20:
+    if len(body.artifacts or []) > 30:
         raise HTTPException(
             status_code=400,
-            detail="Máximo de 20 artefatos permitidos.",
+            detail="Máximo de 30 artefatos permitidos.",
         )
 
-    if len(body.achievements or []) > 20:
+    if len(body.achievements or []) > 30:
         raise HTTPException(
             status_code=400,
-            detail="Máximo de 20 conquistas permitidas.",
+            detail="Máximo de 30 conquistas permitidas.",
         )
 
-    chapters_completed = sorted({int(c) for c in (body.chapters_completed or []) if 1 <= int(c) <= 5})
-    artifacts = _sanitize_story_list(body.artifacts, max_items=20, max_len=48)
+    chapters_completed = _parse_story_chapters(body.chapters_completed)
+    raw_artifacts = _sanitize_story_list(body.artifacts, max_items=20, max_len=48)
+    artifacts = [a for a in raw_artifacts if a in VALID_STORY_ARTIFACTS]
     achievements = _sanitize_story_list(body.achievements, max_items=20, max_len=48)
+    enigmas_solved = _sanitize_story_list(body.enigmas_solved, max_items=30, max_len=64)
+    clues = _sanitize_story_list(body.clues, max_items=60, max_len=64)
+    endings = _sanitize_story_list(body.endings, max_items=20, max_len=48)
     ending_key = _sanitize_story_token(body.ending_key, max_len=48)
+    if not ending_key and endings:
+        ending_key = endings[-1]
+
+    # Cap baseado nos totais reais da saga (ch0=640, ch1=1765, ch2=3145 -> 5550 XP total)
+    xp_cap = min(
+        50000,
+        300
+        + 800 * max(len(chapters_completed), 1)
+        + 200 * len(artifacts)
+        + 250 * len(enigmas_solved)
+        + 120 * len(achievements),
+    )
+    safe_total_xp = min(int(raw_xp), xp_cap)
 
     saved = db.save_story_progress(
         player_name=player_name,
@@ -1228,8 +1550,12 @@ def games_story_save(body: StoryProgressSaveRequest):
         chapters_completed=chapters_completed,
         artifacts=artifacts,
         achievements=achievements,
-        total_xp=body.total_xp,
+        total_xp=safe_total_xp,
         ending_key=ending_key,
+        tutorial_done=bool(body.tutorial_done) or (0 in chapters_completed),
+        enigmas_solved=enigmas_solved,
+        clues=clues,
+        endings=endings,
     )
     return {
         "ok": True,

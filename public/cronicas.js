@@ -21,6 +21,7 @@
   const SHARE_URL = 'https://infojc-calouros-2027.onrender.com/cronicas';
   const TOTAL_ARTIFACTS = 13;
   const TOTAL_CHAPTERS = 5;
+  const TOTAL_ENIGMAS = 8;
   const TYPEWRITER_MS = 22;
 
   const prefersReducedMotion =
@@ -66,6 +67,35 @@
     return out;
   }
 
+  function generateSessionId() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+    } catch (_) {}
+    return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function normalizeClues(arr) {
+    const out = [];
+    const seen = new Set();
+    if (!Array.isArray(arr)) return out;
+    for (const item of arr) {
+      if (!item || typeof item !== 'object') continue;
+      const id = String(item.id || item.key || '').trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push({
+        id,
+        title: String(item.title || id).trim(),
+        text: String(item.text || item.description || '').trim(),
+        chapter: String(item.chapter || 'ch0').trim(),
+        sceneId: item.sceneId ? String(item.sceneId) : null,
+      });
+    }
+    return out;
+  }
+
   // --- Referências DOM exatas de public/cronicas.html ---
   const dom = {
     navToggle: $('nav-toggle'),
@@ -74,6 +104,8 @@
     btnMusicToggle: $('btn-music-toggle'),
     btnSfxToggle: $('btn-sfx-toggle'),
     audioVolume: $('audio-volume'),
+    btnOpenDossier: $('btn-open-dossier'),
+    dossierCountBadge: $('dossier-count-badge'),
     playerNameInput: $('player-name-input'),
     btnSavePlayer: $('btn-save-player'),
 
@@ -89,10 +121,14 @@
 
     statXp: $('stat-xp'),
     statArtifacts: $('stat-artifacts'),
+    statEnigmas: $('stat-enigmas'),
     statChapters: $('stat-chapters'),
+    btnHeroStart: $('btn-hero-start'),
+    btnHeroDossier: $('btn-hero-dossier'),
     chapterGrid: $('chapter-grid'),
 
     btnBackHub: $('btn-back-hub'),
+    btnPlayDossier: $('btn-play-dossier'),
     hudChapterLabel: $('hud-chapter-label'),
     hudXpLabel: $('hud-xp-label'),
     hudProgressLabel: $('hud-progress-label'),
@@ -107,6 +143,7 @@
     storyNextBtn: $('story-next-btn'),
     storyChoices: $('story-choices'),
     storyMinigameMount: $('story-minigame-mount'),
+    storyEnigmaMount: $('story-enigma-mount'),
 
     artifactGrid: $('artifact-grid'),
     codexGrid: $('codex-grid'),
@@ -123,6 +160,12 @@
     modalHub: $('story-modal-hub'),
     modalCopy: $('story-modal-copy'),
     waLink: $('story-wa-link'),
+
+    dossierModal: $('story-dossier-modal'),
+    dossierClose: $('story-dossier-close'),
+    dossierSearch: $('story-dossier-search'),
+    dossierList: $('story-dossier-list'),
+    clueToast: $('story-clue-toast'),
   };
 
   // --- Menu Mobile ---
@@ -187,16 +230,31 @@
 
   function getChaptersMeta() {
     const raw = getCodex().CHAPTERS;
-    if (Array.isArray(raw) && raw.length) return raw;
+    if (Array.isArray(raw) && raw.length) {
+      return raw.map((val, idx) => {
+        const obj = val && typeof val === 'object' ? val : {};
+        const id = obj.id || obj.key || `ch${obj.num != null ? obj.num : obj.number != null ? obj.number : idx}`;
+        const number = obj.num != null ? obj.num : obj.number != null ? obj.number : parseInt(String(id).replace(/\D/g, ''), 10) || 0;
+        return { ...obj, id, number };
+      });
+    }
     if (raw && typeof raw === 'object') {
-      return Object.entries(raw).map(([id, val]) => ({ id, ...(val || {}) }));
+      return Object.entries(raw)
+        .map(([key, val]) => {
+          const obj = val && typeof val === 'object' ? val : {};
+          const id = obj.id || obj.key || (/^\d+$/.test(key) ? `ch${key}` : key);
+          const number = obj.num != null ? obj.num : obj.number != null ? obj.number : (/^\d+$/.test(key) ? Number(key) : parseInt(String(id).replace(/\D/g, ''), 10) || 0);
+          return { ...obj, id, number };
+        })
+        .sort((a, b) => a.number - b.number);
     }
     return [
-      { id: 'ch1', number: 1, title: 'Capítulo 1: O Portão do Código', description: 'Seu primeiro dia no Campus João Câmara começa com um sinal misterioso no laboratório.' },
-      { id: 'ch2', number: 2, title: 'Capítulo 2: A Sombra do Loop Infinito', description: 'Algo prendeu os sistemas do IFJC em repetição. Quebre o loop com a turma!' },
-      { id: 'ch3', number: 3, title: 'Capítulo 3: A Biblioteca dos Ponteiros', teaser: 'Em breve — Desvende o labirinto da memória.' },
-      { id: 'ch4', number: 4, title: 'Capítulo 4: O Tribunal do Compilador', teaser: 'Em breve — Um erro de sintaxe pode mudar tudo.' },
-      { id: 'ch5', number: 5, title: 'Capítulo 5: O Despertar do Núcleo', teaser: 'Em breve — O clímax da turma INFOJC 2027.1.' },
+      { id: 'ch0', number: 0, title: 'Prólogo: 23h57 — O Eco no Terminal', description: 'Tutorial investigativo sob tempestade no pátio do Campus João Câmara.' },
+      { id: 'ch1', number: 1, title: 'Capítulo 1: O Sinal da Meia-Noite', description: 'Seu primeiro dia no Campus João Câmara começa com um sinal misterioso no laboratório.' },
+      { id: 'ch2', number: 2, title: 'Capítulo 2: O Labirinto dos Dados', description: 'Algo prendeu os sistemas do IFJC em repetição. Quebre o loop com a turma!' },
+      { id: 'ch3', number: 3, title: 'Capítulo 3: A Ponte da Matrícula', teaser: 'Em breve — Desvende os registros da turma.' },
+      { id: 'ch4', number: 4, title: 'Capítulo 4: Noite da SEMADEC', teaser: 'Em breve — Um surto ameaça o placar oficial.' },
+      { id: 'ch5', number: 5, title: 'Capítulo 5: O Primeiro Commit Eterno', teaser: 'Em breve — O clímax da turma INFOJC 2027.1.' },
     ];
   }
 
@@ -237,11 +295,15 @@
   // --- Estado Persistente ---
   function createDefaultState() {
     return {
-      version: 1,
-      currentChapter: 'ch1',
+      version: 2,
+      sessionId: generateSessionId(),
+      tutorialDone: false,
+      currentChapter: 'ch0',
       currentSceneId: null,
       currentSceneIndex: 0,
       artifacts: [],
+      clues: [],
+      enigmasSolved: [],
       chaptersCompleted: [],
       endings: [],
       achievements: [],
@@ -252,21 +314,76 @@
     };
   }
 
+  function hasVeteranProgress(raw) {
+    if (!raw || typeof raw !== 'object') return false;
+    const done = uniqueStrings(raw.chaptersCompleted || raw.chapters_completed);
+    const arts = uniqueStrings(raw.artifacts);
+    const cur = typeof raw.currentChapter === 'string'
+      ? raw.currentChapter
+      : typeof raw.current_chapter === 'string'
+        ? raw.current_chapter
+        : '';
+    const idx = Number(raw.currentSceneIndex || raw.current_scene_index || 0);
+    return (
+      done.includes('ch1') ||
+      done.includes('ch2') ||
+      arts.length > 0 ||
+      ((cur === 'ch1' || cur === 'ch2') && idx > 0)
+    );
+  }
+
   function sanitizeState(raw) {
     const base = createDefaultState();
     if (!raw || typeof raw !== 'object') return base;
+    const chaptersCompleted = uniqueStrings(raw.chaptersCompleted || raw.chapters_completed);
+    const veteran = hasVeteranProgress(raw);
+    const tutorialDone = Boolean(
+      raw.tutorialDone ||
+        raw.tutorial_done ||
+        chaptersCompleted.includes('ch0') ||
+        (raw.flags && raw.flags.tutorialDone)
+    );
+    const rawChapter =
+      typeof raw.currentChapter === 'string' && raw.currentChapter
+        ? raw.currentChapter
+        : typeof raw.current_chapter === 'string' && raw.current_chapter
+          ? raw.current_chapter
+          : '';
+    const defaultChapter = veteran && !rawChapter ? 'ch1' : base.currentChapter;
+    const totalXp =
+      raw.xp != null
+        ? raw.xp
+        : raw.total_xp != null
+          ? raw.total_xp
+          : 0;
     return {
-      version: 1,
-      currentChapter: typeof raw.currentChapter === 'string' && raw.currentChapter ? raw.currentChapter : base.currentChapter,
-      currentSceneId: typeof raw.currentSceneId === 'string' ? raw.currentSceneId : null,
-      currentSceneIndex: Number.isFinite(Number(raw.currentSceneIndex)) ? Math.max(0, Number(raw.currentSceneIndex)) : 0,
+      version: 2,
+      sessionId:
+        typeof raw.sessionId === 'string' && raw.sessionId
+          ? raw.sessionId
+          : typeof raw.session_id === 'string' && raw.session_id
+            ? raw.session_id
+            : base.sessionId,
+      tutorialDone,
+      currentChapter: rawChapter || defaultChapter,
+      currentSceneId:
+        typeof raw.currentSceneId === 'string'
+          ? raw.currentSceneId
+          : typeof raw.current_scene_id === 'string'
+            ? raw.current_scene_id
+            : null,
+      currentSceneIndex: Number.isFinite(Number(raw.currentSceneIndex ?? raw.current_scene_index))
+        ? Math.max(0, Number(raw.currentSceneIndex ?? raw.current_scene_index))
+        : 0,
       artifacts: uniqueStrings(raw.artifacts),
-      chaptersCompleted: uniqueStrings(raw.chaptersCompleted),
+      clues: normalizeClues(raw.clues),
+      enigmasSolved: uniqueStrings(raw.enigmasSolved || raw.enigmas_solved),
+      chaptersCompleted,
       endings: uniqueStrings(raw.endings),
       achievements: uniqueStrings(raw.achievements),
       choices: raw.choices && typeof raw.choices === 'object' && !Array.isArray(raw.choices) ? { ...raw.choices } : {},
       flags: raw.flags && typeof raw.flags === 'object' && !Array.isArray(raw.flags) ? { ...raw.flags } : {},
-      xp: Number.isFinite(Number(raw.xp)) ? Math.max(0, Math.round(Number(raw.xp))) : 0,
+      xp: Number.isFinite(Number(totalXp)) ? Math.max(0, Math.round(Number(totalXp))) : 0,
       updatedAt: raw.updatedAt || null,
     };
   }
@@ -304,6 +421,10 @@
     return clean;
   }
 
+  function mergeClues(localClues, remoteClues) {
+    return normalizeClues([...(Array.isArray(localClues) ? localClues : []), ...(Array.isArray(remoteClues) ? remoteClues : [])]);
+  }
+
   function mergeStates(local, remote) {
     const l = sanitizeState(local);
     const r = sanitizeState(remote);
@@ -312,11 +433,15 @@
     const preferRemote = rTime > lTime;
 
     return {
-      version: 1,
+      version: 2,
+      sessionId: l.sessionId || r.sessionId || generateSessionId(),
+      tutorialDone: Boolean(l.tutorialDone || r.tutorialDone),
       currentChapter: preferRemote ? r.currentChapter : l.currentChapter,
       currentSceneId: preferRemote ? r.currentSceneId : l.currentSceneId,
       currentSceneIndex: preferRemote ? r.currentSceneIndex : l.currentSceneIndex,
       artifacts: uniqueStrings([...l.artifacts, ...r.artifacts]),
+      clues: mergeClues(l.clues, r.clues),
+      enigmasSolved: uniqueStrings([...l.enigmasSolved, ...r.enigmasSolved]),
       chaptersCompleted: uniqueStrings([...l.chaptersCompleted, ...r.chaptersCompleted]),
       endings: uniqueStrings([...l.endings, ...r.endings]),
       achievements: uniqueStrings([...l.achievements, ...r.achievements]),
@@ -325,6 +450,22 @@
       xp: Math.max(l.xp, r.xp),
       updatedAt: new Date(Math.max(lTime, rTime, Date.now())).toISOString(),
     };
+  }
+
+  function getChapterUnlocked() {
+    if (state.chaptersCompleted.includes('ch2')) return 2;
+    if (state.chaptersCompleted.includes('ch1')) return 2;
+    if (state.tutorialDone || state.chaptersCompleted.includes('ch0') || hasVeteranProgress(state)) return 1;
+    return 0;
+  }
+
+  function isChapterUnlocked(chId) {
+    if (chId === 'ch0') return true;
+    if (!getChapterData(chId)) return false;
+    if (hasVeteranProgress(state)) return true;
+    if (chId === 'ch1') return Boolean(state.tutorialDone || state.chaptersCompleted.includes('ch0'));
+    if (chId === 'ch2') return state.chaptersCompleted.includes('ch1') || state.chaptersCompleted.includes('ch2');
+    return true;
   }
 
   // --- Estado em execução ---
@@ -349,6 +490,9 @@
   let typeTimer = null;
   let currentSpeakerId = 'narrator';
   let activeMinigame = false;
+  let activeEnigma = false;
+  let enigmaHandle = null;
+  let toastTimer = null;
   let modalNextChapterId = null;
 
   // --- Áudio ---
@@ -404,7 +548,14 @@
     if (payload.progress && typeof payload.progress === 'object') return payload.progress;
     if (payload.state && typeof payload.state === 'object') return payload.state;
     if (payload.data && typeof payload.data === 'object') return payload.data;
-    if (Array.isArray(payload.artifacts) || Array.isArray(payload.chaptersCompleted) || typeof payload.xp === 'number') {
+    if (
+      Array.isArray(payload.artifacts) ||
+      Array.isArray(payload.chaptersCompleted) ||
+      Array.isArray(payload.chapters_completed) ||
+      Array.isArray(payload.clues) ||
+      typeof payload.xp === 'number' ||
+      typeof payload.total_xp === 'number'
+    ) {
       return payload;
     }
     return null;
@@ -436,20 +587,27 @@
     saveLocalState();
     const playerName = getPlayerName();
     if (!playerName) return false;
+    const chapterUnlocked = getChapterUnlocked();
     try {
       const res = await fetch('/api/games/story/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           player_name: playerName,
+          session_id: state.sessionId,
           reason,
-          xp: state.xp,
-          artifacts: state.artifacts,
-          artifacts_count: state.artifacts.length,
+          chapter_unlocked: chapterUnlocked,
+          tutorial_done: Boolean(state.tutorialDone),
           chapters_completed: state.chaptersCompleted,
           chapters_count: state.chaptersCompleted.length,
+          enigmas_solved: state.enigmasSolved,
+          clues: state.clues,
+          artifacts: state.artifacts,
+          artifacts_count: state.artifacts.length,
           endings: state.endings,
           achievements: state.achievements,
+          total_xp: state.xp,
+          xp: state.xp,
           current_chapter: state.currentChapter,
           current_scene_id: state.currentSceneId,
           current_scene_index: state.currentSceneIndex,
@@ -569,6 +727,182 @@
     });
   }
 
+  // --- Toast não-bloqueante (Pistas & Artefatos) ---
+  function showToast({ badge = 'PISTA', title = '', desc = '', icon = '📓', kind = 'clue', duration = 4200 } = {}) {
+    const el = dom.clueToast;
+    if (!el) return;
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    el.className = `story-clue-toast is-${kind}`;
+    el.innerHTML = `
+      <div class="story-clue-toast-icon" aria-hidden="true">${escapeHtml(icon)}</div>
+      <div class="story-clue-toast-body">
+        <span class="story-clue-toast-badge">${escapeHtml(badge)}</span>
+        <strong class="story-clue-toast-title">${escapeHtml(title)}</strong>
+        ${desc ? `<p class="story-clue-toast-desc">${escapeHtml(desc)}</p>` : ''}
+      </div>
+      <button type="button" class="story-clue-toast-close" aria-label="Fechar aviso">×</button>
+    `;
+    const closeBtn = el.querySelector('.story-clue-toast-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        el.hidden = true;
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+      });
+    }
+    el.hidden = false;
+    toastTimer = setTimeout(() => {
+      if (dom.clueToast) dom.clueToast.hidden = true;
+      toastTimer = null;
+    }, duration);
+  }
+
+  // --- Dossiê de Pistas ---
+  function recordClue(clueObj, chapterId, sceneId = null) {
+    if (!clueObj || typeof clueObj !== 'object') return false;
+    const id = String(clueObj.id || clueObj.key || '').trim();
+    if (!id) return false;
+    if (state.clues.some((c) => c.id === id)) return false;
+
+    const entry = {
+      id,
+      title: String(clueObj.title || id).trim(),
+      text: String(clueObj.text || clueObj.description || '').trim(),
+      chapter: String(clueObj.chapter || chapterId || state.currentChapter || 'ch0').trim(),
+      sceneId: sceneId || (currentScene && currentScene.id) || null,
+    };
+    state.clues.push(entry);
+    updateStats();
+    renderDossier(dom.dossierSearch ? dom.dossierSearch.value : '');
+
+    if (sfxEnabled) safeCall(window.StoryAudio, 'playClue');
+    safeCall(window.StoryFX, 'pulseClue');
+    if (dom.storyStage) {
+      dom.storyStage.classList.remove('is-clue-pulse');
+      void dom.storyStage.offsetWidth;
+      dom.storyStage.classList.add('is-clue-pulse');
+      setTimeout(() => dom.storyStage && dom.storyStage.classList.remove('is-clue-pulse'), 800);
+    }
+
+    showToast({
+      badge: 'NOVA PISTA NO DOSSIÊ',
+      title: entry.title,
+      desc: entry.text.length > 110 ? `${entry.text.slice(0, 107)}…` : entry.text,
+      icon: '📓',
+      kind: 'clue',
+      duration: 5000,
+    });
+
+    checkAchievements('clue');
+    saveToServer('clue');
+    return true;
+  }
+
+  function getChapterDisplayLabel(chId) {
+    const meta = getChaptersMeta().find((c) => c.id === chId);
+    if (meta && meta.title) return meta.title;
+    if (chId === 'ch0') return 'Prólogo: 23h57 — O Eco no Terminal';
+    return String(chId || 'OUTROS').toUpperCase();
+  }
+
+  function renderDossier(query = '') {
+    if (!dom.dossierList) return;
+    const q = String(query || '').trim().toLowerCase();
+    const filtered = q
+      ? state.clues.filter((c) => {
+          const chLabel = getChapterDisplayLabel(c.chapter).toLowerCase();
+          return (
+            c.title.toLowerCase().includes(q) ||
+            c.text.toLowerCase().includes(q) ||
+            c.chapter.toLowerCase().includes(q) ||
+            chLabel.includes(q)
+          );
+        })
+      : state.clues;
+
+    if (!state.clues.length) {
+      dom.dossierList.innerHTML =
+        '<p class="story-empty">Nenhuma pista catalogada ainda. Explore o Prólogo e os capítulos para registrar evidências aqui.</p>';
+      return;
+    }
+    if (!filtered.length) {
+      dom.dossierList.innerHTML = `<p class="story-empty">Nenhuma pista encontrada para “${escapeHtml(query)}”.</p>`;
+      return;
+    }
+
+    const groups = new Map();
+    for (const clue of filtered) {
+      const key = clue.chapter || 'ch0';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(clue);
+    }
+
+    const order = Array.from(groups.keys()).sort((a, b) => {
+      const na = parseInt(String(a).replace(/\D/g, ''), 10);
+      const nb = parseInt(String(b).replace(/\D/g, ''), 10);
+      if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+      return String(a).localeCompare(String(b));
+    });
+
+    dom.dossierList.innerHTML = order
+      .map((chId) => {
+        const items = groups.get(chId) || [];
+        return `
+          <section class="dossier-group">
+            <h3 class="dossier-group-title">${escapeHtml(getChapterDisplayLabel(chId))} <span>(${items.length})</span></h3>
+            <div class="dossier-group-items">
+              ${items
+                .map(
+                  (c) => `
+                  <article class="dossier-clue-card">
+                    <h4>${escapeHtml(c.title)}</h4>
+                    <p>${escapeHtml(c.text)}</p>
+                  </article>
+                `
+                )
+                .join('')}
+            </div>
+          </section>
+        `;
+      })
+      .join('');
+  }
+
+  function openDossier() {
+    if (!dom.dossierModal) return;
+    renderDossier(dom.dossierSearch ? dom.dossierSearch.value : '');
+    dom.dossierModal.hidden = false;
+    if (sfxEnabled) safeCall(window.StoryAudio, 'playClick');
+    if (dom.dossierSearch) {
+      setTimeout(() => {
+        try { dom.dossierSearch.focus(); } catch (_) {}
+      }, 40);
+    }
+  }
+
+  function closeDossier() {
+    if (dom.dossierModal) dom.dossierModal.hidden = true;
+  }
+
+  if (dom.dossierModal) {
+    dom.dossierModal.querySelectorAll('[data-dossier-close]').forEach((el) => {
+      el.addEventListener('click', closeDossier);
+    });
+  }
+  if (dom.dossierSearch) {
+    dom.dossierSearch.addEventListener('input', () => {
+      renderDossier(dom.dossierSearch.value);
+    });
+  }
+  if (dom.btnOpenDossier) dom.btnOpenDossier.addEventListener('click', openDossier);
+  if (dom.btnHeroDossier) dom.btnHeroDossier.addEventListener('click', openDossier);
+  if (dom.btnPlayDossier) dom.btnPlayDossier.addEventListener('click', openDossier);
+
   // --- XP, Artefatos e Conquistas ---
   function addXp(amount) {
     const delta = Math.round(Number(amount) || 0);
@@ -593,12 +927,13 @@
     if (sfxEnabled) safeCall(window.StoryAudio, 'playArtifact');
     safeCall(window.StoryFX, 'burstArtifact', dom.storyFxCanvas || dom.storyStage);
 
-    openModal({
-      badge: 'ARTEFATO COLETADO',
+    showToast({
+      badge: `ARTEFATO COLETADO • +${xpBonus} XP`,
       title: art.name || artifactId,
       desc: art.description || art.lore || '',
-      rewardHtml: `<div class="modal-artifact-glow">${escapeHtml(art.icon || '💎')}</div><p>+${xpBonus} XP</p>`,
-      nextChapterId: null,
+      icon: art.icon || '💎',
+      kind: 'artifact',
+      duration: 5200,
     });
 
     checkAchievements('artifact');
@@ -618,6 +953,7 @@
     if (title && dom.storyObjectivePill) {
       dom.storyObjectivePill.textContent = `🏅 Conquista: ${title}`;
     }
+    if (sfxEnabled) safeCall(window.StoryAudio, 'playAchievement');
     return true;
   }
 
@@ -637,6 +973,8 @@
       } catch (_) {}
     }
 
+    if (state.tutorialDone || state.chaptersCompleted.includes('ch0')) unlockAchievement('tutorial_clear', 'Iniciado das 23h57');
+    if (state.enigmasSolved.length >= 1) unlockAchievement('first_enigma', 'Quebrador de Cifras');
     if (state.artifacts.length >= 1) unlockAchievement('first_artifact', 'Primeiro Artefato');
     if (state.artifacts.length >= 5) unlockAchievement('collector_5', 'Colecionador do IFJC');
     if (state.artifacts.length >= TOTAL_ARTIFACTS) unlockAchievement('all_artifacts', 'Mestre dos 13 Artefatos');
@@ -677,11 +1015,65 @@
     });
   }
 
+  // --- Smart Hero CTA ---
+  function getHeroAction() {
+    const ch0Done = Boolean(state.tutorialDone || state.chaptersCompleted.includes('ch0'));
+    const ch1Done = state.chaptersCompleted.includes('ch1');
+    const ch2Done = state.chaptersCompleted.includes('ch2');
+    const veteran = hasVeteranProgress(state);
+
+    if (!ch0Done && !veteran) {
+      const resumeCh0 = state.currentChapter === 'ch0' && state.currentSceneIndex > 0;
+      return {
+        label: resumeCh0 ? 'Continuar Prólogo →' : 'Começar Prólogo →',
+        chapterId: 'ch0',
+        resume: resumeCh0,
+      };
+    }
+    if (!ch1Done && getChapterData('ch1')) {
+      const resumeCh1 = state.currentChapter === 'ch1' && state.currentSceneIndex > 0;
+      return {
+        label: resumeCh1 ? 'Continuar Capítulo 1 →' : 'Iniciar Capítulo 1 →',
+        chapterId: 'ch1',
+        resume: resumeCh1,
+      };
+    }
+    if (!ch2Done && getChapterData('ch2')) {
+      const resumeCh2 = state.currentChapter === 'ch2' && state.currentSceneIndex > 0;
+      return {
+        label: resumeCh2 ? 'Continuar Capítulo 2 →' : 'Iniciar Capítulo 2 →',
+        chapterId: 'ch2',
+        resume: resumeCh2,
+      };
+    }
+    return {
+      label: 'Explorar Novamente →',
+      chapterId: 'ch0',
+      resume: false,
+    };
+  }
+
+  if (dom.btnHeroStart) {
+    dom.btnHeroStart.addEventListener('click', () => {
+      const action = getHeroAction();
+      if (sfxEnabled) safeCall(window.StoryAudio, 'playClick');
+      startChapter(
+        action.chapterId,
+        action.resume ? state.currentSceneId : null,
+        action.resume ? state.currentSceneIndex : 0
+      );
+    });
+  }
+
   // --- HUD & Stats ---
   function updateStats() {
+    const mainChaptersDone = state.chaptersCompleted.filter((id) => id !== 'ch0').length;
     if (dom.statXp) dom.statXp.textContent = String(state.xp);
     if (dom.statArtifacts) dom.statArtifacts.textContent = `${state.artifacts.length}/${TOTAL_ARTIFACTS}`;
-    if (dom.statChapters) dom.statChapters.textContent = `${state.chaptersCompleted.length}/${TOTAL_CHAPTERS}`;
+    if (dom.statEnigmas) dom.statEnigmas.textContent = `${state.enigmasSolved.length}/${TOTAL_ENIGMAS}`;
+    if (dom.statChapters) dom.statChapters.textContent = `${mainChaptersDone}/${TOTAL_CHAPTERS}`;
+    if (dom.dossierCountBadge) dom.dossierCountBadge.textContent = String(state.clues.length);
+    if (dom.btnHeroStart) dom.btnHeroStart.textContent = getHeroAction().label;
     if (dom.hudXpLabel) dom.hudXpLabel.textContent = `${state.xp} XP`;
     if (dom.hudChapterLabel && currentChapterData) {
       dom.hudChapterLabel.textContent = currentChapterData.title || currentChapterData.id.toUpperCase();
@@ -817,7 +1209,16 @@
       dom.storyMinigameMount.innerHTML = '';
       dom.storyMinigameMount.hidden = true;
     }
+    if (enigmaHandle && typeof enigmaHandle.unmount === 'function') {
+      try { enigmaHandle.unmount(); } catch (_) {}
+      enigmaHandle = null;
+    }
+    if (dom.storyEnigmaMount) {
+      dom.storyEnigmaMount.innerHTML = '';
+      dom.storyEnigmaMount.hidden = true;
+    }
     activeMinigame = false;
+    activeEnigma = false;
   }
 
   function startChapter(chapterId, startSceneId = null, startIndex = 0) {
@@ -827,15 +1228,21 @@
     state.currentChapter = chapterId;
 
     let idx = 0;
-    const preferredStart = startSceneId || data.startScene || null;
+    const preferredStart = startSceneId || null;
     if (preferredStart) {
       const found = findSceneIndexById(data, preferredStart);
       idx = found >= 0 ? found : 0;
     } else if (Number.isFinite(startIndex) && startIndex >= 0 && startIndex < data.scenes.length) {
       idx = startIndex;
+    } else if (data.startScene) {
+      const found = findSceneIndexById(data, data.startScene);
+      idx = found >= 0 ? found : 0;
     }
 
     switchView('play');
+    if (dom.storyFxCanvas) {
+      safeCall(window.StoryFX, 'init', dom.storyFxCanvas);
+    }
     renderScene(idx);
     return true;
   }
@@ -871,27 +1278,44 @@
 
   function completeCurrentChapter(explicitNext = null) {
     const chId = state.currentChapter;
+    const xpReward = chId === 'ch0' ? 150 : 250;
+    if (chId === 'ch0') {
+      state.tutorialDone = true;
+      state.flags.tutorialDone = true;
+    }
     if (!state.chaptersCompleted.includes(chId)) {
       state.chaptersCompleted.push(chId);
-      addXp(250);
+      addXp(xpReward);
     }
+    if (sfxEnabled) safeCall(window.StoryAudio, 'playChapterComplete');
+    safeCall(window.StoryFX, 'burstConfetti');
     checkAchievements('chapter_complete');
     saveToServer('chapter_complete');
     renderMapTab();
     updateStats();
 
-    const nextChapter = explicitNext || (chId === 'ch1' ? 'ch2' : null);
+    const defaultNext = chId === 'ch0' ? 'ch1' : chId === 'ch1' ? 'ch2' : null;
+    const nextChapter = explicitNext || defaultNext;
     const hasNext = Boolean(nextChapter && getChapterData(nextChapter));
 
+    const nextBtnLabel =
+      nextChapter === 'ch1'
+        ? 'Ir para Capítulo 1 →'
+        : nextChapter === 'ch2'
+          ? 'Ir para Capítulo 2 →'
+          : 'Próximo Capítulo →';
+
     openModal({
-      badge: 'CAPÍTULO CONCLUÍDO',
+      badge: chId === 'ch0' ? 'PRÓLOGO CONCLUÍDO' : 'CAPÍTULO CONCLUÍDO',
       title: (currentChapterData && currentChapterData.title) || `${chId.toUpperCase()} Completo!`,
       desc: hasNext
-        ? `Excelente jornada! Você está pronto para avançar para o próximo capítulo da saga.`
-        : `Você concluiu todos os capítulos disponíveis! Os Capítulos 3 a 5 chegam em breve.`,
-      rewardHtml: `<p><strong>+${250} XP</strong> • Artefatos: ${state.artifacts.length}/${TOTAL_ARTIFACTS}</p>`,
+        ? chId === 'ch0'
+          ? 'Calibração concluída! As portas do Laboratório 01 estão abertas para o Capítulo 1.'
+          : 'Excelente jornada! Você está pronto para avançar para o próximo capítulo da saga.'
+        : 'Você concluiu todos os capítulos disponíveis! Os Capítulos 3 a 5 chegam em breve.',
+      rewardHtml: `<p><strong>+${xpReward} XP</strong> • Artefatos: ${state.artifacts.length}/${TOTAL_ARTIFACTS} • Pistas: ${state.clues.length}</p>`,
       nextChapterId: hasNext ? nextChapter : null,
-      nextBtnLabel: nextChapter === 'ch2' ? 'Ir para Capítulo 2 →' : 'Próximo Capítulo →',
+      nextBtnLabel,
     });
   }
 
@@ -907,7 +1331,7 @@
       btn.className = 'story-choice-btn';
       btn.textContent = choice.label || choice.text || `Opção ${idx + 1}`;
       btn.addEventListener('click', () => {
-        if (sfxEnabled) safeCall(window.StoryAudio, 'playClick');
+        if (sfxEnabled) safeCall(window.StoryAudio, 'playChoice');
         const key = (currentScene && currentScene.id) || `${state.currentChapter}_${state.currentSceneIndex}`;
         state.choices[key] = choice.id || choice.value || choice.label || idx;
         if (choice.flag) state.flags[choice.flag] = true;
@@ -949,7 +1373,8 @@
         mount.hidden = true;
         const ok = result === true || (result && result.success !== false);
         if (ok) {
-          addXp((result && result.xp) || cfg.xp || 80);
+          const gainedXp = (result && (result.xp ?? result.bonusXp)) ?? cfg.xp ?? 80;
+          addXp(gainedXp);
           if (cfg.artifact) awardArtifact(cfg.artifact);
           if (cfg.achievement) unlockAchievement(cfg.achievement, cfg.achievement);
           saveToServer('minigame');
@@ -964,6 +1389,78 @@
     }
   }
 
+  function renderEnigma(cfg, scene) {
+    const mount = dom.storyEnigmaMount;
+    if (!mount) return;
+    const eng = window.StoryEnigmas;
+    if (!eng || typeof eng.mount !== 'function') {
+      if (dom.storyNextBtn) dom.storyNextBtn.hidden = false;
+      return;
+    }
+
+    activeEnigma = true;
+    mount.innerHTML = '';
+    mount.hidden = false;
+    if (dom.storyNextBtn) dom.storyNextBtn.hidden = true;
+
+    const context = {
+      clues: state.clues.slice(),
+      sessionId: state.sessionId,
+      onOpenDossier: openDossier,
+    };
+
+    try {
+      enigmaHandle = eng.mount(mount, cfg, context, (result) => {
+        activeEnigma = false;
+        enigmaHandle = null;
+        mount.hidden = true;
+
+        const enigmaId = (result && result.enigmaId) || cfg.id;
+        const bypassed = Boolean(result && result.bypassed);
+        const alreadySolved = enigmaId && state.enigmasSolved.includes(enigmaId);
+
+        if (enigmaId && !alreadySolved) {
+          state.enigmasSolved.push(enigmaId);
+          if (!bypassed) {
+            const xpAward =
+              result && typeof result.xpAwarded === 'number'
+                ? result.xpAwarded
+                : Number(cfg.xp) || 120;
+            addXp(xpAward);
+          }
+        }
+
+        if (sfxEnabled) safeCall(window.StoryAudio, 'playEnigmaSolved');
+        if (cfg.artifact) awardArtifact(cfg.artifact);
+        if (cfg.achievement) unlockAchievement(cfg.achievement, cfg.achievement);
+        checkAchievements('enigma_solved');
+        saveToServer('enigma_solved');
+        updateStats();
+
+        const nextId = (result && result.next) || cfg.onSolveNext || cfg.next || (scene && scene.next);
+        goToNextTarget(nextId);
+      });
+    } catch (_) {
+      activeEnigma = false;
+      enigmaHandle = null;
+      mount.hidden = true;
+      if (dom.storyNextBtn) dom.storyNextBtn.hidden = false;
+    }
+  }
+
+  function triggerGlitchEffect() {
+    if (sfxEnabled) safeCall(window.StoryAudio, 'playGlitch');
+    safeCall(window.StoryFX, 'triggerGlitch');
+    if (dom.storyStage && !prefersReducedMotion) {
+      dom.storyStage.classList.remove('is-glitching');
+      void dom.storyStage.offsetWidth;
+      dom.storyStage.classList.add('is-glitching');
+      setTimeout(() => {
+        if (dom.storyStage) dom.storyStage.classList.remove('is-glitching');
+      }, 650);
+    }
+  }
+
   function renderScene(index) {
     if (!currentChapterData || !currentChapterData.scenes.length) return;
     const safeIdx = Math.max(0, Math.min(index, currentChapterData.scenes.length - 1));
@@ -972,11 +1469,16 @@
 
     state.currentSceneIndex = safeIdx;
     state.currentSceneId = scene.id || null;
+    if (scene.xp && scene.id && !state.flags[`xp_scene_${scene.id}`]) {
+      state.flags[`xp_scene_${scene.id}`] = true;
+      addXp(scene.xp);
+    }
     saveLocalState();
     clearInteractivePanels();
 
     if (dom.storyStage && scene.bg) {
       dom.storyStage.setAttribute('data-bg', scene.bg);
+      safeCall(window.StoryFX, 'setSceneBg', scene.bg);
     }
     if (scene.music && musicEnabled) {
       safeCall(window.StoryAudio, 'startMusic', scene.music);
@@ -995,6 +1497,12 @@
     renderPortrait(speakerId, charObj);
     startTypewriter(scene.text || scene.dialogue || '', speakerId);
 
+    if (scene.glitch || scene.twist) {
+      triggerGlitchEffect();
+    }
+    if (scene.clue) {
+      recordClue(scene.clue, currentChapterData.id, scene.id);
+    }
     if (scene.artifact) {
       awardArtifact(scene.artifact);
     }
@@ -1009,26 +1517,32 @@
 
     if (Array.isArray(scene.choices) && scene.choices.length > 0) {
       renderChoices(scene.choices);
+    } else if (scene.enigma) {
+      renderEnigma(scene.enigma, scene);
     } else if (scene.minigame) {
       renderMinigame(scene.minigame, scene);
     } else if (dom.storyNextBtn) {
       dom.storyNextBtn.hidden = false;
       dom.storyNextBtn.textContent =
-        safeIdx === currentChapterData.scenes.length - 1 ? 'Concluir capítulo →' : 'Continuar →';
+        safeIdx === currentChapterData.scenes.length - 1
+          ? currentChapterData.id === 'ch0'
+            ? 'Concluir Prólogo →'
+            : 'Concluir capítulo →'
+          : 'Continuar →';
     }
 
     updateStats();
   }
 
   function handleAdvance() {
-    if (activeMinigame) return;
+    if (activeMinigame || activeEnigma) return;
     if (isTyping) {
       finishTypewriter();
       return;
     }
     if (!currentScene) return;
     if (Array.isArray(currentScene.choices) && currentScene.choices.length > 0) return;
-    if (currentScene.minigame) return;
+    if (currentScene.minigame || currentScene.enigma) return;
     if (sfxEnabled) safeCall(window.StoryAudio, 'playClick');
     goToNextTarget(currentScene.next);
   }
@@ -1048,29 +1562,38 @@
     dom.chapterGrid.innerHTML = chapters
       .map((ch) => {
         const id = ch.id || `ch${ch.number}`;
-        const completed = state.chaptersCompleted.includes(id);
+        const completed = state.chaptersCompleted.includes(id) || (id === 'ch0' && state.tutorialDone);
         const playable = Boolean(getChapterData(id));
+        const unlocked = playable && isChapterUnlocked(id);
         const isCurrent = state.currentChapter === id && state.currentSceneIndex > 0;
         const badge = completed
           ? '✅ Concluído'
-          : playable
-          ? isCurrent
-            ? '▶️ Em andamento'
-            : '🔓 Disponível'
-          : '🔒 Em breve';
+          : unlocked
+            ? isCurrent
+              ? '▶️ Em andamento'
+              : '🔓 Disponível'
+            : playable
+              ? '🔒 Conclua o Prólogo'
+              : '🔒 Em breve';
+        const numLabel = id === 'ch0' ? 'PRÓLOGO' : `CAPÍTULO ${escapeHtml(ch.number ?? id.replace('ch', ''))}`;
+        const ctaLabel = isCurrent
+          ? 'Continuar'
+          : completed
+            ? 'Jogar novamente'
+            : id === 'ch0'
+              ? 'Começar Prólogo'
+              : 'Jogar';
         return `
-          <article class="chapter-card ${completed ? 'is-done' : ''} ${playable ? 'is-playable' : 'is-locked'}">
+          <article class="chapter-card ${completed ? 'is-done' : ''} ${unlocked ? 'is-playable' : 'is-locked'}">
             <div class="chapter-card-head">
-              <span class="chapter-num">CAPÍTULO ${escapeHtml(ch.number || id.replace('ch', ''))}</span>
+              <span class="chapter-num">${numLabel}</span>
               <span class="chapter-status">${badge}</span>
             </div>
             <h3>${escapeHtml(ch.title || id)}</h3>
             <p>${escapeHtml(ch.description || ch.teaser || 'Novos mistérios do IFJC aguardam por você.')}</p>
             ${
-              playable
-                ? `<button type="button" class="btn btn-gold btn-sm" data-play-ch="${escapeHtml(id)}">${
-                    isCurrent ? 'Continuar' : completed ? 'Jogar novamente' : 'Jogar'
-                  }</button>`
+              unlocked
+                ? `<button type="button" class="btn btn-gold btn-sm" data-play-ch="${escapeHtml(id)}">${ctaLabel}</button>`
                 : ''
             }
           </article>
@@ -1228,6 +1751,55 @@
     }
   }
 
+  // --- Atalhos de Teclado ---
+  function isTypingTarget(target) {
+    if (!target || typeof target !== 'object') return false;
+    const tag = String(target.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(target.isContentEditable);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const typing = isTypingTarget(e.target);
+
+    if (e.key === 'Escape') {
+      if (dom.dossierModal && !dom.dossierModal.hidden) {
+        e.preventDefault();
+        closeDossier();
+        return;
+      }
+      if (dom.modal && !dom.modal.hidden) {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+    }
+
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.key === 'd' || e.key === 'D') {
+      if (dom.dossierModal) {
+        e.preventDefault();
+        if (dom.dossierModal.hidden) openDossier();
+        else closeDossier();
+      }
+      return;
+    }
+
+    const inPlayView = dom.views.play && !dom.views.play.hidden;
+    const modalOpen =
+      (dom.modal && !dom.modal.hidden) || (dom.dossierModal && !dom.dossierModal.hidden);
+    if (inPlayView && !modalOpen && (e.key === ' ' || e.key === 'Enter')) {
+      const targetTag = String((e.target && e.target.tagName) || '').toLowerCase();
+      if (targetTag === 'button' || targetTag === 'a') return;
+      if (!activeMinigame && !activeEnigma) {
+        if (isTyping || (currentScene && !(Array.isArray(currentScene.choices) && currentScene.choices.length) && !currentScene.minigame && !currentScene.enigma)) {
+          e.preventDefault();
+          handleAdvance();
+        }
+      }
+    }
+  });
+
   // --- API Pública ---
   window.StoryEngine = {
     getState: () => ({ ...state }),
@@ -1235,6 +1807,9 @@
     renderScene,
     switchView,
     awardArtifact,
+    recordClue,
+    openDossier,
+    closeDossier,
     unlockAchievement,
     syncFromServer,
     saveToServer,
@@ -1247,6 +1822,7 @@
     syncAudioSettings();
     updateStats();
     renderAllTabs();
+    renderDossier('');
     switchView('hub');
 
     const savedName = getPlayerName();

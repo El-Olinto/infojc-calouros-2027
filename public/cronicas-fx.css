@@ -275,7 +275,180 @@
 }
 
 /* ============================================================================
-   5. ACESSIBILIDADE — REDUCED MOTION
+   5. EFEITOS FORENSES / SCI-FI MYSTERY (GLITCH, CLUE PULSE, CRT, TOAST)
+   ============================================================================ */
+
+@keyframes fxGlitch {
+  0%, 88%, 100% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: none;
+    filter: none;
+  }
+  90% {
+    transform: translate3d(-1.5px, 0, 0) skewX(-2deg);
+    text-shadow: 2px 0 rgba(56, 189, 248, 0.78), -2px 0 rgba(244, 63, 94, 0.72);
+    filter: brightness(1.08);
+  }
+  92% {
+    transform: translate3d(2px, -0.5px, 0) skewX(1.5deg);
+    text-shadow: -2px 0 rgba(56, 189, 248, 0.75), 2px 0 rgba(244, 63, 94, 0.68);
+  }
+  94% {
+    transform: translate3d(-1px, 0.5px, 0);
+    text-shadow: 1.5px 0 rgba(248, 216, 114, 0.65), -1.5px 0 rgba(56, 189, 248, 0.7);
+  }
+  96% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: none;
+    filter: none;
+  }
+}
+
+@keyframes fxGlitchShift {
+  0%, 91%, 100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  92% {
+    opacity: 0.45;
+    transform: translate3d(3px, 0, 0);
+  }
+  93.5% {
+    opacity: 0.25;
+    transform: translate3d(-3px, 0, 0);
+  }
+  95% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fxCluePulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(56, 189, 248, 0.45),
+      0 0 12px rgba(248, 216, 114, 0.18);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(56, 189, 248, 0),
+      0 0 22px rgba(56, 189, 248, 0.42),
+      0 0 10px rgba(248, 216, 114, 0.3);
+  }
+}
+
+@keyframes fxScanlineSweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes fxCooldownPulse {
+  0%,
+  100% {
+    border-color: rgba(245, 158, 11, 0.52);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.22);
+  }
+  50% {
+    border-color: rgba(244, 63, 94, 0.72);
+    box-shadow: 0 0 14px rgba(244, 63, 94, 0.28);
+  }
+}
+
+@keyframes fxToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.fx-glitch {
+  position: relative;
+  display: inline-block;
+  animation: fxGlitch 4.8s steps(2, end) infinite;
+  will-change: transform, text-shadow;
+}
+
+.fx-glitch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 2px,
+    rgba(56, 189, 248, 0.14) 2px,
+    rgba(56, 189, 248, 0.14) 3px
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: fxGlitchShift 4.8s steps(1, end) infinite;
+}
+
+.fx-clue-pulse {
+  animation: fxCluePulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: box-shadow;
+}
+
+.fx-crt-overlay,
+.fx-scanlines {
+  position: relative;
+  isolation: isolate;
+}
+
+.fx-crt-overlay::after,
+.fx-scanlines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.028) 0px,
+    rgba(255, 255, 255, 0.028) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.fx-crt-sweep::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(56, 189, 248, 0.06) 48%,
+    rgba(248, 216, 114, 0.04) 52%,
+    transparent 100%
+  );
+  animation: fxScanlineSweep 7.5s linear infinite;
+}
+
+.fx-cooldown-active {
+  animation: fxCooldownPulse 1.25s ease-in-out infinite;
+}
+
+.fx-toast-enter {
+  animation: fxToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ============================================================================
+   6. ACESSIBILIDADE — REDUCED MOTION
    ============================================================================ */
 
 @media (prefers-reduced-motion: reduce) {
@@ -286,14 +459,21 @@
   .story-next-pulse,
   .rarity-epico,
   .rarity-lendario,
-  .is-locked-glow {
+  .is-locked-glow,
+  .fx-glitch,
+  .fx-glitch::after,
+  .fx-clue-pulse,
+  .fx-crt-sweep::before,
+  .fx-cooldown-active,
+  .fx-toast-enter {
     animation: none !important;
     transition: none !important;
     transform: none !important;
   }
 
   .story-portrait-enter,
-  .story-fade-in {
+  .story-fade-in,
+  .fx-toast-enter {
     opacity: 1 !important;
   }
 

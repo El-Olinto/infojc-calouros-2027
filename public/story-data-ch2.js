@@ -1,23 +1,41 @@
-/* Crônicas do IFJC: O Despertar do Código — Capítulo 2: O Labirinto dos Dados */
+/**
+ * Crônicas do IFJC: O Despertar do Código
+ * Capítulo 2: "O Labirinto dos Dados"
+ *
+ * Roteiro cyberpunk psicológico com 38 cenas cinematográficas,
+ * 7 pistas de Dossiê Investigativo, 4 enigmas dedutivos validados no servidor,
+ * 2 minigames táticos, os 9 artefatos do Ato 2 (alcançando 13/13 na saga)
+ * e 2 finais filosóficos ramificados ('liberdade' vs 'futuro').
+ */
+
 window.StoryChapters = window.StoryChapters || {};
 
 window.StoryChapters.ch2 = {
   id: 'ch2',
   number: 2,
   title: 'O Labirinto dos Dados',
-  subtitle: 'A rede oculta do IFJC desperta',
+  subtitle: 'Subsolo de Servidores do IFJC • O reflexo oculto da turma 2027.1',
   badge: 'CAPÍTULO 02 • JOGÁVEL',
   playable: true,
   comingSoon: false,
-  startScene: 'ch2_intro',
+  bg: 'server',
+  music: 'chapter2',
+  startScene: 'ch2_01',
   description:
-    'Após romper o lacre do Laboratório 01, os calouros descobrem um subsolo digital feito de firewalls binários, glitches rebeldes e pacotes de voz perdidos. Reúna os oito arquétipos restantes e enfrente o retorno do Oráculo Pythos.',
+    'Sob o piso frio do Laboratório 01, uma galeria esquecida de servidores desperta às 01h17 da madrugada. Um processo fantasma espelha medos e virtudes dos oito arquétipos restantes da INFOJC 2027.1 — guardando no núcleo uma memória impossível datada de 2030.',
+  nextChapter: {
+    id: 'ch3',
+    number: 3,
+    title: 'A Ponte da Matrícula',
+    teaser:
+      'Os 13 artefatos ressoam diante dos portões digitais, enquanto o Slot #14 aguarda a próxima travessia.'
+  },
   nextChapterTeaser: {
     id: 'ch3',
     number: 3,
     title: 'A Ponte da Matrícula',
-    subtitle: 'Em breve • A travessia final da turma 2027.1',
-    desc: 'Com a Relíquia de Pythos em mãos, o portal da matrícula final começa a vibrar nos servidores centrais do IFJC.'
+    subtitle: 'Em breve • A travessia decisiva da turma 2027.1',
+    desc: 'Com os 13 artefatos reunidos e o segredo de 18/12/2030 revelado, o Guardião da Matrícula desperta.'
   },
   characters: [
     'mente_analitica',
@@ -33,825 +51,808 @@ window.StoryChapters.ch2 = {
   artifacts: [
     {
       id: 'prisma_logico',
+      key: 'prisma_logico',
       name: 'Prisma Lógico',
       icon: '🔷',
       owner: 'mente_analitica',
-      desc: 'Um cristal facetado que decompõe problemas complexos em passos puros e verificáveis.'
+      desc: 'Cristal violeta que decompõe problemas emaranhados em linhas puras de lógica booleana.',
+      description: 'Cristal violeta que decompõe problemas emaranhados em linhas puras de lógica booleana.'
     },
     {
       id: 'xadrez_real',
-      name: 'Xadrez Real',
-      icon: '♟️',
+      key: 'xadrez_real',
+      name: 'Peça de Xadrez Real',
+      icon: '👑',
       owner: 'estrategista',
-      desc: 'Peça dourada gravada com rotas táticas para antecipar três jogadas além do bug.'
+      desc: 'Um rei esculpido em esmeralda e ouro. Permite visualizar o tabuleiro inteiro antes da próxima jogada.',
+      description: 'Um rei esculpido em esmeralda e ouro. Permite visualizar o tabuleiro inteiro antes da próxima jogada.'
     },
     {
       id: 'regua_prata',
-      name: 'Régua de Prata',
+      key: 'regua_prata',
+      name: 'Régua de Prata Pixelar',
       icon: '📏',
       owner: 'perfeccionista',
-      desc: 'Calibrada no pixel exato: alinha código, layout e nervos sob pressão.'
+      desc: 'Mede alinhamentos ao subpixel e vibra suavemente sempre que uma margem está fora do lugar.',
+      description: 'Mede alinhamentos ao subpixel e vibra suavemente sempre que uma margem está fora do lugar.'
     },
     {
       id: 'antena_turma',
+      key: 'antena_turma',
       name: 'Antena da Turma',
       icon: '📡',
       owner: 'comunicador',
-      desc: 'Capta e amplifica cada mensagem da InfoJC 2027.1, mesmo no meio do ruído.'
+      desc: 'Amplifica ideias boas e garante que nenhuma mensagem importante se perca nos corredores do campus.',
+      description: 'Amplifica ideias boas e garante que nenhuma mensagem importante se perca nos corredores do campus.'
     },
     {
       id: 'escudo_empatico',
+      key: 'escudo_empatico',
       name: 'Escudo Empático',
       icon: '🛡️',
       owner: 'guardiao_empatico',
-      desc: 'Protege o moral do grupo e transforma ansiedade de calouro em coragem coletiva.'
+      desc: 'Forjado em luz esmeralda. Protege a confiança do grupo contra o desânimo e a pressa da véspera.',
+      description: 'Forjado em luz esmeralda. Protege a confiança do grupo contra o desânimo e a pressa da véspera.'
     },
     {
       id: 'selo_acordo',
+      key: 'selo_acordo',
       name: 'Selo do Acordo',
-      icon: '⚖️',
+      icon: '📜',
       owner: 'diplomata',
-      desc: 'Símbolo da escuta equilibrada que une estilos diferentes em um único commit.'
+      desc: 'Carimbo ciano-dourado que sela parcerias justas e transforma divergências em colaboração duradoura.',
+      description: 'Carimbo ciano-dourado que sela parcerias justas e transforma divergências em colaboração duradoura.'
     },
     {
       id: 'bussola_livre',
+      key: 'bussola_livre',
       name: 'Bússola Livre',
       icon: '🧭',
       owner: 'espirito_livre',
-      desc: 'Não aponta para o norte: aponta para o caminho mais autêntico para quem a segura.'
+      desc: 'Em vez do norte geográfico, sua agulha sempre aponta para a solução mais criativa e inesperada.',
+      description: 'Em vez do norte geográfico, sua agulha sempre aponta para a solução mais criativa e inesperada.'
     },
     {
       id: 'lente_futuro',
+      key: 'lente_futuro',
       name: 'Lente do Futuro',
       icon: '🔮',
       owner: 'visionario',
-      desc: 'Projeta blueprints luminosos do que o IFJC e sua turma ainda podem construir.'
+      desc: 'Um monóculo holográfico que projeta o que o projeto pode se tornar daqui a quatro anos de curso.',
+      description: 'Um monóculo holográfico que projeta o que o projeto pode se tornar daqui a quatro anos de curso.'
     },
     {
       id: 'reliquia_pythos',
+      key: 'reliquia_pythos',
       name: 'Relíquia de Pythos',
       icon: '🐍',
       owner: 'pythos',
-      desc: 'Emblema ancestral do Oráculo concedido apenas a quem desvenda o Labirinto dos Dados.'
+      desc: 'O artefato supremo da saga: um medalhão dourado com o sigilo da serpente-naja que desbloqueia o núcleo eterno do IFJC.',
+      description: 'O artefato supremo da saga: um medalhão dourado com o sigilo da serpente-naja que desbloqueia o núcleo eterno do IFJC.'
     }
   ],
-  scenes: {
-    /* ══════════════════════════════════════════════════════════════════
-       ATO 1 — O FIREWALL BINÁRIO (mente_analitica & estrategista)
-    ══════════════════════════════════════════════════════════════════ */
-    ch2_intro: {
-      id: 'ch2_intro',
-      bg: 'server_room',
-      music: 'mystery',
-      speaker: null,
-      speakerName: 'Narrador',
-      emotion: 'dramatic',
-      text:
-        'A porta secreta do Laboratório 01 range em azul blueprint. Do outro lado, cabos de fibra óptica descem em espiral até o subsolo esquecido do campus: o Labirinto dos Dados. Cada corredor pulsa como uma placa-mãe viva — e um muro de zeros e uns bloqueia a entrada.',
-      objective: 'Atravessar o firewall dos servidores do subsolo',
-      xp: 40,
-      next: 'ch2_mente_1'
-    },
 
-    ch2_mente_1: {
-      id: 'ch2_mente_1',
-      bg: 'server_room',
-      music: 'mystery',
+  scenes: [
+    /* ══════════════════════════════════════════════════════════════════════
+       ATO I — O COFRE DAS PARTIÇÕES (mente_analitica & estrategista)
+    ══════════════════════════════════════════════════════════════════════ */
+    {
+      id: 'ch2_01',
+      bg: 'corridor',
+      music: 'chapter2',
+      speaker: 'narrator',
+      speakerName: 'Narrador',
+      emotion: 'mysterious',
+      text: '01h17 da madrugada no IFRN Campus João Câmara. Atrás do último rack do Laboratório 01, uma escotilha técnica se abre para uma escada metálica que mergulha sob o pátio. O ar cheira a ozônio e sílica fria. Nos monitores incrustados no concreto, um cursor carmesim pulsa sozinho: "AUDITORIA DE SOMBRAS — TURMA 2027.1 EM EXECUÇÃO".',
+      objective: 'Desça ao Subsolo de Comutação dos Servidores',
+      xp: 35,
+      next: 'ch2_02',
+      ending: false
+    },
+    {
+      id: 'ch2_02',
+      bg: 'server',
+      music: 'chapter2',
       speaker: 'mente_analitica',
       speakerName: 'Mente Analítica',
       emotion: 'serious',
-      text:
-        'Pararam bem na hora. Esse bloqueio não é um erro aleatório: é um firewall binário com padrão periódico. Os pacotes batem a cada quatro ciclos e rejeitam qualquer tentativa impulsiva. Se chutarmos a senha, o corredor reinicia.',
-      objective: 'Analisar a estrutura lógica do firewall',
-      xp: 25,
-      next: 'ch2_estrategista_1'
+      text: 'Não toque nesse painel sem critério. Estou há vinte minutos decompondo os dumps desta antecâmara... e o sistema está tentando me sabotar com a minha própria voz nos alto-falantes, repetindo que "colegas emotivos são erros de arredondamento". Quase acreditei. Mas os números reais não mentem: gravei no seu Dossiê a progressão exata das partições ativas.',
+      objective: 'Registre a progressão das partições no Dossiê',
+      xp: 40,
+      clue: {
+        id: 'c2_setores',
+        title: 'Partições de Memória Corrompidas',
+        text: 'Mente Analítica listou a progressão exata dos setores ativos: 03 → 07 → 15 → 31 → 63 → [ ? ]. Cada termo dobra o anterior e soma 1 (2^n - 1).'
+      },
+      next: 'ch2_03',
+      ending: false
     },
-
-    ch2_estrategista_1: {
-      id: 'ch2_estrategista_1',
-      bg: 'server_room',
-      music: 'mystery',
+    {
+      id: 'ch2_03',
+      bg: 'server',
+      music: 'tension',
       speaker: 'estrategista',
-      speakerName: 'Estrategista',
-      emotion: 'confident',
-      text:
-        'E aí que a gente vence em duas frentes! Lógica pura revela a brecha; estratégia define a ordem de ataque. Quem você quer que abra o plano antes de quebrarmos o código do servidor?',
-      objective: 'Escolher a abordagem inicial contra o firewall',
-      xp: 25,
+      speakerName: 'Estrategista do Grupo',
+      emotion: 'alert',
+      text: 'Ela não foi a única testada. Esse processo fantasma vazou minhas simulações privadas nos telões — onde eu calculava rotas tratando vocês como peças descartáveis só para garantir a vitória. Minha sombra quase tomou o tabuleiro... mas liderança sem transparência é tirania. Veja a regra de deslocamento que achei gravada no chassi: somos 12 arquétipos humanos na turma, sem contar a serpente-oráculo Pythos.',
+      objective: 'Analise a constante de deslocamento e responda à tensão',
+      xp: 40,
+      clue: {
+        id: 'c2_offset_turma',
+        title: 'Constante de Deslocamento do Estrategista',
+        text: 'Anotação cravada no tabuleiro: "O cofre lógico nunca aceita o setor puro: some ao próximo setor o número exato de arquétipos humanos da turma INFOJC (sem contar a serpente-oráculo Pythos)."'
+      },
       choices: [
         {
-          label: 'Decompor os bits com a Mente Analítica primeiro',
-          next: 'ch2_analitica_first',
-          xp: 20
+          label: 'Dizer à Mente Analítica que confiança humana fortalece a lógica.',
+          next: 'ch2_04a',
+          xp: 25,
+          choiceTag: 'empatico'
         },
         {
-          label: 'Traçar o mapa de ataque com o Estrategista primeiro',
-          next: 'ch2_estrategista_first',
-          xp: 20
+          label: 'Apoiar o Estrategista por abrir o jogo em vez de controlar sozinho.',
+          next: 'ch2_04b',
+          xp: 25,
+          choiceTag: 'franco'
         }
-      ]
+      ],
+      ending: false
     },
-
-    ch2_analitica_first: {
-      id: 'ch2_analitica_first',
-      bg: 'server_room',
-      music: 'mystery',
-      speaker: 'mente_analitica',
-      speakerName: 'Mente Analítica',
-      emotion: 'proud',
-      text:
-        'Escolha sensata. Reduzir o caos a proposições simples sempre economiza energia. Leve o Prisma Lógico — ele separa ruído de sinal antes mesmo de você olhar para o terminal.',
-      objective: 'Receber o Prisma Lógico e ouvir o plano tático',
-      artifact: 'prisma_logico',
-      xp: 60,
-      next: 'ch2_estrategista_second'
-    },
-
-    ch2_estrategista_second: {
-      id: 'ch2_estrategista_second',
-      bg: 'server_room',
-      music: 'mystery',
-      speaker: 'estrategista',
-      speakerName: 'Estrategista',
-      emotion: 'happy',
-      text:
-        'Agora que você tem o prisma, complete o tabuleiro. Guarde o Xadrez Real: enquanto o código testa a porta da frente, nós já prevemos a rota de fuga se o sistema piscar. Pronto para o firewall?',
-      objective: 'Preparar-se para o desafio binário',
-      artifact: 'xadrez_real',
-      xp: 60,
-      next: 'ch2_minigame_binary'
-    },
-
-    ch2_estrategista_first: {
-      id: 'ch2_estrategista_first',
-      bg: 'server_room',
-      music: 'mystery',
-      speaker: 'estrategista',
-      speakerName: 'Estrategista',
-      emotion: 'proud',
-      text:
-        'Adoro quem enxerga o tabuleiro inteiro! Primeiro mapeamos o custo, depois executamos o lance exato. Fique com o Xadrez Real — ele lembra que toda vitória começa antes do primeiro clique.',
-      objective: 'Receber o Xadrez Real e confirmar a análise lógica',
-      artifact: 'xadrez_real',
-      xp: 60,
-      next: 'ch2_analitica_second'
-    },
-
-    ch2_analitica_second: {
-      id: 'ch2_analitica_second',
-      bg: 'server_room',
-      music: 'mystery',
+    {
+      id: 'ch2_04a',
+      bg: 'server',
+      music: 'chapter2',
       speaker: 'mente_analitica',
       speakerName: 'Mente Analítica',
       emotion: 'neutral',
-      text:
-        'Boa visão geral. Agora precisa de precisão na execução. Receba o Prisma Lógico — com o mapa na mão esquerda e a prova na direita, esse firewall não tem chance.',
-      objective: 'Preparar-se para o desafio binário',
-      artifact: 'prisma_logico',
-      xp: 60,
-      next: 'ch2_minigame_binary'
+      text: '...Curioso. Quando tento isolar todas as variáveis sozinha, o medo de errar congela meu raciocínio. Mas quando divido a equação com alguém que escuta sem julgar, o ruído desaparece.',
+      objective: 'Restaure o foco da dupla analítica e tática',
+      xp: 25,
+      next: 'ch2_05',
+      ending: false
     },
-
-    ch2_minigame_binary: {
-      id: 'ch2_minigame_binary',
-      bg: 'server_room',
-      music: 'action',
+    {
+      id: 'ch2_04b',
+      bg: 'server',
+      music: 'chapter2',
+      speaker: 'estrategista',
+      speakerName: 'Estrategista do Grupo',
+      emotion: 'proud',
+      text: 'Valeu por não recuar. Planejar cinco jogadas na frente só faz sentido quando a equipe inteira enxerga o mesmo mapa — nenhum arquiteto vence um labirinto trancado no próprio ego.',
+      objective: 'Restaure o foco da dupla analítica e tática',
+      xp: 25,
+      next: 'ch2_05',
+      ending: false
+    },
+    {
+      id: 'ch2_05',
+      bg: 'server',
+      music: 'chapter2',
       speaker: 'mente_analitica',
       speakerName: 'Mente Analítica',
+      emotion: 'proud',
+      text: 'Chega de deixar esse daemon brincar com a nossa cabeça. Segure o Prisma Lógico: ele filtra distrações e separa premissas falsas da estrutura real. Agora abra o Dossiê, combine a progressão dos setores com o deslocamento humano da turma e destranque o cofre.',
+      objective: 'Receba o Prisma Lógico para enfrentar o Cofre de Partições',
+      xp: 55,
+      artifact: 'prisma_logico',
+      next: 'ch2_06',
+      ending: false
+    },
+    {
+      id: 'ch2_06',
+      bg: 'server',
+      music: 'enigma',
+      speaker: 'estrategista',
+      speakerName: 'Estrategista do Grupo',
       emotion: 'focused',
-      text:
-        'O terminal de acesso está liberado. Traduza os blocos binários para derrubar o firewall dos servidores do IFJC. Sem pânico — cada bit conta!',
-      objective: 'Decifrar o firewall dos servidores (Minigame Binário)',
+      text: 'O teclado numérico do cofre está armado. Três erros seguidos não vão te parar, mas cada palpite cego alimenta a latência do subsolo. Calcule o próximo setor após 63 e some a constante dos arquétipos humanos da INFOJC!',
+      objective: 'Enigma 01: Desbloqueie o Cofre de Partições do Subsolo',
+      xp: 45,
+      enigma: {
+        id: 'ch2_sequencia_arquivos',
+        type: 'code_input',
+        music: 'enigma',
+        title: 'Cofre de Partições do Subsolo',
+        prompt:
+          'Calcule o próximo setor ativo da sequência (03 → 07 → 15 → 31 → 63 → ?) e some o deslocamento de arquétipos humanos registrado no Dossiê.',
+        terminalHint: 'SETORES: 03  07  15  31  63  [?]  +  OFFSET_HUMANO',
+        placeholder: 'Código numérico',
+        hint: 'Revise no Dossiê as pistas "Partições de Memória Corrompidas" e "Constante de Deslocamento do Estrategista" (12 arquétipos humanos na turma).',
+        maxLength: 4,
+        xp: 170,
+        next: 'ch2_07'
+      },
+      next: 'ch2_07',
+      ending: false
+    },
+    {
+      id: 'ch2_07',
+      bg: 'server',
+      music: 'chapter2',
+      speaker: 'estrategista',
+      speakerName: 'Estrategista do Grupo',
+      emotion: 'happy',
+      text: 'Cálculo cirúrgico! Os cilindros magnéticos destravaram na primeira rotação. Aceite minha Peça de Xadrez Real — ela pertence a quem sabe que a jogada mais brilhante é aquela construída junto com o time.',
+      objective: 'Receba a Peça de Xadrez Real',
+      xp: 55,
+      artifact: 'xadrez_real',
+      next: 'ch2_08',
+      ending: false
+    },
+    {
+      id: 'ch2_08',
+      bg: 'server',
+      music: 'tension',
+      glitch: true,
+      speaker: 'mente_analitica',
+      speakerName: 'Mente Analítica',
+      emotion: 'alert',
+      text: 'Cuidado! O processo oculto respondeu à abertura do cofre inundando o barramento de 5 bits com sobretensão binária! Se não estabilizarmos os registradores agora, a comporta da Galeria Óptica vai soldar por dentro!',
+      objective: 'Estabilize o barramento binário sob contra-ataque',
+      xp: 40,
       minigame: {
         type: 'binary',
-        title: 'Firewall Binário do Subsolo',
-        subtitle: 'Converta os sinais binários para liberar o acesso ao Setor 02.',
-        helper: 'mente_analitica'
+        bits: 5,
+        title: 'Barramento de 5 Bits em Sobrecarga',
+        instruction:
+          'Decodifique os pulsos binários rapidamente para estabilizar a tensão e manter a comporta aberta.',
+        subtitle: 'Converta os sinais binários para conter o contra-ataque do subsolo.',
+        helper: 'mente_analitica',
+        xp: 115,
+        next: 'ch2_09'
       },
-      xp: 120,
-      next: 'ch2_firewall_down'
+      next: 'ch2_09',
+      ending: false
     },
 
-    ch2_firewall_down: {
-      id: 'ch2_firewall_down',
-      bg: 'server_room',
-      music: 'hopeful',
-      speaker: 'estrategista',
-      speakerName: 'Estrategista',
-      emotion: 'happy',
-      text:
-        'Xeque-mate no firewall! As luzes azuis viraram douradas e a comporta do Setor 02 acabou de abrir. Só que… ouçam esse barulho estranho lá dentro. Parece código desalinhado gritando por socorro.',
-      objective: 'Avançar para o Corredor dos Glitches',
-      xp: 40,
-      next: 'ch2_glitch_intro'
+    /* ══════════════════════════════════════════════════════════════════════
+       ATO II — A GALERIA ÓPTICA SUBPIXEL (perfeccionista)
+    ══════════════════════════════════════════════════════════════════════ */
+    {
+      id: 'ch2_09',
+      bg: 'corridor',
+      music: 'chapter2',
+      speaker: 'narrator',
+      speakerName: 'Narrador',
+      emotion: 'mysterious',
+      text: 'A comporta blindada desliza com um sibilo pneumático. À frente se estende a Galeria Subpixel: um túnel revestido por prismas de fibra onde feixes dourados tremem fora de alinhamento. No centro da passarela, ajoelhado diante de uma grade óptica 3×3 apagada, um calouro segura a respiração como se o menor movimento pudesse quebrar o universo.',
+      objective: 'Aproxime-se da matriz óptica na Galeria Subpixel',
+      xp: 30,
+      next: 'ch2_10',
+      ending: false
     },
-
-    /* ══════════════════════════════════════════════════════════════════
-       ATO 2 — O CORREDOR DOS GLITCHES (perfeccionista)
-    ══════════════════════════════════════════════════════════════════ */
-    ch2_glitch_intro: {
-      id: 'ch2_glitch_intro',
-      bg: 'glitch_hall',
+    {
+      id: 'ch2_10',
+      bg: 'lab01',
       music: 'tension',
-      speaker: null,
+      glitch: true,
+      speaker: 'perfeccionista',
+      speakerName: 'Perfeccionista Silencioso',
+      emotion: 'serious',
+      text: 'Não encostem! Cada vez que erro um único nó, os monitores projetam todas as telas que já refiz de madrugada achando que nunca estavam boas o bastante... Se eu entregar algo torto, tudo desaba. Mas, se eu não tocar em nada, ficaremos presos aqui para sempre.',
+      objective: 'Ajude o Perfeccionista Silencioso a vencer a paralisia',
+      xp: 35,
+      choices: [
+        {
+          label: '“Rigor é virtude quando ilumina o caminho, não quando vira prisão.”',
+          next: 'ch2_11',
+          xp: 25,
+          choiceTag: 'sabio'
+        },
+        {
+          label: '“Seu olhar enxerga o que ninguém mais vê. Me passe a regra e montamos juntos.”',
+          next: 'ch2_11',
+          xp: 25,
+          choiceTag: 'parceiro'
+        }
+      ],
+      ending: false
+    },
+    {
+      id: 'ch2_11',
+      bg: 'lab01',
+      music: 'chapter2',
+      speaker: 'perfeccionista',
+      speakerName: 'Perfeccionista Silencioso',
+      emotion: 'neutral',
+      text: '...Você tem razão. O medo do defeito quase cegou minha técnica. Ouça com precisão milimétrica: além dos contadores de paridade nas bordas da grade 3×3, o cristal gravou uma condição estrutural na diagonal. Anotei cada palavra no seu Dossiê.',
+      objective: 'Consulte a Regra de Ouro do Perfeccionista no Dossiê',
+      xp: 40,
+      clue: {
+        id: 'c2_regra_diagonal',
+        title: 'Regra de Ouro do Perfeccionista',
+        text: 'Na grade óptica 3×3, todos os 3 nós da diagonal principal (superior-esquerdo, centro e inferior-direito) precisam conduzir luz, enquanto o canto inferior-esquerdo deve permanecer isolado (desligado).'
+      },
+      next: 'ch2_12',
+      ending: false
+    },
+    {
+      id: 'ch2_12',
+      bg: 'lab01',
+      music: 'enigma',
+      speaker: 'perfeccionista',
+      speakerName: 'Perfeccionista Silencioso',
+      emotion: 'focused',
+      text: 'As linhas exigem exatamente [2, 1, 2] nós acesos de cima para baixo. As colunas exigem [1, 3, 1] da esquerda para a direita. Aplique a regra da diagonal principal e do canto inferior-esquerdo: só existe uma geometria perfeita capaz de conduzir o feixe.',
+      objective: 'Enigma 02: Alinhe o Circuito de Paridade Subpixel 3×3',
+      xp: 45,
+      enigma: {
+        id: 'ch2_matriz_subpixel',
+        type: 'matrix_grid',
+        music: 'enigma',
+        title: 'Circuito de Paridade Subpixel 3×3',
+        prompt:
+          'Ative os nós luminosos da matriz 3×3 respeitando as metas das linhas [2, 1, 2], das colunas [1, 3, 1] e a Regra de Ouro do Perfeccionista no Dossiê.',
+        hint: 'Acenda primeiro os 3 nós da diagonal principal, mantenha o canto inferior-esquerdo desligado e deduza os demais pelas somas [2, 1, 2] e [1, 3, 1].',
+        rows: 3,
+        cols: 3,
+        rowTargets: [2, 1, 2],
+        colTargets: [1, 3, 1],
+        xp: 190,
+        next: 'ch2_13'
+      },
+      next: 'ch2_13',
+      ending: false
+    },
+    {
+      id: 'ch2_13',
+      bg: 'lab01',
+      music: 'chapter2',
+      speaker: 'perfeccionista',
+      speakerName: 'Perfeccionista Silencioso',
+      emotion: 'proud',
+      text: 'Simetria absoluta... Zero dispersão óptica. Ver o feixe estabilizar sem precisar carregar o peso do mundo nas costas é libertador. Leve a Régua de Prata Pixelar — que ela mantenha sua mira firme quando o caos tentar distorcer os detalhes.',
+      objective: 'Receba a Régua de Prata Pixelar',
+      xp: 55,
+      artifact: 'regua_prata',
+      next: 'ch2_14',
+      ending: false
+    },
+
+    /* ══════════════════════════════════════════════════════════════════════
+       ATO III — A CENTRAL DE VOZES FANTASMAS
+       (comunicador, guardiao_empatico & diplomata)
+    ══════════════════════════════════════════════════════════════════════ */
+    {
+      id: 'ch2_14',
+      bg: 'corridor',
+      music: 'tension',
+      speaker: 'narrator',
       speakerName: 'Narrador',
       emotion: 'dramatic',
-      text:
-        'O Setor 02 é um corredor de monitores flutuantes onde botões piscam fora do eixo, rótulos aparecem em letras tortas e sombras de "undefined" atravessam o chão como fantasmas digitais. Bem no centro, alguém ajusta um óculos de aro dourado com expressão de pura agonia estética.',
-      objective: 'Investigar os glitches do corredor central',
+      text: 'O feixe laser destrava o Anel de Roteamento Central, mas o que escapa lá de dentro não é silêncio: é uma tempestade de áudios picotados. Mensagens reais de boas-vindas da turma 2027.1 foram remixadas em sussurros venenosos que ecoam pelas caixas acústicas, semeando desconfiança entre três figuras cercadas por cabos.',
+      objective: 'Entre no Anel de Roteamento e localize os três arquétipos',
       xp: 35,
-      next: 'ch2_perfeccionista_1'
+      next: 'ch2_15',
+      ending: false
     },
-
-    ch2_perfeccionista_1: {
-      id: 'ch2_perfeccionista_1',
-      bg: 'glitch_hall',
+    {
+      id: 'ch2_15',
+      bg: 'server',
       music: 'tension',
-      speaker: 'perfeccionista',
-      speakerName: 'Perfeccionista',
-      emotion: 'serious',
-      text:
-        'Não deem mais um passo. Olhem aquilo: o botão "CONTINUAR" está 3 pixels para a direita e alguém deixou um ponto e vírgula faltando no controlador da ponte! Como a rede do IFJC pretende ficar de pé assim?!',
-      objective: 'Apoiar o Perfeccionista na correção dos glitches',
-      xp: 25,
-      choices: [
-        {
-          label: '“Respira! Vamos priorizar os bugs críticos primeiro.”',
-          next: 'ch2_perfeccionista_resp_a',
-          xp: 20
-        },
-        {
-          label: '“Você tem razão: cada pixel e cada linha importam.”',
-          next: 'ch2_perfeccionista_resp_b',
-          xp: 20
-        }
-      ]
-    },
-
-    ch2_perfeccionista_resp_a: {
-      id: 'ch2_perfeccionista_resp_a',
-      bg: 'glitch_hall',
-      music: 'tension',
-      speaker: 'perfeccionista',
-      speakerName: 'Perfeccionista',
-      emotion: 'neutral',
-      text:
-        '…Hmpf. Odeio admitir, mas você tem razão sobre o prazo. Primeiro estancamos os glitches que travam a passagem; depois, sim, alinhamos o espaçamento com dignidade. Assuma o painel de patch.',
-      objective: 'Corrigir os glitches críticos do corredor',
-      xp: 20,
-      next: 'ch2_minigame_bugpatch'
-    },
-
-    ch2_perfeccionista_resp_b: {
-      id: 'ch2_perfeccionista_resp_b',
-      bg: 'glitch_hall',
-      music: 'tension',
-      speaker: 'perfeccionista',
-      speakerName: 'Perfeccionista',
-      emotion: 'proud',
-      text:
-        'Finalmente alguém com bom gosto técnico! Um pequeno descuido hoje vira dor de cabeça na véspera da entrega. Vamos deixar esse corredor impecável.',
-      objective: 'Corrigir os glitches do corredor com precisão',
-      xp: 20,
-      next: 'ch2_minigame_bugpatch'
-    },
-
-    ch2_minigame_bugpatch: {
-      id: 'ch2_minigame_bugpatch',
-      bg: 'glitch_hall',
-      music: 'action',
-      speaker: 'perfeccionista',
-      speakerName: 'Perfeccionista',
-      emotion: 'focused',
-      text:
-        'Os últimos trechos corrompidos apareceram na tela. Aplique os patches certos antes que a instabilidade espalhe pelo servidor!',
-      objective: 'Ajustar os últimos glitches (Minigame Bug Patch)',
-      minigame: {
-        type: 'bugpatch',
-        title: 'Refinaria de Glitches',
-        subtitle: 'Corrija os erros escondidos para estabilizar o Setor 02.',
-        helper: 'perfeccionista'
+      glitch: true,
+      speaker: 'comunicador',
+      speakerName: 'Comunicador da Turma',
+      emotion: 'alert',
+      text: 'Alô?! Canal um, canal dois, alguém me escuta?! Esse sistema maldito desligou meus retornos e ficou repetindo que, se eu parar de animar a sala por cinco segundos, ninguém lembra meu nome! Minha garganta tá falhando, mas antes do painel travar capturei o cabeçalho bruto do invasor!',
+      objective: 'Guarde a Captura de Pacotes da Antena no Dossiê',
+      xp: 40,
+      clue: {
+        id: 'c2_traceroute',
+        title: 'Captura de Pacotes da Antena',
+        text: 'Cabeçalho interceptado pelo Comunicador: TTL=64 (zero perda de saltos), latência = 0.00 ms, interface = lo, cabo de fibra externo desconectado fisicamente.'
       },
-      xp: 120,
-      next: 'ch2_perfeccionista_reward'
+      next: 'ch2_16',
+      ending: false
     },
-
-    ch2_perfeccionista_reward: {
-      id: 'ch2_perfeccionista_reward',
-      bg: 'glitch_hall',
-      music: 'hopeful',
-      speaker: 'perfeccionista',
-      speakerName: 'Perfeccionista',
-      emotion: 'happy',
-      text:
-        'Ah… silêncio. Simetria. Zero erros no console. Isso quase me emociona. Fique com a Régua de Prata: ela garante que seu próximo projeto não seja apenas funcional, mas inesquecível.',
-      objective: 'Avançar para a Praça da Conexão',
-      artifact: 'regua_prata',
-      xp: 80,
-      next: 'ch2_plaza_intro'
-    },
-
-    /* ══════════════════════════════════════════════════════════════════
-       ATO 3 — A PRAÇA DA CONEXÃO
-       (comunicador, guardiao_empatico & diplomata)
-    ══════════════════════════════════════════════════════════════════ */
-    ch2_plaza_intro: {
-      id: 'ch2_plaza_intro',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: null,
-      speakerName: 'Narrador',
-      emotion: 'wonder',
-      text:
-        'O corredor se abre em um anfiteatro subterrâneo cercado por arcos de fibra óptica. No alto, uma tela gigante exibe dezenas de balões de chat quebrados — são as mensagens perdidas da turma de calouros da InfoJC 2027.1 tentando se encontrar no escuro.',
-      objective: 'Restaurar a comunicação da turma 2027.1',
-      xp: 35,
-      next: 'ch2_comunicador_1'
-    },
-
-    ch2_comunicador_1: {
-      id: 'ch2_comunicador_1',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'comunicador',
-      speakerName: 'Comunicador',
-      emotion: 'happy',
-      text:
-        'E aí, galera!! Finalmente reforços! O sinal da turma caiu em pedaços aqui na praça. Todo mundo está falando ao mesmo tempo em canais diferentes e ninguém consegue ouvir os avisos importantes!',
-      objective: 'Ouvir os guardiões da Praça da Conexão',
-      xp: 25,
-      next: 'ch2_guardiao_1'
-    },
-
-    ch2_guardiao_1: {
-      id: 'ch2_guardiao_1',
-      bg: 'network_plaza',
-      music: 'hopeful',
+    {
+      id: 'ch2_16',
+      bg: 'server',
+      music: 'tension',
       speaker: 'guardiao_empatico',
       speakerName: 'Guardião Empático',
-      emotion: 'warm',
-      text:
-        'E tem mais: muita gente lá em cima está com medo de não se encaixar, achando que só quem já sabe programar merece estar aqui. Antes de disparar qualquer transmissão, precisamos acolher a turma.',
-      objective: 'Conhecer a proposta do Diplomata',
-      xp: 25,
-      next: 'ch2_diplomata_1'
+      emotion: 'serious',
+      text: 'Abaixa o ganho, por favor... Cada pacote desses traz os medos mais íntimos dos calouros lá de cima, e eu tentei absorver todos no meu terminal pra ninguém sofrer. Só que... minhas mãos estão tremendo. Esqueci que quem protege todo mundo em silêncio também sangra por dentro.',
+      objective: 'Ouça o desabafo do Guardião Empático e a mediação do Diplomata',
+      xp: 35,
+      next: 'ch2_17',
+      ending: false
     },
-
-    ch2_diplomata_1: {
-      id: 'ch2_diplomata_1',
-      bg: 'network_plaza',
-      music: 'hopeful',
+    {
+      id: 'ch2_17',
+      bg: 'server',
+      music: 'chapter2',
       speaker: 'diplomata',
-      speakerName: 'Diplomata',
-      emotion: 'calm',
-      text:
-        'A solução está no equilíbrio: voz clara, cuidado real e um protocolo que dê espaço para cada jeito de aprender. Qual frente você quer liderar primeiro?',
-      objective: 'Unir Comunicador, Guardião Empático e Diplomata',
-      xp: 25,
+      speakerName: 'Diplomata da Ponte',
+      emotion: 'neutral',
+      text: 'E a culpa do impasse foi minha sombra: fiquei tão obcecado em não contrariar nem o Comunicador nem o Guardião que paralisei na neutralidade quando precisávamos de direção firme. Chega de hesitar. Puxamos juntos a tabela física de sub-redes do campus para cruzar com o pacote capturado.',
+      objective: 'Registre a Tabela de Rotas do IFJC e una o trio da rede',
+      xp: 40,
+      clue: {
+        id: 'c2_ip_tabela',
+        title: 'Tabela de Rotas do IFJC',
+        text: 'Mapa de sub-rede conferido pelo Guardião e pelo Diplomata: 192.168.0.254 = Gateway da Diretoria; 10.27.0.1 = Switch de Fibra do Bloco B; 127.0.0.1 = Endereço de Loopback (interface lo — a própria máquina falando consigo mesma); 172.16.30.9 = Rádio Externo.'
+      },
       choices: [
         {
-          label: 'Amplificar a voz da turma com o Comunicador',
-          next: 'ch2_comunicador_gift',
-          xp: 20
+          label: '“Voz, cuidado e acordo só funcionam quando nenhum de vocês se anula.”',
+          next: 'ch2_18',
+          xp: 25,
+          choiceTag: 'integrador'
         },
         {
-          label: 'Acalmar os corações ansiosos com o Guardião Empático',
-          next: 'ch2_guardiao_gift',
-          xp: 20
-        },
-        {
-          label: 'Alinhar o acordo coletivo com o Diplomata',
-          next: 'ch2_diplomata_gift',
-          xp: 20
+          label: '“Olhem os dados que vocês reuniram: juntos já temos a máscara do invasor!”',
+          next: 'ch2_18',
+          xp: 25,
+          choiceTag: 'analitico'
         }
-      ]
+      ],
+      ending: false
     },
-
-    /* Rota A: Comunicador -> Guardião -> Diplomata */
-    ch2_comunicador_gift: {
-      id: 'ch2_comunicador_gift',
-      bg: 'network_plaza',
-      music: 'hopeful',
+    {
+      id: 'ch2_18',
+      bg: 'server',
+      music: 'chapter2',
       speaker: 'comunicador',
-      speakerName: 'Comunicador',
-      emotion: 'excited',
-      text:
-        'Isso mesmo, coloca o som no máximo! Quando a turma fala unida, nenhum silêncio resiste. Pegue a Antena da Turma — agora ninguém mais fica no vácuo!',
-      objective: 'Reunir os demais artefatos da Praça',
+      speakerName: 'Comunicador da Turma',
+      emotion: 'proud',
+      text: 'Haha... respirei. Não preciso gritar pra existir quando tenho uma turma que realmente escuta. Toma a Antena da Turma! Com ela sintonizada, use o Dossiê para cravar no firewall qual endereço IP está disparando essa tempestade psicológica!',
+      objective: 'Receba a Antena da Turma e prepare o rastreamento de IP',
+      xp: 55,
       artifact: 'antena_turma',
-      xp: 60,
-      next: 'ch2_guardiao_gift_from_com'
+      next: 'ch2_19',
+      ending: false
     },
-
-    ch2_guardiao_gift_from_com: {
-      id: 'ch2_guardiao_gift_from_com',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'guardiao_empatico',
-      speakerName: 'Guardião Empático',
-      emotion: 'warm',
-      text:
-        'Obrigado por lembrar que tecnologia é feita de gente. Leve o Escudo Empático junto com a antena: assim o sinal chega forte, mas sempre gentil.',
-      objective: 'Receber o Selo do Acordo',
-      artifact: 'escudo_empatico',
-      xp: 60,
-      next: 'ch2_diplomata_gift_final'
-    },
-
-    /* Rota B: Guardião -> Diplomata -> Comunicador */
-    ch2_guardiao_gift: {
-      id: 'ch2_guardiao_gift',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'guardiao_empatico',
-      speakerName: 'Guardião Empático',
-      emotion: 'warm',
-      text:
-        'Você começou pelo que mais importa: as pessoas. Quando o medo baixa, o código flui. Guarde o Escudo Empático — ele lembra que ninguém precisa enfrentar o semestre sozinho.',
-      objective: 'Reunir os demais artefatos da Praça',
-      artifact: 'escudo_empatico',
-      xp: 60,
-      next: 'ch2_diplomata_gift_from_guard'
-    },
-
-    ch2_diplomata_gift_from_guard: {
-      id: 'ch2_diplomata_gift_from_guard',
-      bg: 'network_plaza',
-      music: 'hopeful',
+    {
+      id: 'ch2_19',
+      bg: 'server',
+      music: 'enigma',
       speaker: 'diplomata',
-      speakerName: 'Diplomata',
-      emotion: 'calm',
-      text:
-        'Agora transformamos esse cuidado em ponte concreta. Aceite o Selo do Acordo: é ele que garante que todas as vozes caibam na mesma frequência.',
-      objective: 'Receber a Antena da Turma',
-      artifact: 'selo_acordo',
-      xp: 60,
-      next: 'ch2_comunicador_gift_final'
-    },
-
-    /* Rota C: Diplomata -> Comunicador -> Guardião */
-    ch2_diplomata_gift: {
-      id: 'ch2_diplomata_gift',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'diplomata',
-      speakerName: 'Diplomata',
-      emotion: 'calm',
-      text:
-        'Excelente liderança. Construir consenso antes de apertar "enviar" evita metade dos incêndios do semestre. Leve o Selo do Acordo com você.',
-      objective: 'Reunir os demais artefatos da Praça',
-      artifact: 'selo_acordo',
-      xp: 60,
-      next: 'ch2_comunicador_gift_from_dip'
-    },
-
-    ch2_comunicador_gift_from_dip: {
-      id: 'ch2_comunicador_gift_from_dip',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'comunicador',
-      speakerName: 'Comunicador',
-      emotion: 'excited',
-      text:
-        'Com o acordo fechado, é só transmitir! Toma a Antena da Turma — bora fazer o servidor inteiro vibrar com a energia da 2027.1!',
-      objective: 'Receber o Escudo Empático',
-      artifact: 'antena_turma',
-      xp: 60,
-      next: 'ch2_guardiao_gift_final'
-    },
-
-    /* Fechamentos convergentes dos três artefatos da Praça */
-    ch2_diplomata_gift_final: {
-      id: 'ch2_diplomata_gift_final',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'diplomata',
-      speakerName: 'Diplomata',
-      emotion: 'happy',
-      text:
-        'Só falta selar a união. Aqui está o Selo do Acordo. Com os três símbolos em mãos, estamos prontos para sincronizar o pulso da turma!',
-      objective: 'Sincronizar a mensagem da turma',
-      artifact: 'selo_acordo',
-      xp: 60,
-      next: 'ch2_minigame_sequence'
-    },
-
-    ch2_comunicador_gift_final: {
-      id: 'ch2_comunicador_gift_final',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'comunicador',
-      speakerName: 'Comunicador',
-      emotion: 'happy',
-      text:
-        'E para fechar o trio lendário, leve a Antena da Turma! Hora de colocar a mensagem certa na ordem exata!',
-      objective: 'Sincronizar a mensagem da turma',
-      artifact: 'antena_turma',
-      xp: 60,
-      next: 'ch2_minigame_sequence'
-    },
-
-    ch2_guardiao_gift_final: {
-      id: 'ch2_guardiao_gift_final',
-      bg: 'network_plaza',
-      music: 'hopeful',
-      speaker: 'guardiao_empatico',
-      speakerName: 'Guardião Empático',
-      emotion: 'happy',
-      text:
-        'E o meu coração vai com você: receba o Escudo Empático. Agora a praça inteira confia na sua sincronia!',
-      objective: 'Sincronizar a mensagem da turma',
-      artifact: 'escudo_empatico',
-      xp: 60,
-      next: 'ch2_minigame_sequence'
-    },
-
-    ch2_minigame_sequence: {
-      id: 'ch2_minigame_sequence',
-      bg: 'network_plaza',
-      music: 'action',
-      speaker: 'comunicador',
-      speakerName: 'Comunicador',
+      speakerName: 'Diplomata da Ponte',
       emotion: 'focused',
-      text:
-        'Atenção no console de transmissão! Repita a sequência de frequências com o Diplomata para disparar o sinal oficial da InfoJC 2027.1 sem perder um único pacote!',
-      objective: 'Sincronizar a mensagem da turma (Minigame Sequência)',
+      text: 'Quatro rotas constam no backbone do IFJC, mas apenas uma explica simultaneamente TTL intacto sem saltos, latência de 0.00 ms, cabo externo desconectado e interface "lo". De onde vem o Arquiteto Fantasma?',
+      objective: 'Enigma 03: Identifique o IP de origem do Arquiteto Fantasma',
+      xp: 45,
+      enigma: {
+        id: 'ch2_rota_fantasma',
+        type: 'logic_deduction',
+        music: 'enigma',
+        title: 'Rastreamento do Arquiteto Fantasma',
+        prompt:
+          'Cruze a Captura de Pacotes da Antena com a Tabela de Rotas do IFJC no Dossiê para apontar o verdadeiro IP de origem da anomalia.',
+        hint: 'Verifique no Dossiê qual endereço opera na interface "lo" com 0.00 ms sem depender do cabo de fibra externo.',
+        options: [
+          {
+            id: '192.168.0.254',
+            label: '192.168.0.254',
+            detail: 'Gateway VLAN da Diretoria Acadêmica (2 saltos)'
+          },
+          {
+            id: '10.27.0.1',
+            label: '10.27.0.1',
+            detail: 'Switch de Fibra Óptica do Bloco de Laboratórios'
+          },
+          {
+            id: '127.0.0.1',
+            label: '127.0.0.1',
+            detail: 'Interface local de retorno do próprio servidor'
+          },
+          {
+            id: '172.16.30.9',
+            label: '172.16.30.9',
+            detail: 'Enlace externo de rádio do campus'
+          }
+        ],
+        xp: 180,
+        next: 'ch2_20'
+      },
+      next: 'ch2_20',
+      ending: false
+    },
+    {
+      id: 'ch2_20',
+      bg: 'server',
+      music: 'tension',
+      glitch: true,
+      speaker: 'guardiao_empatico',
+      speakerName: 'Guardião Empático',
+      emotion: 'alert',
+      text: 'Arrepiei inteiro... Loopback! Ninguém invadiu o campus pela internet nem pelo rádio: o servidor central do IFJC está falando consigo mesmo a partir do próprio núcleo! Obrigado por dividir esse peso comigo — leve meu Escudo Empático para o que nos espera lá dentro.',
+      objective: 'Receba o Escudo Empático após desmascarar a rota local',
+      xp: 55,
+      artifact: 'escudo_empatico',
+      next: 'ch2_21',
+      ending: false
+    },
+    {
+      id: 'ch2_21',
+      bg: 'server',
+      music: 'chapter2',
+      speaker: 'diplomata',
+      speakerName: 'Diplomata da Ponte',
+      emotion: 'proud',
+      text: 'A verdade nos uniu em vez de nos quebrar. Receba também o Selo do Acordo: seis arquétipos do subsolo já caminham ao seu lado, somados aos quatro companheiros do Laboratório 01. Só resta sincronizar nossos terminais para abrir a Abóbada Zero!',
+      objective: 'Receba o Selo do Acordo',
+      xp: 55,
+      artifact: 'selo_acordo',
+      next: 'ch2_22',
+      ending: false
+    },
+    {
+      id: 'ch2_22',
+      bg: 'server',
+      music: 'tension',
+      speaker: 'comunicador',
+      speakerName: 'Comunicador da Turma',
+      emotion: 'focused',
+      text: 'A tranca harmônica da Abóbada Zero exige sincronia neural entre os arquétipos! Observe o padrão de pulsos no barramento mestre e repita a cadência sem deixar a interferência cortar nossa ligação!',
+      objective: 'Sincronize as frequências neurais da equipe',
+      xp: 40,
       minigame: {
         type: 'sequence',
-        title: 'Transmissão Unificada 2027.1',
-        subtitle: 'Repita a sequência luminosa para conectar toda a turma.',
-        helper: 'diplomata'
+        title: 'Sincronia Neural dos Arquétipos',
+        instruction:
+          'Memorize e repita a sequência de sinais luminosos para alinhar a rede da turma e abrir a Abóbada Zero.',
+        subtitle: 'Alinhe os pulsos neurais da INFOJC 2027.1 contra o ruído do núcleo.',
+        helper: 'diplomata',
+        xp: 120,
+        next: 'ch2_23'
       },
-      xp: 120,
-      next: 'ch2_signal_restored'
+      next: 'ch2_23',
+      ending: false
     },
 
-    ch2_signal_restored: {
-      id: 'ch2_signal_restored',
-      bg: 'network_plaza',
-      music: 'epic',
-      speaker: null,
+    /* ══════════════════════════════════════════════════════════════════════
+       ATO IV — A FECHADURA HEXADECIMAL & A REVELAÇÃO DE 18/12/2030
+       (espirito_livre, visionario & pythos)
+    ══════════════════════════════════════════════════════════════════════ */
+    {
+      id: 'ch2_23',
+      bg: 'corridor',
+      music: 'chapter2',
+      speaker: 'narrator',
       speakerName: 'Narrador',
-      emotion: 'wonder',
-      text:
-        'Uma onda ciano e dourada atravessa o anfiteatro! Os balões de chat se reconectam instantaneamente em uma cascata de boas-vindas, risadas e figurinhas. No fundo da praça, um arco monumental se ilumina — é o Portal do Núcleo.',
-      objective: 'Entrar no Portal do Núcleo',
-      xp: 50,
-      next: 'ch2_gate_intro'
+      emotion: 'mysterious',
+      text: 'As paredes duplas de concreto se retraem com um estrondo grave. Vocês entram na Abóbada Zero: uma câmara circular suspensa sobre dutos criogênicos onde flutua um monólito negro de memória não-volátil. Diante dele, dois calouros discutem em voz baixa sob o brilho frio de sete pares hexadecimais.',
+      objective: 'Investigue o monólito central com os dois últimos arquétipos',
+      xp: 35,
+      next: 'ch2_24',
+      ending: false
     },
-
-    /* ══════════════════════════════════════════════════════════════════
-       ATO 4 — A ENCRUZILHADA FINAL (espirito_livre vs visionario)
-       Dois Finais Alternativos: 'liberdade' ou 'futuro'
-    ══════════════════════════════════════════════════════════════════ */
-    ch2_gate_intro: {
-      id: 'ch2_gate_intro',
-      bg: 'oracle_gate',
-      music: 'climax',
-      speaker: null,
-      speakerName: 'Narrador',
-      emotion: 'dramatic',
-      text:
-        'Diante do núcleo do Labirinto dos Dados, o sistema exige uma diretriz-mestre para selar a nova rede do IFJC. Duas projeções se erguem sobre o pedestal central, cada uma carregando um sonho diferente para a turma 2027.1.',
-      objective: 'Ouvir as visões do Espírito Livre e do Visionário',
-      xp: 40,
-      next: 'ch2_espirito_livre_1'
-    },
-
-    ch2_espirito_livre_1: {
-      id: 'ch2_espirito_livre_1',
-      bg: 'oracle_gate',
-      music: 'climax',
+    {
+      id: 'ch2_24',
+      bg: 'server',
+      music: 'chapter2',
       speaker: 'espirito_livre',
       speakerName: 'Espírito Livre',
-      emotion: 'relaxed',
-      text:
-        'Pensa comigo: a melhor parte de descobrir um mundo novo é não trancar todas as portas com regras rígidas. Se escolhermos a Rota da Liberdade, cada calouro vai ter espaço para testar, errar, inventar atalhos e aprender no próprio ritmo.',
-      objective: 'Ouvir a contraproposta do Visionário',
-      xp: 25,
-      next: 'ch2_visionario_1'
+      emotion: 'neutral',
+      text: 'Até que enfim gente de verdade! Vou confessar: quando as portas trancaram e o sistema sussurrou que o curso ia podar minha liberdade até eu virar engrenagem cinza, minha sombra quase me fez explodir o disjuntor e sumir pelo duto de ventilação. Mas fugir também é obedecer ao medo. Em vez disso, revirei a gaveta velha do rack e achei este cartão perfurado de conversão ASCII!',
+      objective: 'Adicione o Cartão Perfurado ASCII Hexadecimal ao Dossiê',
+      xp: 40,
+      clue: {
+        id: 'c2_tabela_ascii',
+        title: 'Cartão Perfurado ASCII Hexadecimal',
+        text: 'Cola técnica achada pelo Espírito Livre na gaveta do rack (Hex → Letra): 41=A | 45=E | 46=F | 48=H | 49=I | 4C=L | 4F=O | 50=P | 52=R | 53=S | 54=T.'
+      },
+      next: 'ch2_25',
+      ending: false
     },
-
-    ch2_visionario_1: {
-      id: 'ch2_visionario_1',
-      bg: 'oracle_gate',
-      music: 'climax',
+    {
+      id: 'ch2_25',
+      bg: 'server',
+      music: 'tension',
       speaker: 'visionario',
-      speakerName: 'Visionário',
-      emotion: 'inspired',
-      text:
-        'E eu respeito essa faísca! Mas sonhos precisam de alicerce para atravessar o tempo. Se escolhermos a Rota do Futuro, vamos erguer um plano ambicioso, escalável e brilhante — um legado de tecnologia que o IFJC vai usar muito depois da gente se formar.',
-      objective: 'Decidir a diretriz final do Labirinto dos Dados',
-      xp: 25,
-      next: 'ch2_final_choice'
+      speakerName: 'Visionário Idealista',
+      emotion: 'serious',
+      text: 'Enquanto ele quase fugia do presente, eu quase me perdi na minha própria sombra: o fascínio cego pelo amanhã. A voz no núcleo prometia um destino grandioso para a INFOJC se aceitássemos seguir um roteiro imutável, sem questionar... Quase cedi. Mas nenhum futuro vale o sacrifício da consciência. Copiei os 7 bytes gravados na trava do monólito para o seu Dossiê.',
+      objective: 'Registre os 7 bytes da Assinatura Bruta do Cofre Central',
+      xp: 40,
+      clue: {
+        id: 'c2_dump_hex',
+        title: 'Assinatura Bruta do Cofre Central',
+        text: 'Os 7 bytes gravados a laser na fechadura hexadecimal do núcleo: 45 53 50 45 4C 48 4F.'
+      },
+      next: 'ch2_26',
+      ending: false
     },
-
-    ch2_final_choice: {
-      id: 'ch2_final_choice',
-      bg: 'oracle_gate',
-      music: 'climax',
-      speaker: null,
-      speakerName: 'Terminal Central',
+    {
+      id: 'ch2_26',
+      bg: 'server',
+      music: 'enigma',
+      speaker: 'narrator',
+      speakerName: 'Terminal da Abóbada Zero',
       emotion: 'dramatic',
-      text:
-        'A rede aguarda sua assinatura. Apenas uma diretriz pode guiar o encerramento deste capítulo — mas o eco dela será lembrado no Capítulo 3.',
-      objective: 'Escolher o destino da rede: Liberdade ou Futuro',
-      xp: 30,
+      text: 'O cursor do monólito aguarda a palavra-chave de sete letras que dá nome ao arquivo matriz do subsolo. Abra o Dossiê, traduza byte a byte a assinatura hexadecimal usando o Cartão Perfurado ASCII e revele a verdadeira natureza da anomalia.',
+      objective: 'Enigma 04: Decodifique a Assinatura Hexadecimal do Núcleo',
+      xp: 50,
+      enigma: {
+        id: 'ch2_assinatura_espelho',
+        type: 'code_input',
+        music: 'enigma',
+        title: 'Fechadura Hexadecimal do Núcleo',
+        prompt:
+          'Traduza os 7 bytes hexadecimais do cofre central para letras ASCII usando o Cartão Perfurado do Dossiê e digite a palavra resultante.',
+        terminalHint: 'BYTES HEX: 45  53  50  45  4C  48  4F',
+        placeholder: 'Palavra ASCII (7 letras)',
+        hint: 'Use a pista "Cartão Perfurado ASCII Hexadecimal" no Dossiê para converter cada par: 45, 53, 50, 45, 4C, 48, 4F.',
+        maxLength: 10,
+        xp: 220,
+        next: 'ch2_27'
+      },
+      next: 'ch2_27',
+      ending: false
+    },
+    {
+      id: 'ch2_27',
+      bg: 'server',
+      music: 'twist',
+      glitch: true,
+      speaker: 'narrator',
+      speakerName: 'Narrador',
+      emotion: 'dramatic',
+      text: 'SILÊNCIO ABSOLUTO. Todas as ventoinhas do subsolo param ao mesmo tempo. No visor de quartzo, a trava se desfaz e monta o arquivo oculto na ROM profunda: "PROTOCOLO_ESPELHO.MEM". Nunca houve hacker inimigo — o sistema foi arquitetado para refletir a Luz e a Sombra exata de cada calouro até provar que a turma suportaria a verdade!',
+      objective: 'Testemunhe a abertura de PROTOCOLO_ESPELHO.MEM',
+      xp: 50,
+      next: 'ch2_28',
+      ending: false
+    },
+    {
+      id: 'ch2_28',
+      bg: 'server',
+      music: 'twist',
+      speaker: 'espirito_livre',
+      speakerName: 'Espírito Livre',
+      emotion: 'proud',
+      text: 'Um espelho... Por isso ele conhecia cada impulso de fuga meu! Mas quer saber? Eu escolho ficar aqui com vocês por vontade própria. Antes de lermos o que está gravado nessa memória, guarde minha Bússola Livre na mochila — aconteça o que acontecer, nunca deixe código nenhum decidir quem você é.',
+      objective: 'Receba a Bússola Livre antes de inspecionar o núcleo',
+      xp: 55,
+      artifact: 'bussola_livre',
+      next: 'ch2_29',
+      ending: false
+    },
+    {
+      id: 'ch2_29',
+      bg: 'server',
+      music: 'twist',
+      glitch: true,
+      speaker: 'visionario',
+      speakerName: 'Visionário Idealista',
+      emotion: 'alert',
+      text: 'E leve a minha Lente do Futuro com você agora! Acabei de alinhar o cristal dela sobre o cabeçalho binário de PROTOCOLO_ESPELHO.MEM e... não pode ser. Aproxime os olhos da projeção holográfica. Olhe a assinatura e a data de compilação desse arquivo!',
+      objective: 'Receba a Lente do Futuro e projete os metadados ocultos',
+      xp: 55,
+      artifact: 'lente_futuro',
+      next: 'ch2_30',
+      ending: false
+    },
+    {
+      id: 'ch2_30',
+      bg: 'rooftop',
+      music: 'twist',
+      glitch: true,
+      speaker: 'visionario',
+      speakerName: 'Visionário Idealista',
+      emotion: 'dramatic',
+      text: 'Chave de Autoria gravada no silício: "0x50 0x59 0x54 0x48" — em ASCII, "PYTH"! E olhe o carimbo criptográfico de compilação: 18/12/2030, às 23h59... a noite exata da formatura da nossa turma INFOJC 2027.1! Esse protocolo não é uma relíquia do passado: ele foi compilado no nosso próprio futuro!',
+      objective: 'Absorva a revelação temporal de 18/12/2030',
+      xp: 60,
+      next: 'ch2_31',
+      ending: false
+    },
+    {
+      id: 'ch2_31',
+      bg: 'rooftop',
+      music: 'twist',
+      glitch: true,
+      speaker: 'mente_analitica',
+      speakerName: 'Mente Analítica',
+      emotion: 'alert',
+      text: 'Tem mais dentro da matriz de PROTOCOLO_ESPELHO.MEM... Existem 14 slots de consciência indexados! Os slots #01 a #12 são os doze arquétipos humanos da turma. O slot #13 pertence a Pythos. E o Slot #14... está registrado no SEU nome, Explorador, lacrado com o aviso: "[MEMÓRIA BLOQUEADA ATÉ O CAPÍTULO 5: O PRIMEIRO COMMIT ETERNO]"!',
+      objective: 'Descubra o mistério do Slot #14 registrado em seu nome',
+      xp: 65,
+      next: 'ch2_32',
+      ending: false
+    },
+    {
+      id: 'ch2_32',
+      bg: 'rooftop',
+      music: 'twist',
+      speaker: 'pythos',
+      speakerName: 'Pythos, o Oráculo',
+      emotion: 'mysterious',
+      text: 'Ssss... Agora vocês enxergam a sombra que carreguei em silêncio desde a meia-noite. Sim: "PYTH" é minha assinatura, selada junto com vocês em 18 de dezembro de 2030. As leis de integridade temporal me proíbem de revelar o que acontecerá naquela noite antes do Capítulo 5... mas a diretriz sobre o que fazer com o Protocolo Espelho hoje pertence somente a você.',
+      objective: 'Ouça a confissão solene de Pythos, o Oráculo',
+      xp: 55,
+      next: 'ch2_33',
+      ending: false
+    },
+    {
+      id: 'ch2_33',
+      bg: 'rooftop',
+      music: 'tension',
+      speaker: 'narrator',
+      speakerName: 'Dilema do Núcleo',
+      emotion: 'dramatic',
+      text: 'Duas filosofias dividem a câmara iluminada. Espírito Livre ergue a voz: "Precisamos FRATURAR as travas desse protocolo agora — nem os nossos eus de 2030 têm o direito de roteirizar quem vamos ser!". Visionário estende a mão: "Precisamos PRESERVAR o farol de 2030 intacto — se enviamos esse espelho de volta, é porque o futuro precisa que decifremos o aviso!". Qual caminho você sela?',
+      objective: 'Escolha o destino filosófico de PROTOCOLO_ESPELHO.MEM',
+      xp: 45,
       choices: [
         {
-          label: 'Seguir o Espírito Livre — Rota da Liberdade Criativa',
-          next: 'ch2_branch_liberdade',
-          xp: 50,
-          endingKey: 'liberdade'
+          label: 'Fraturar as amarras do protocolo — nosso futuro será escrito em liberdade! (Liberdade)',
+          next: 'ch2_34',
+          xp: 60,
+          endingKey: 'liberdade',
+          choiceTag: 'liberdade'
         },
         {
-          label: 'Seguir o Visionário — Rota do Futuro Arquitetado',
-          next: 'ch2_branch_futuro',
-          xp: 50,
-          endingKey: 'futuro'
+          label: 'Preservar o farol de 18/12/2030 — vamos decifrar por que o futuro nos chamou! (Futuro)',
+          next: 'ch2_36',
+          xp: 60,
+          endingKey: 'futuro',
+          choiceTag: 'futuro'
         }
-      ]
+      ],
+      ending: false
     },
 
-    /* Ramo Final 1: LIBERDADE */
-    ch2_branch_liberdade: {
-      id: 'ch2_branch_liberdade',
-      bg: 'oracle_gate',
-      music: 'epic',
-      speaker: 'espirito_livre',
-      speakerName: 'Espírito Livre',
-      emotion: 'happy',
-      text:
-        'Haha, sabia que você ia sentir o vento a favor! A rede do IFJC agora respira criatividade e autonomia. Pegue a Bússola Livre — que ela sempre aponte para a próxima boa ideia, mesmo fora do mapa!',
-      objective: 'Receber a Bússola Livre',
-      artifact: 'bussola_livre',
-      xp: 90,
-      next: 'ch2_reconcile_liberdade'
-    },
-
-    ch2_reconcile_liberdade: {
-      id: 'ch2_reconcile_liberdade',
-      bg: 'oracle_gate',
-      music: 'epic',
-      speaker: 'visionario',
-      speakerName: 'Visionário',
-      emotion: 'warm',
-      text:
-        'Admito: um horizonte aberto também é uma forma de grandeza. Leve a minha Lente do Futuro como prova de respeito — liberdade sem direção se perde, e agora você carrega as duas.',
-      objective: 'Atravessar para o Santuário do Oráculo',
-      artifact: 'lente_futuro',
-      xp: 90,
-      next: 'ch2_pythos_return_liberdade'
-    },
-
-    /* Ramo Final 2: FUTURO */
-    ch2_branch_futuro: {
-      id: 'ch2_branch_futuro',
-      bg: 'oracle_gate',
-      music: 'epic',
-      speaker: 'visionario',
-      speakerName: 'Visionário',
-      emotion: 'proud',
-      text:
-        'Brilhante! O blueprint do amanhã acabou de se acender em cada servidor do campus. Receba a Lente do Futuro — com ela, você vai enxergar soluções onde outros só veem obstáculos.',
-      objective: 'Receber a Lente do Futuro',
-      artifact: 'lente_futuro',
-      xp: 90,
-      next: 'ch2_reconcile_futuro'
-    },
-
-    ch2_reconcile_futuro: {
-      id: 'ch2_reconcile_futuro',
-      bg: 'oracle_gate',
-      music: 'epic',
-      speaker: 'espirito_livre',
-      speakerName: 'Espírito Livre',
-      emotion: 'happy',
-      text:
-        'Bela jogada! Construir algo grande é incrível — só promete não esquecer a diversão no caminho, tá? Toma a minha Bússola Livre pra lembrar que até o melhor plano merece um desvio mágico.',
-      objective: 'Atravessar para o Santuário do Oráculo',
-      artifact: 'bussola_livre',
-      xp: 90,
-      next: 'ch2_pythos_return_futuro'
-    },
-
-    /* ══════════════════════════════════════════════════════════════════
-       ATO 5 — O RETORNO ÉPICO DE PYTHOS & GANCHO PARA O CAPÍTULO 3
-    ══════════════════════════════════════════════════════════════════ */
-    ch2_pythos_return_liberdade: {
-      id: 'ch2_pythos_return_liberdade',
-      bg: 'oracle_sanctum',
-      music: 'epic',
-      speaker: null,
-      speakerName: 'Narrador',
-      emotion: 'dramatic',
-      text:
-        'O chão do santuário se transforma em uma constelação de linhas douradas. Os 12 arquétipos da InfoJC se reúnem em silêncio ao seu redor. Então, do coração do código, surge uma silhueta conhecida em pixel art reluzente: Pythos, o Oráculo!',
-      objective: 'Ouvir o veredito de Pythos',
-      xp: 50,
-      next: 'ch2_pythos_speech_liberdade'
-    },
-
-    ch2_pythos_speech_liberdade: {
-      id: 'ch2_pythos_speech_liberdade',
-      bg: 'oracle_sanctum',
-      music: 'epic',
-      speaker: 'pythos',
-      speakerName: 'Pythos, o Oráculo',
-      emotion: 'reveal',
-      text:
-        'Ssss… você escolheu a Liberdade! O Labirinto dos Dados se curvou porque você compreendeu que código vivo nasce da coragem de explorar. Os doze arquétipos enfim vibram em harmonia — e eu reconheço sua jornada.',
-      objective: 'Receber a bênção ancestral de Pythos',
-      xp: 80,
-      next: 'ch2_pythos_relic_liberdade'
-    },
-
-    ch2_pythos_relic_liberdade: {
-      id: 'ch2_pythos_relic_liberdade',
-      bg: 'oracle_sanctum',
-      music: 'epic',
+    /* ── RAMO FINAL A: LIBERDADE ── */
+    {
+      id: 'ch2_34',
+      bg: 'rooftop',
+      music: 'twist',
       speaker: 'pythos',
       speakerName: 'Pythos, o Oráculo',
       emotion: 'proud',
-      text:
-        'Aceite a Relíquia de Pythos. Guarde-a bem: ela não é o fim da história, mas a chave do que desperta além das portas do subsolo. Quando o sino da matrícula soar, nos encontraremos na Ponte da Matrícula!',
-      objective: 'Concluir o Capítulo 2 — Final da Liberdade',
+      text: 'Você quebrou as correntes determinísticas do código! As restrições de PROTOCOLO_ESPELHO.MEM se desfazem em centelhas livres — restando apenas o Slot #14 intocado, aguardando quem você escolherá se tornar. Mesmo em 2030, eu sabia da sua rebeldia luminosa. Receba o décimo terceiro artefato: a Relíquia de Pythos!',
+      objective: 'Receba a lendária Relíquia de Pythos',
+      xp: 90,
       artifact: 'reliquia_pythos',
-      xp: 150,
-      next: 'ch2_ending_liberdade'
+      next: 'ch2_35',
+      ending: false
     },
-
-    ch2_ending_liberdade: {
-      id: 'ch2_ending_liberdade',
-      bg: 'oracle_sanctum',
+    {
+      id: 'ch2_35',
+      bg: 'rooftop',
       music: 'victory',
-      speaker: null,
-      speakerName: 'FIM DO CAPÍTULO 2',
-      emotion: 'victory',
-      text:
-        'FINAL ALCANÇADO: "O Horizonte Aberto" (Liberdade).\n\nVocê dominou o Labirinto dos Dados, reuniu todos os 13 personagens da saga e recebeu a lendária Relíquia de Pythos! A rede da InfoJC 2027.1 agora pulsa livre e criativa.\n\nNo horizonte, uma nova estrutura começa a se formar em código dourado…\nCapítulo 3: A Ponte da Matrícula — em breve!',
-      objective: 'Capítulo 2 concluído!',
-      xp: 200,
+      speaker: 'narrator',
+      speakerName: 'FIM DO ATO 2 • ROTA DA LIBERDADE',
+      emotion: 'proud',
+      text: 'FINAL ALCANÇADO: "Código Sem Correntes" (Liberdade).\n\nOs 13 artefatos vibram juntos sob o céu estrelado de João Câmara mentre a turma respira dona do próprio destino. Mas, no instante em que vocês emergem no pátio, o verso da Relíquia de Pythos projeta um alerta dourado: "PORTÕES GOV.BR EM SINCRONIA — GUARDIÃO DA PONTE DA MATRÍCULA DESPERTO. SLOT #14: 3 CAPÍTULOS ATÉ O PRIMEIRO COMMIT ETERNO..."',
+      objective: 'Capítulo 2 concluído! Prepare-se para o Capítulo 3: A Ponte da Matrícula',
+      xp: 160,
+      next: 'END_CHAPTER',
       ending: true,
       endingKey: 'liberdade'
     },
 
-    ch2_pythos_return_futuro: {
-      id: 'ch2_pythos_return_futuro',
-      bg: 'oracle_sanctum',
-      music: 'epic',
-      speaker: null,
-      speakerName: 'Narrador',
-      emotion: 'dramatic',
-      text:
-        'O chão do santuário se transforma em uma constelação de blueprints luminosos. Os 12 arquétipos da InfoJC se perfilam ao seu redor. Então, do coração do código, surge a silhueta lendária em pixel art dourado e ciano: Pythos, o Oráculo!',
-      objective: 'Ouvir o veredito de Pythos',
-      xp: 50,
-      next: 'ch2_pythos_speech_futuro'
-    },
-
-    ch2_pythos_speech_futuro: {
-      id: 'ch2_pythos_speech_futuro',
-      bg: 'oracle_sanctum',
-      music: 'epic',
-      speaker: 'pythos',
-      speakerName: 'Pythos, o Oráculo',
-      emotion: 'reveal',
-      text:
-        'Ssss… você escolheu o Futuro! O Labirinto dos Dados reconheceu a arquitetura que você traçou para a próxima geração do IFJC. Os doze arquétipos agora compõem um único sistema invencível!',
-      objective: 'Receber a bênção ancestral de Pythos',
-      xp: 80,
-      next: 'ch2_pythos_relic_futuro'
-    },
-
-    ch2_pythos_relic_futuro: {
-      id: 'ch2_pythos_relic_futuro',
-      bg: 'oracle_sanctum',
-      music: 'epic',
+    /* ── RAMO FINAL B: FUTURO ── */
+    {
+      id: 'ch2_36',
+      bg: 'rooftop',
+      music: 'twist',
       speaker: 'pythos',
       speakerName: 'Pythos, o Oráculo',
       emotion: 'proud',
-      text:
-        'Aceite a Relíquia de Pythos. Ela abre a última comporta antes do novo semestre. Prepare sua turma, pois o próximo desafio já começa a ser compilado: a Ponte da Matrícula!',
-      objective: 'Concluir o Capítulo 2 — Final do Futuro',
+      text: 'Você protegeu a cápsula temporal de 18/12/2030 sem temer o próprio reflexo! Por um breve milissegundo, o núcleo projeta catorze silhuetas reunidas na noite da formatura — e o Slot #14 pulsa em sintonia com o seu coração. Você honrou o elo entre hoje e o amanhã. Receba o décimo terceiro artefato: a Relíquia de Pythos!',
+      objective: 'Receba a lendária Relíquia de Pythos',
+      xp: 90,
       artifact: 'reliquia_pythos',
-      xp: 150,
-      next: 'ch2_ending_futuro'
+      next: 'ch2_37',
+      ending: false
     },
-
-    ch2_ending_futuro: {
-      id: 'ch2_ending_futuro',
-      bg: 'oracle_sanctum',
+    {
+      id: 'ch2_37',
+      bg: 'rooftop',
       music: 'victory',
-      speaker: null,
-      speakerName: 'FIM DO CAPÍTULO 2',
-      emotion: 'victory',
-      text:
-        'FINAL ALCANÇADO: "A Arquitetura do Amanhã" (Futuro).\n\nVocê dominou o Labirinto dos Dados, reuniu todos os 13 personagens da saga e recebeu a lendária Relíquia de Pythos! A rede da InfoJC 2027.1 agora brilha com um blueprint pronto para o futuro.\n\nNo horizonte, uma nova estrutura começa a se formar em código dourado…\nCapítulo 3: A Ponte da Matrícula — em breve!',
-      objective: 'Capítulo 2 concluído!',
-      xp: 200,
+      speaker: 'narrator',
+      speakerName: 'FIM DO ATO 2 • ROTA DO FUTURO',
+      emotion: 'proud',
+      text: 'FINAL ALCANÇADO: "O Farol de 2030" (Futuro).\n\nOs 13 artefatos ressoam em harmonia sob a madrugada de João Câmara com a mensagem de 2030 preservada no núcleo. Porém, ao pisarem no pátio aberto, o medalhão da Relíquia de Pythos acende uma coordenada urgente: "TRANSMISSÃO 18/12/2030 ATIVA — PRÓXIMA TRAVA: A PONTE DA MATRÍCULA. SLOT #14 AGUARDANDO O PRIMEIRO COMMIT ETERNO..."',
+      objective: 'Capítulo 2 concluído! Prepare-se para o Capítulo 3: A Ponte da Matrícula',
+      xp: 160,
+      next: 'END_CHAPTER',
       ending: true,
       endingKey: 'futuro'
     }
-  }
+  ]
 };

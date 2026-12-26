@@ -316,6 +316,7 @@ def init_db() -> None:
                 clues_json TEXT NOT NULL DEFAULT '[]',
                 total_xp INTEGER NOT NULL DEFAULT 0,
                 ending_key TEXT NOT NULL DEFAULT '',
+                endings_json TEXT NOT NULL DEFAULT '[]',
                 updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
@@ -349,6 +350,7 @@ def init_db() -> None:
         _ensure_column(cur, "story_progress", "tutorial_done", tutorial_col_def)
         _ensure_column(cur, "story_progress", "enigmas_solved_json", "TEXT NOT NULL DEFAULT '[]'")
         _ensure_column(cur, "story_progress", "clues_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column(cur, "story_progress", "endings_json", "TEXT NOT NULL DEFAULT '[]'")
         conn.commit()
 
         for k, v in DEFAULT_SETTINGS.items():
@@ -1206,10 +1208,22 @@ def _parse_json_list(raw: Any) -> list[Any]:
 def _unique_int_list(items: list[Any]) -> list[int]:
     seen: set[int] = set()
     for item in items:
-        try:
-            seen.add(int(item))
-        except (TypeError, ValueError):
+        if isinstance(item, bool):
             continue
+        if isinstance(item, str):
+            raw = item.strip().lower()
+            if raw.startswith("ch") and raw[2:].isdigit():
+                raw = raw[2:]
+            if not raw.isdigit():
+                continue
+            val = int(raw)
+        else:
+            try:
+                val = int(item)
+            except (TypeError, ValueError):
+                continue
+        if 0 <= val <= 5:
+            seen.add(val)
     return sorted(seen)
 
 
@@ -1228,7 +1242,7 @@ def _unique_str_list(items: list[Any]) -> list[str]:
 _STORY_PROGRESS_COLS = (
     "id, player_key, player_name, chapter_unlocked, tutorial_done, "
     "chapters_completed_json, artifacts_json, achievements_json, "
-    "enigmas_solved_json, clues_json, total_xp, ending_key, updated_at"
+    "enigmas_solved_json, clues_json, total_xp, ending_key, endings_json, updated_at"
 )
 
 
@@ -1238,6 +1252,11 @@ def _format_story_progress(row: dict[str, Any]) -> dict[str, Any]:
     achievements = _unique_str_list(_parse_json_list(row.get("achievements_json")))
     enigmas = _unique_str_list(_parse_json_list(row.get("enigmas_solved_json")))
     clues = _unique_str_list(_parse_json_list(row.get("clues_json")))
+    endings = _unique_str_list(_parse_json_list(row.get("endings_json")))
+    ending_key = str(row.get("ending_key") or "")
+    if ending_key and ending_key not in endings:
+        endings.append(ending_key)
+    total_xp = int(row["total_xp"])
     return {
         "id": int(row["id"]),
         "player_key": str(row["player_key"]),
@@ -1253,8 +1272,10 @@ def _format_story_progress(row: dict[str, Any]) -> dict[str, Any]:
         "clues_count": len(clues),
         "chapters_count": len(chapters),
         "artifacts_count": len(artifacts),
-        "total_xp": int(row["total_xp"]),
-        "ending_key": str(row.get("ending_key") or ""),
+        "total_xp": total_xp,
+        "xp": total_xp,
+        "ending_key": ending_key,
+        "endings": endings,
         "updated_at": str(row["updated_at"]),
     }
 
@@ -1262,7 +1283,7 @@ def _format_story_progress(row: dict[str, Any]) -> dict[str, Any]:
 def save_story_progress(
     player_name: str,
     chapter_unlocked: int,
-    chapters_completed: list[int],
+    chapters_completed: list[Any],
     artifacts: list[str],
     achievements: list[str],
     total_xp: int,
@@ -1270,6 +1291,7 @@ def save_story_progress(
     tutorial_done: bool = False,
     enigmas_solved: list[str] | None = None,
     clues: list[str] | None = None,
+    endings: list[str] | None = None,
 ) -> dict[str, Any]:
     clean_name = str(player_name or "").strip()[:60]
     player_key = normalize_name(clean_name)
@@ -1283,8 +1305,13 @@ def save_story_progress(
     new_achievements = _unique_str_list(list(achievements or []))
     new_enigmas = _unique_str_list(list(enigmas_solved or []))
     new_clues = _unique_str_list(list(clues or []))
+    new_endings = _unique_str_list(list(endings or []))
     new_total_xp = max(0, int(total_xp))
     new_ending_key = str(ending_key or "").strip()[:60]
+    if new_ending_key and new_ending_key not in new_endings:
+        new_endings.append(new_ending_key)
+    elif not new_ending_key and new_endings:
+        new_ending_key = new_endings[-1]
 
     conn = get_conn()
     try:
@@ -1309,8 +1336,11 @@ def save_story_progress(
             merged_achievements = _unique_str_list(old["achievements"] + new_achievements)
             merged_enigmas = _unique_str_list(old["enigmas_solved"] + new_enigmas)
             merged_clues = _unique_str_list(old["clues"] + new_clues)
+            merged_endings = _unique_str_list(old["endings"] + new_endings)
             merged_xp = max(old["total_xp"], new_total_xp)
             merged_ending = new_ending_key or old["ending_key"]
+            if merged_ending and merged_ending not in merged_endings:
+                merged_endings.append(merged_ending)
 
             db_tutorial = merged_tutorial if USE_POSTGRES else (1 if merged_tutorial else 0)
             chapters_json = json.dumps(merged_chapters, ensure_ascii=False)
@@ -1318,6 +1348,7 @@ def save_story_progress(
             achievements_json = json.dumps(merged_achievements, ensure_ascii=False)
             enigmas_json = json.dumps(merged_enigmas, ensure_ascii=False)
             clues_json = json.dumps(merged_clues, ensure_ascii=False)
+            endings_json = json.dumps(merged_endings, ensure_ascii=False)
 
             cur.execute(
                 f"""
@@ -1332,6 +1363,7 @@ def save_story_progress(
                     clues_json = {_ph(1)},
                     total_xp = {_ph(1)},
                     ending_key = {_ph(1)},
+                    endings_json = {_ph(1)},
                     updated_at = CURRENT_TIMESTAMP
                 WHERE player_key = {_ph(1)}
                 """,
@@ -1346,6 +1378,7 @@ def save_story_progress(
                     clues_json,
                     merged_xp,
                     merged_ending,
+                    endings_json,
                     player_key,
                 ),
             )
@@ -1366,6 +1399,7 @@ def save_story_progress(
             achievements_json = json.dumps(new_achievements, ensure_ascii=False)
             enigmas_json = json.dumps(new_enigmas, ensure_ascii=False)
             clues_json = json.dumps(new_clues, ensure_ascii=False)
+            endings_json = json.dumps(new_endings, ensure_ascii=False)
 
             insert_vals = (
                 player_key,
@@ -1379,6 +1413,7 @@ def save_story_progress(
                 clues_json,
                 new_total_xp,
                 new_ending_key,
+                endings_json,
             )
 
             if USE_POSTGRES:
@@ -1387,9 +1422,9 @@ def save_story_progress(
                     INSERT INTO story_progress (
                         player_key, player_name, chapter_unlocked, tutorial_done,
                         chapters_completed_json, artifacts_json, achievements_json,
-                        enigmas_solved_json, clues_json, total_xp, ending_key
+                        enigmas_solved_json, clues_json, total_xp, ending_key, endings_json
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING {_STORY_PROGRESS_COLS}
                     """,
                     insert_vals,
@@ -1401,9 +1436,9 @@ def save_story_progress(
                     INSERT INTO story_progress (
                         player_key, player_name, chapter_unlocked, tutorial_done,
                         chapters_completed_json, artifacts_json, achievements_json,
-                        enigmas_solved_json, clues_json, total_xp, ending_key
+                        enigmas_solved_json, clues_json, total_xp, ending_key, endings_json
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     insert_vals,
                 )

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=202706" />
+  <link rel="stylesheet" href="/styles.css?v=202707" />
   <link rel="stylesheet" href="/seasonal.css?v=202707" />
   <script src="/seasonal.js?v=202706"></script>
 </head>
@@ -38,7 +38,7 @@
         <a href="/quiz">Quiz do Pythos</a>
         <a href="/infotermo">InfoTermo</a>
         <a href="/arcade">Arcade</a>
-        <a href="/cronicas">Crônicas</a>
+        <a href="/cronicas" class="nav-cronicas-featured"><span class="nav-pulse-dot" aria-hidden="true"></span><span>Crônicas</span><span class="nav-novo-badge">NOVO</span></a>
         <a href="#personalidades" data-hub-link="personalidades">Mural &amp; Arquétipos</a>
         <a href="#curso" data-hub-link="curso">O Curso</a>
         <a href="#comissao" data-hub-link="comissao">Comissão</a>
@@ -90,6 +90,14 @@
         <div class="hero-actions">
           <a href="/quiz" class="btn btn-gold">FAZER EXAME COM O PYTHOS →</a>
           <a href="#consulta" data-hub-link="consulta" class="btn btn-ghost">VER 37 APROVADOS &amp; COTAS</a>
+        </div>
+
+        <div class="hero-cronicas-wrap">
+          <a href="/cronicas" class="hero-cronicas-cta" id="hero-cronicas-cta">
+            <span class="hero-cronicas-dot" aria-hidden="true"></span>
+            <span class="hero-cronicas-text" id="hero-cronicas-text">Crônicas do IFJC • Estreia Seg 09h</span>
+            <span class="hero-cronicas-arrow" aria-hidden="true">→</span>
+          </a>
         </div>
       </div>
 
@@ -166,11 +174,15 @@
           <span class="hub-btn-cta">Bater recorde →</span>
         </a>
 
-        <a href="/cronicas" class="hub-btn-card hub-btn-highlight">
-          <span class="hub-btn-icon" aria-hidden="true">🗺️</span>
-          <strong>Crônicas do IFJC (História)</strong>
+        <a href="/cronicas" class="hub-btn-card hub-btn-highlight hub-btn-cronicas-featured" id="cronicas-hub-card">
+          <div class="cronicas-card-top">
+            <span class="hub-btn-icon" aria-hidden="true">🗺️</span>
+            <span class="cronicas-status-badge" id="cronicas-hub-badge">🔴 ESTREIA SEGUNDA 09H</span>
+          </div>
+          <strong>Crônicas do IFJC: Protocolo Espelho</strong>
           <span>Aventura musical pelos 13 avatares com artefatos e 2 capítulos!</span>
-          <span class="hub-btn-cta">Jogar saga →</span>
+          <span class="cronicas-countdown" id="cronicas-hub-countdown" aria-live="off">Verificando estreia...</span>
+          <span class="hub-btn-cta" id="cronicas-hub-cta">Ver prévia →</span>
         </a>
 
         <button type="button" class="hub-btn-card" data-hub-open="personalidades">
@@ -399,5 +411,83 @@
   <script src="/characters.js?v=202716"></script>
   <script src="/app.js?v=202704"></script>
   <script src="/countdown.js?v=202705" defer></script>
+  <script>
+    (function () {
+      var card = document.getElementById('cronicas-hub-card');
+      var badge = document.getElementById('cronicas-hub-badge');
+      var cdEl = document.getElementById('cronicas-hub-countdown');
+      var ctaEl = document.getElementById('cronicas-hub-cta');
+      var heroCta = document.getElementById('hero-cronicas-cta');
+      var heroText = document.getElementById('hero-cronicas-text');
+      var navLink = document.querySelector('.nav-cronicas-featured');
+      if (!badge || !cdEl) return;
+
+      var tickTimer = null;
+      var targetMs = null;
+      var isReleased = false;
+      var rechecking = false;
+
+      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+      function setReleasedUI() {
+        isReleased = true;
+        if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+        badge.textContent = '🟢 JOGUE AGORA';
+        cdEl.textContent = 'Capítulo liberado — entre agora!';
+        if (ctaEl) ctaEl.textContent = 'Jogar agora →';
+        if (heroText) heroText.textContent = 'Crônicas do IFJC • Jogue Agora';
+        if (card) card.classList.add('is-released');
+        if (heroCta) heroCta.classList.add('is-released');
+        if (navLink) navLink.classList.add('is-released');
+      }
+
+      function renderTick() {
+        if (!targetMs) return;
+        var left = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+        if (left <= 0) {
+          if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+          if (!rechecking) {
+            rechecking = true;
+            fetchRelease();
+          }
+          return;
+        }
+        var d = Math.floor(left / 86400);
+        var h = Math.floor((left % 86400) / 3600);
+        var m = Math.floor((left % 3600) / 60);
+        var s = left % 60;
+        cdEl.textContent = d > 0
+          ? 'Faltam ' + d + 'd ' + pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's'
+          : 'Faltam ' + pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+      }
+
+      function fetchRelease() {
+        fetch('/api/games/story/release', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            rechecking = false;
+            if (!data) { cdEl.textContent = 'Estreia: segunda, 09h'; return; }
+            if (data.released) { setReleasedUI(); return; }
+            var secs = typeof data.seconds_left === 'number'
+              ? data.seconds_left
+              : Math.max(0, Math.floor((Date.parse(data.release_at) - Date.now()) / 1000));
+            if (secs <= 0) { setReleasedUI(); return; }
+            targetMs = Date.now() + secs * 1000;
+            badge.textContent = '🔴 ESTREIA SEGUNDA 09H';
+            renderTick();
+            if (!tickTimer) tickTimer = setInterval(renderTick, 1000);
+          })
+          .catch(function () {
+            rechecking = false;
+            if (!targetMs) cdEl.textContent = 'Estreia: segunda, 09h';
+          });
+      }
+
+      fetchRelease();
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && !isReleased) fetchRelease();
+      });
+    })();
+  </script>
 </body>
 </html>

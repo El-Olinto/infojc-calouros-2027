@@ -1576,6 +1576,905 @@ html[data-season="anonovo"] {
   }
 }
 
+/* ==========================================================================
+   BOTÕES DO DOSSIÊ & BADGE CONTADOR
+   (#btn-open-dossier, #btn-hero-dossier, #btn-play-dossier, #dossier-count-badge)
+   ========================================================================== */
+
+#btn-open-dossier,
+#btn-hero-dossier,
+#btn-play-dossier {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--cr-cyan);
+  background: linear-gradient(145deg, rgba(14, 52, 92, 0.88), rgba(6, 20, 46, 0.96));
+  color: var(--cr-ink);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(2, 10, 26, 0.85), 0 0 14px rgba(56, 189, 248, 0.2);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#btn-hero-dossier {
+  border-color: var(--cr-border-strong);
+  background: linear-gradient(145deg, rgba(20, 52, 108, 0.92), rgba(7, 22, 54, 0.98));
+  color: var(--cr-accent);
+  box-shadow: 0 4px 0 rgba(2, 10, 26, 0.88), 0 0 18px rgba(248, 216, 114, 0.22);
+}
+
+#btn-play-dossier {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(6, 24, 56, 0.86);
+  color: var(--cr-cyan);
+  font-size: 0.78rem;
+  padding: 8px 12px;
+}
+
+#btn-open-dossier:hover,
+#btn-hero-dossier:hover,
+#btn-play-dossier:hover {
+  transform: translateY(-1px);
+  border-color: var(--cr-accent);
+  box-shadow: 0 6px 0 rgba(2, 10, 26, 0.88), 0 0 20px rgba(56, 189, 248, 0.34);
+}
+
+#btn-open-dossier:active,
+#btn-hero-dossier:active,
+#btn-play-dossier:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 rgba(2, 10, 26, 0.9);
+}
+
+#btn-open-dossier:focus-visible,
+#btn-hero-dossier:focus-visible,
+#btn-play-dossier:focus-visible {
+  outline: 2.5px solid var(--cr-accent);
+  outline-offset: 2px;
+}
+
+#dossier-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--cr-accent), var(--cr-accent-strong));
+  color: var(--cr-ink-dark);
+  border: 1px solid rgba(4, 12, 32, 0.8);
+  box-shadow: 0 0 10px rgba(248, 216, 114, 0.45);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   MODAL DO DOSSIÊ FORENSE (#story-dossier-modal)
+   ========================================================================== */
+
+#story-dossier-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(2, 8, 24, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+#story-dossier-modal[hidden] {
+  display: none !important;
+}
+
+#story-dossier-modal .story-modal-card,
+#story-dossier-modal .dossier-modal-card,
+#story-dossier-modal .story-dossier-card,
+#story-dossier-modal > [role="dialog"],
+#story-dossier-modal > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
+  max-width: 640px;
+  max-height: min(90dvh, 740px);
+  padding: 20px 18px 18px;
+  border-radius: 20px;
+  background: var(--cr-surface);
+  border: 2px solid var(--cr-cyan);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    0 0 34px var(--cr-cyan-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--cr-ink);
+  text-align: left;
+  overflow: hidden;
+  animation: crModalPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scanline sutil no painel do dossiê */
+#story-dossier-modal .story-modal-card::before,
+#story-dossier-modal .dossier-modal-card::before,
+#story-dossier-modal .story-dossier-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  border-radius: inherit;
+}
+
+.dossier-modal-head,
+.dossier-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--cr-border-subtle);
+}
+
+.dossier-modal-head h2,
+.dossier-modal-head h3,
+.dossier-header h2,
+.dossier-header h3 {
+  margin: 0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(1.1rem, 3.8vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--cr-accent);
+  text-transform: uppercase;
+}
+
+.dossier-close-btn,
+#btn-close-dossier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--cr-border-subtle);
+  background: rgba(5, 16, 40, 0.8);
+  color: var(--cr-muted);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.dossier-close-btn:hover,
+#btn-close-dossier:hover {
+  border-color: var(--cr-red);
+  color: #fecdd3;
+  background: var(--cr-red-soft);
+}
+
+.dossier-modal-body,
+.dossier-list,
+.dossier-grid,
+.dossier-clues-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  max-height: min(64dvh, 540px);
+  overflow-y: auto;
+  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dossier-clue-card,
+.clue-card,
+.story-clue-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: rgba(4, 14, 36, 0.9);
+  border: 1.5px solid rgba(56, 189, 248, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--cr-ink);
+  min-width: 0;
+  word-break: break-word;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.dossier-clue-card:hover,
+.clue-card:hover,
+.story-clue-card:hover {
+  border-color: var(--cr-accent);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+  transform: translateY(-1px);
+}
+
+.dossier-clue-card h3,
+.dossier-clue-card h4,
+.clue-card h3,
+.clue-card h4,
+.story-clue-card h4 {
+  margin: 0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--cr-accent);
+  line-height: 1.25;
+}
+
+.dossier-clue-card p,
+.clue-card p,
+.story-clue-card p {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--cr-muted);
+}
+
+.dossier-clue-badges,
+.clue-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dossier-clue-badge,
+.dossier-badge,
+.clue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--cr-cyan-soft);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: var(--cr-cyan);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dossier-clue-badge--accent,
+.clue-badge--gold {
+  background: rgba(248, 216, 114, 0.16);
+  border-color: var(--cr-border-strong);
+  color: var(--cr-accent);
+}
+
+.dossier-clue-badge--alert,
+.clue-badge--red {
+  background: var(--cr-red-soft);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #fecdd3;
+}
+
+.dossier-clue-badge--code,
+.clue-badge--green {
+  background: var(--cr-green-soft);
+  border-color: rgba(34, 197, 94, 0.52);
+  color: #86efac;
+}
+
+.dossier-clue-code,
+.clue-code {
+  display: block;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(2, 8, 22, 0.92);
+  border: 1px dashed rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-x: auto;
+  word-break: break-word;
+}
+
+.dossier-empty,
+#story-dossier-modal .story-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border-radius: 14px;
+  background: rgba(4, 12, 32, 0.68);
+  border: 1.5px dashed rgba(200, 220, 255, 0.24);
+  color: var(--cr-dim);
+  text-align: center;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   TOASTS NÃO-BLOQUEANTES: PISTA (#story-clue-toast) & ARTEFATO
+   ========================================================================== */
+
+#story-clue-toast,
+#story-artifact-toast,
+.story-clue-toast,
+.story-artifact-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 135;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(calc(100vw - 24px), 440px);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(5, 16, 40, 0.96);
+  border: 1.5px solid var(--cr-cyan);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.68),
+    0 0 22px var(--cr-cyan-soft);
+  color: var(--cr-ink);
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.38;
+  transform: translate3d(-50%, 0, 0);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#story-clue-toast[hidden],
+#story-artifact-toast[hidden],
+.story-clue-toast[hidden],
+.story-artifact-toast[hidden] {
+  display: none !important;
+}
+
+#story-artifact-toast,
+.story-artifact-toast {
+  border-color: var(--cr-border-strong);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.72),
+    0 0 26px rgba(248, 216, 114, 0.28);
+}
+
+#story-clue-toast button,
+#story-clue-toast a,
+#story-artifact-toast button,
+#story-artifact-toast a,
+.story-clue-toast button,
+.story-artifact-toast button {
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cr-border-strong);
+  background: rgba(248, 216, 114, 0.14);
+  color: var(--cr-accent);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.story-toast-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.story-toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.story-toast-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--cr-accent);
+}
+
+#story-clue-toast .story-toast-title,
+.story-clue-toast .story-toast-title {
+  color: var(--cr-cyan);
+}
+
+.story-toast-desc {
+  font-size: 0.8rem;
+  color: var(--cr-muted);
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   ENIGMAS FORENSES (story-enigmas.js) — TEMA SCI-FI / NEON CRÔNICAS
+   Escopo `body .enigma-*` garante hierarquia sobre estilos inline injetados
+   ========================================================================== */
+
+body .enigma-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--cr-surface);
+  border: 1.5px solid var(--cr-border-strong);
+  box-shadow:
+    var(--cr-shadow-lg),
+    0 0 26px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: var(--cr-ink);
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+body .enigma-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.024) 0px,
+    rgba(255, 255, 255, 0.024) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+body .enigma-card > * {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+body .enigma-card.is-shaking {
+  border-color: var(--cr-red);
+  box-shadow: var(--cr-shadow-lg), 0 0 24px var(--cr-red-soft);
+}
+
+body .enigma-card.is-solved {
+  border-color: var(--cr-green);
+  box-shadow: var(--cr-shadow-lg), 0 0 28px var(--cr-green-soft);
+}
+
+body .enigma-badge {
+  background: var(--cr-cyan-soft);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: var(--cr-cyan);
+  font-family: 'Space Mono', monospace;
+}
+
+body .enigma-dossier-btn {
+  min-height: 44px;
+  min-width: 44px;
+  font-family: 'Chakra Petch', sans-serif;
+  border-color: var(--cr-border-strong);
+  background: rgba(248, 216, 114, 0.12);
+  color: var(--cr-accent);
+  touch-action: manipulation;
+}
+
+body .enigma-title {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: clamp(1.06rem, 3.6vw, 1.24rem);
+  color: var(--cr-accent);
+  letter-spacing: 0.4px;
+}
+
+body .enigma-prompt {
+  font-family: 'Poppins', sans-serif;
+  color: var(--cr-ink);
+}
+
+body .enigma-terminal {
+  background: rgba(2, 9, 24, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.65), 0 0 16px rgba(56, 189, 248, 0.1);
+  color: #bae6fd;
+  font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body .enigma-terminal-tag {
+  color: var(--cr-accent);
+}
+
+body .enigma-inline-dossier {
+  background: rgba(5, 16, 40, 0.92);
+  border: 1px dashed var(--cr-border-strong);
+}
+
+body .enigma-inline-clue {
+  background: var(--cr-row-bg);
+  border: 1px solid var(--cr-row-border);
+}
+
+/* Code Input */
+body .enigma-field-label {
+  font-family: 'Space Mono', monospace;
+  color: var(--cr-muted);
+}
+
+body .enigma-input {
+  min-height: 48px;
+  background: rgba(2, 9, 24, 0.95);
+  border: 1.5px solid rgba(56, 189, 248, 0.48);
+  color: var(--cr-ink);
+  font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+}
+
+body .enigma-input:focus {
+  border-color: var(--cr-accent);
+  box-shadow: 0 0 0 3px rgba(248, 216, 114, 0.22), 0 0 16px rgba(248, 216, 114, 0.18);
+}
+
+/* Cipher Wheel */
+body .enigma-wheel {
+  background: rgba(3, 12, 32, 0.88);
+  border: 1px solid var(--cr-border-subtle);
+}
+
+body .enigma-cipher-banner {
+  background: rgba(2, 8, 22, 0.92);
+  border: 1px solid var(--cr-border);
+  box-shadow: inset 0 0 18px rgba(248, 216, 114, 0.06);
+}
+
+body .enigma-cipher-text {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  color: var(--cr-accent);
+  text-shadow: 0 0 12px rgba(248, 216, 114, 0.3);
+}
+
+body .enigma-shift-btn {
+  min-height: 44px;
+  min-width: 56px;
+  background: rgba(14, 40, 88, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  font-family: 'Space Mono', monospace;
+}
+
+body .enigma-shift-badge {
+  min-height: 44px;
+  border-color: var(--cr-border);
+  color: var(--cr-cyan);
+  font-family: 'Space Mono', monospace;
+}
+
+body .enigma-shift-slider {
+  min-height: 44px;
+  accent-color: var(--cr-accent);
+}
+
+body .enigma-rotor-cell.is-cipher-hit {
+  background: rgba(248, 216, 114, 0.22);
+  border: 1px solid var(--cr-accent);
+  color: var(--cr-accent);
+}
+
+body .enigma-rotor-cell.is-plain-hit {
+  background: var(--cr-cyan-soft);
+  border: 1px solid var(--cr-cyan);
+  color: #bae6fd;
+}
+
+/* Logic Deduction */
+body .enigma-option-card {
+  min-height: 54px;
+  background: var(--cr-surface-soft);
+  border: 1.5px solid var(--cr-border-subtle);
+}
+
+body .enigma-option-card:hover:not(:disabled) {
+  background: var(--cr-surface-elevated);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+body .enigma-option-card.is-selected {
+  background: var(--cr-surface-elevated);
+  border-color: var(--cr-accent);
+  box-shadow: 0 0 0 2px rgba(248, 216, 114, 0.24), 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+body .enigma-option-marker {
+  font-family: 'Space Mono', monospace;
+}
+
+body .enigma-option-card.is-selected .enigma-option-marker {
+  background: var(--cr-accent);
+  border-color: var(--cr-accent);
+  color: var(--cr-ink-dark);
+}
+
+/* Matrix Grid 3x3 */
+body .enigma-matrix {
+  background: rgba(3, 12, 32, 0.88);
+  border: 1px solid var(--cr-border-subtle);
+}
+
+body .enigma-matrix-board {
+  max-width: 100%;
+  width: 100%;
+  gap: 6px;
+}
+
+body .enigma-matrix-cell {
+  min-height: 52px;
+  min-width: 48px;
+  font-family: 'Space Mono', monospace;
+  background: rgba(6, 18, 44, 0.96);
+  border: 1.5px solid var(--cr-border-subtle);
+}
+
+body .enigma-matrix-cell.is-active {
+  background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.36), rgba(14, 64, 128, 0.96));
+  border-color: var(--cr-cyan);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.42), inset 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+body .enigma-matrix-target {
+  min-height: 44px;
+  min-width: 44px;
+  font-family: 'Space Mono', monospace;
+}
+
+body .enigma-matrix-target.is-pending {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(248, 216, 114, 0.55);
+  color: var(--cr-accent);
+}
+
+body .enigma-matrix-target.is-match {
+  background: var(--cr-green-soft);
+  border: 1px solid rgba(34, 197, 94, 0.72);
+  color: #4ade80;
+}
+
+/* Actions, Cooldown & Override */
+body .enigma-submit-btn {
+  min-height: 48px;
+  font-family: 'Chakra Petch', sans-serif;
+  background: linear-gradient(180deg, var(--cr-accent), var(--cr-accent-strong));
+  color: var(--cr-ink-dark);
+  box-shadow: 0 4px 0 var(--cr-accent-shadow);
+}
+
+body .enigma-secondary-btn {
+  min-height: 48px;
+  font-family: 'Chakra Petch', sans-serif;
+  border-color: var(--cr-border-subtle);
+  color: var(--cr-muted);
+}
+
+body .enigma-cooldown,
+body .enigma-submit-btn.is-cooldown,
+body .enigma-submit-btn[data-cooldown="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1.5px solid rgba(244, 63, 94, 0.58);
+  color: #fde68a;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* Tiered Hints & Feedback */
+body .enigma-feedback.is-error {
+  background: var(--cr-red-soft);
+  border-color: rgba(244, 63, 94, 0.62);
+}
+
+body .enigma-feedback.is-success {
+  background: var(--cr-green-soft);
+  border-color: rgba(34, 197, 94, 0.82);
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.25);
+}
+
+body .enigma-hint-locked {
+  background: rgba(2, 8, 22, 0.68);
+  border: 1px dashed rgba(200, 220, 255, 0.24);
+  color: var(--cr-dim);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.76rem;
+}
+
+body .enigma-hint-btn {
+  min-height: 44px;
+  font-family: 'Chakra Petch', sans-serif;
+  background: var(--cr-cyan-soft);
+  border-color: rgba(56, 189, 248, 0.52);
+}
+
+body .enigma-hint-btn--tier2 {
+  background: var(--cr-purple-soft);
+  border-color: rgba(167, 139, 250, 0.58);
+  color: #ddd6fe;
+}
+
+body .enigma-hint-btn--override {
+  background: var(--cr-red-soft);
+  border: 1.5px solid rgba(244, 63, 94, 0.72);
+  color: #fecdd3;
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.22);
+}
+
+body .enigma-hint-box {
+  background: rgba(9, 26, 61, 0.92);
+  border-left: 3px solid var(--cr-accent);
+}
+
+body .enigma-hint-box-title {
+  font-family: 'Space Mono', monospace;
+  color: var(--cr-accent);
+}
+
+/* Responsividade Desktop para Dossiê & Toasts */
+@media (min-width: 640px) {
+  .dossier-modal-body,
+  .dossier-list,
+  .dossier-grid,
+  .dossier-clues-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #story-clue-toast,
+  #story-artifact-toast,
+  .story-clue-toast,
+  .story-artifact-toast {
+    left: auto;
+    right: 22px;
+    bottom: 22px;
+    transform: none;
+  }
+}
+
+/* Mobile 390x844: zero overflow horizontal + alvos >= 44px */
+@media (max-width: 430px) {
+  #btn-open-dossier,
+  #btn-hero-dossier,
+  #btn-play-dossier {
+    min-height: 44px;
+    font-size: 0.78rem;
+    padding: 8px 11px;
+  }
+
+  #story-dossier-modal {
+    padding: 10px;
+  }
+
+  #story-dossier-modal .story-modal-card,
+  #story-dossier-modal .dossier-modal-card,
+  #story-dossier-modal .story-dossier-card,
+  #story-dossier-modal > [role="dialog"],
+  #story-dossier-modal > div {
+    padding: 16px 12px 14px;
+    border-radius: 16px;
+  }
+
+  body .enigma-card {
+    padding: 14px 12px;
+    gap: 12px;
+    border-radius: 15px;
+  }
+
+  body .enigma-input {
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+  }
+
+  body .enigma-matrix {
+    padding: 10px 6px;
+  }
+
+  body .enigma-matrix-board {
+    gap: 5px;
+  }
+
+  body .enigma-matrix-cell {
+    min-height: 48px;
+    min-width: 44px;
+    padding: 4px;
+  }
+
+  body .enigma-matrix-target {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 0.7rem;
+    padding: 3px 4px;
+  }
+
+  body .enigma-wheel-controls {
+    gap: 6px;
+  }
+
+  body .enigma-shift-btn {
+    min-width: 48px;
+    padding: 8px 8px;
+    font-size: 0.82rem;
+  }
+
+  body .enigma-cipher-text {
+    font-size: 1.05rem;
+    letter-spacing: 0.14em;
+  }
+
+  #story-clue-toast,
+  #story-artifact-toast,
+  .story-clue-toast,
+  .story-artifact-toast {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    padding: 10px 12px;
+    gap: 8px;
+  }
+}
+
 /* Respeito a movimento reduzido */
 @media (prefers-reduced-motion: reduce) {
   .story-portrait-wrap,
@@ -1584,14 +2483,27 @@ html[data-season="anonovo"] {
   .chapter-card.is-playable,
   .smg-bug-cell.is-bug,
   .story-modal-card,
-  .story-dialogue-box {
+  .story-dialogue-box,
+  #story-dossier-modal .story-modal-card,
+  #story-dossier-modal .dossier-modal-card,
+  #story-dossier-modal .story-dossier-card,
+  body .enigma-card.is-shaking,
+  body .enigma-card.is-solved {
     animation: none !important;
   }
 
   .story-xp-fill,
   .story-choice-btn,
   .chapter-card,
-  .cronicas-tab {
+  .cronicas-tab,
+  #btn-open-dossier,
+  #btn-hero-dossier,
+  #btn-play-dossier,
+  #story-clue-toast,
+  #story-artifact-toast,
+  .dossier-clue-card,
+  .clue-card,
+  .story-clue-card {
     transition: none !important;
   }
 }

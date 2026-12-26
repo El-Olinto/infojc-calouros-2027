@@ -1,8 +1,9 @@
 /**
  * Crônicas do IFJC: O Despertar do Código
- * Motor de Áudio Procedural (Web Audio API) — Zero dependências externas.
- * Expõe window.StoryAudio com trilhas chiptune/synthwave em loop,
- * SFX táteis, blips de voz únicos para os 13 avatares e persistência local.
+ * Motor de Áudio Procedural Cinematográfico (Web Audio API) — Zero dependências externas.
+ * Expõe window.StoryAudio com trilhas procedurais multicamadas com crossfade suave,
+ * textura de chuva/trovão via ruído rosa, temas investigativos e sci-fi plot-twist,
+ * suíte completa de SFX táticos/enigmas, blips de voz únicos e persistência local.
  */
 (function (global) {
   'use strict';
@@ -15,17 +16,31 @@
 
   var DEFAULT_VOLUME = 0.45;
   var VOICE_THROTTLE_MS = 38;
+  var HOVER_THROTTLE_MS = 45;
+  var CROSSFADE_SECONDS = 0.55;
 
-  // Frequências musicais (Hz)
+  // Tabela cromática completa de frequências musicais (Hz) — C1 a B6
   var NOTE = {
-    C2: 65.41, D2: 73.42, E2: 82.41, F2: 87.31, G2: 98.00, A2: 110.00, Bb2: 116.54, B2: 123.47,
-    C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Gs3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
-    C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Gs4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
-    C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Gs5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
-    C6: 1046.50, D6: 1174.66, E6: 1318.51, Fs6: 1479.98, G6: 1567.98, A6: 1760.00
+    C1: 32.70, Cs1: 34.65, Db1: 34.65, D1: 36.71, Ds1: 38.89, Eb1: 38.89, E1: 41.20,
+    F1: 43.65, Fs1: 46.25, Gb1: 46.25, G1: 49.00, Gs1: 51.91, Ab1: 51.91, A1: 55.00, As1: 58.27, Bb1: 58.27, B1: 61.74,
+
+    C2: 65.41, Cs2: 69.30, Db2: 69.30, D2: 73.42, Ds2: 77.78, Eb2: 77.78, E2: 82.41,
+    F2: 87.31, Fs2: 92.50, Gb2: 92.50, G2: 98.00, Gs2: 103.83, Ab2: 103.83, A2: 110.00, As2: 116.54, Bb2: 116.54, B2: 123.47,
+
+    C3: 130.81, Cs3: 138.59, Db3: 138.59, D3: 146.83, Ds3: 155.56, Eb3: 155.56, E3: 164.81,
+    F3: 174.61, Fs3: 185.00, Gb3: 185.00, G3: 196.00, Gs3: 207.65, Ab3: 207.65, A3: 220.00, As3: 233.08, Bb3: 233.08, B3: 246.94,
+
+    C4: 261.63, Cs4: 277.18, Db4: 277.18, D4: 293.66, Ds4: 311.13, Eb4: 311.13, E4: 329.63,
+    F4: 349.23, Fs4: 369.99, Gb4: 369.99, G4: 392.00, Gs4: 415.30, Ab4: 415.30, A4: 440.00, As4: 466.16, Bb4: 466.16, B4: 493.88,
+
+    C5: 523.25, Cs5: 554.37, Db5: 554.37, D5: 587.33, Ds5: 622.25, Eb5: 622.25, E5: 659.25,
+    F5: 698.46, Fs5: 739.99, Gb5: 739.99, G5: 783.99, Gs5: 830.61, Ab5: 830.61, A5: 880.00, As5: 932.33, Bb5: 932.33, B5: 987.77,
+
+    C6: 1046.50, Cs6: 1108.73, Db6: 1108.73, D6: 1174.66, Ds6: 1244.51, Eb6: 1244.51, E6: 1318.51,
+    F6: 1396.91, Fs6: 1479.98, Gb6: 1479.98, G6: 1567.98, Gs6: 1661.22, Ab6: 1661.22, A6: 1760.00, As6: 1864.66, Bb6: 1864.66, B6: 1975.53
   };
 
-  // Perfis vocais únicos para cada um dos 13 avatares
+  // Perfis vocais únicos para os 13 avatares + vozes especiais de sistema/plot-twist
   var VOICE_PROFILES = {
     // 1. Pythos — grave místico, oráculo ancestral
     pythos: {
@@ -177,10 +192,35 @@
       jitter: 0.035,
       harmonicRatio: 1.25,
       harmonicGain: 0.045
+    },
+    // Perfis extras de narrativa (Terminal CRT & Transmissão 2030 PROTOCOLO_ESPELHO)
+    terminal: {
+      wave: 'square',
+      subWave: 'sine',
+      baseFreq: 820,
+      endFreq: 780,
+      duration: 0.032,
+      gain: 0.075,
+      filterFreq: 3200,
+      jitter: 0.018,
+      harmonicRatio: 1.5,
+      harmonicGain: 0.025
+    },
+    espelho: {
+      wave: 'sawtooth',
+      subWave: 'sine',
+      baseFreq: 176,
+      endFreq: 164,
+      duration: 0.086,
+      gain: 0.13,
+      filterFreq: 860,
+      jitter: 0.03,
+      harmonicRatio: 2.04,
+      harmonicGain: 0.055
     }
   };
 
-  // Aliases curtos (compatíveis com os ids em characters.js)
+  // Aliases curtos (compatíveis com characters.js e cenas especiais)
   var VOICE_ALIASES = {
     criativo: 'criativo_madrugada',
     resolvedor: 'resolvedor_bo',
@@ -190,7 +230,12 @@
     guardiao: 'guardiao_empatico',
     livre: 'espirito_livre',
     narrador: 'pythos',
-    sistema: 'mente_analitica'
+    sistema: 'mente_analitica',
+    console: 'terminal',
+    protocolo: 'espelho',
+    protocolo_espelho: 'espelho',
+    voz_2030: 'espelho',
+    desconhecido: 'espelho'
   };
 
   function readStorageBool(key, fallback) {
@@ -223,13 +268,14 @@
     }
   }
 
-  // Estado interno
+  // Estado interno do motor Web Audio
   var ctx = null;
   var masterGain = null;
   var musicBus = null;
-  var musicFilter = null;
   var sfxBus = null;
+  var voiceBus = null;
   var noiseBuffer = null;
+  var pinkNoiseBuffer = null;
 
   var musicEnabled = readStorageBool(STORAGE_KEYS.music, true);
   var sfxEnabled = readStorageBool(STORAGE_KEYS.sfx, true);
@@ -242,47 +288,169 @@
   var stepIndex = 0;
   var nextStepTime = 0;
   var lastVoiceTime = 0;
-  var activeNodes = [];
+  var lastHoverTime = 0;
 
-  function trackNode(node) {
-    activeNodes.push(node);
-    if (activeNodes.length > 64) {
-      activeNodes.splice(0, activeNodes.length - 64);
+  // Gerenciamento de sessões musicais para crossfade sem cliques/pops
+  var activeSession = null;
+  var fadingSessions = [];
+  var activeVoiceNodes = [];
+
+  function unrefTimer(timer) {
+    if (timer && typeof timer.unref === 'function') {
+      try { timer.unref(); } catch (_) {}
     }
-    return node;
+    return timer;
   }
 
-  function stopTrackedNodes(fadeSeconds) {
-    if (!ctx) {
-      activeNodes = [];
+  function createSession(filterCutoff, fadeInSec) {
+    if (!ctx || !musicBus) return null;
+    try {
+      var now = ctx.currentTime;
+      var bus = ctx.createGain();
+      var filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterCutoff || 3200, now);
+      filter.Q.value = 0.72;
+
+      var fadeDur = typeof fadeInSec === 'number' ? Math.max(0.015, fadeInSec) : CROSSFADE_SECONDS;
+      bus.gain.setValueAtTime(0.0001, now);
+      bus.gain.linearRampToValueAtTime(1.0, now + fadeDur);
+
+      bus.connect(filter);
+      filter.connect(musicBus);
+
+      return {
+        bus: bus,
+        filter: filter,
+        nodes: [],
+        disposed: false,
+        disposeTimer: null
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function registerSessionNode(session, node) {
+    if (!session || session.disposed || !node) return;
+    session.nodes.push(node);
+    if (session.nodes.length > 110) {
+      session.nodes.splice(0, session.nodes.length - 110);
+    }
+    try {
+      node.onended = function () {
+        var idx = session.nodes.indexOf(node);
+        if (idx !== -1) session.nodes.splice(idx, 1);
+        try { node.disconnect(); } catch (_) {}
+      };
+    } catch (_) {}
+  }
+
+  function registerVoiceNode(node) {
+    if (!node) return;
+    activeVoiceNodes.push(node);
+    if (activeVoiceNodes.length > 24) {
+      activeVoiceNodes.splice(0, activeVoiceNodes.length - 24);
+    }
+    try {
+      node.onended = function () {
+        var idx = activeVoiceNodes.indexOf(node);
+        if (idx !== -1) activeVoiceNodes.splice(idx, 1);
+        try { node.disconnect(); } catch (_) {}
+      };
+    } catch (_) {}
+  }
+
+  function disposeSessionNow(session) {
+    if (!session || session.disposed) return;
+    session.disposed = true;
+    if (session.disposeTimer) {
+      global.clearTimeout(session.disposeTimer);
+      session.disposeTimer = null;
+    }
+    for (var i = 0; i < session.nodes.length; i++) {
+      try { session.nodes[i].stop(); } catch (_) {}
+      try { session.nodes[i].disconnect(); } catch (_) {}
+    }
+    session.nodes.length = 0;
+    try { session.bus.disconnect(); } catch (_) {}
+    try { session.filter.disconnect(); } catch (_) {}
+    var idx = fadingSessions.indexOf(session);
+    if (idx !== -1) fadingSessions.splice(idx, 1);
+  }
+
+  function fadeOutSession(session, fadeSeconds) {
+    if (!session || session.disposed) return;
+    if (!ctx || ctx.state !== 'running') {
+      disposeSessionNow(session);
       return;
     }
+    var dur = typeof fadeSeconds === 'number' ? Math.max(0.04, fadeSeconds) : CROSSFADE_SECONDS;
     var now = ctx.currentTime;
-    var fade = typeof fadeSeconds === 'number' ? fadeSeconds : 0.12;
-    for (var i = 0; i < activeNodes.length; i++) {
-      var node = activeNodes[i];
-      try {
-        if (node && node.gain && typeof node.gain.cancelScheduledValues === 'function') {
-          node.gain.cancelScheduledValues(now);
-          node.gain.setTargetAtTime(0.0001, now, Math.max(0.015, fade / 3));
-        }
-        if (node && typeof node.stop === 'function') {
-          node.stop(now + fade + 0.05);
-        }
-      } catch (_) {
-        // Nó já finalizado
-      }
+    try {
+      var g = session.bus.gain;
+      var cur = Math.max(0.0001, isFinite(g.value) && g.value > 0 ? g.value : 1.0);
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(cur, now);
+      g.exponentialRampToValueAtTime(0.0001, now + dur);
+    } catch (_) {}
+
+    if (fadingSessions.indexOf(session) === -1) {
+      fadingSessions.push(session);
     }
-    activeNodes = [];
+    if (session.disposeTimer) {
+      global.clearTimeout(session.disposeTimer);
+    }
+    session.disposeTimer = unrefTimer(global.setTimeout(function () {
+      disposeSessionNow(session);
+    }, Math.ceil((dur + 0.14) * 1000)));
   }
 
-  function createNoiseBuffer(audioCtx) {
+  function fadeOutActiveMusic(fadeSeconds) {
+    if (activeSession) {
+      var prev = activeSession;
+      activeSession = null;
+      fadeOutSession(prev, fadeSeconds);
+    }
+    if (typeof fadeSeconds === 'number' && fadeSeconds < 0.25 && fadingSessions.length > 0) {
+      var snapshot = fadingSessions.slice();
+      for (var i = 0; i < snapshot.length; i++) {
+        fadeOutSession(snapshot[i], fadeSeconds);
+      }
+    }
+  }
+
+  function createWhiteNoiseBuffer(audioCtx) {
     try {
-      var length = Math.floor(audioCtx.sampleRate * 1.0);
+      var length = Math.floor(audioCtx.sampleRate * 1.5);
       var buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
       var data = buffer.getChannelData(0);
       for (var i = 0; i < length; i++) {
         data[i] = Math.random() * 2 - 1;
+      }
+      return buffer;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Ruído rosa (filtro 7 polos de Paul Kellet) — chuva noturna orgânica e trovão distante
+  function createPinkNoiseBuffer(audioCtx) {
+    try {
+      var length = Math.floor(audioCtx.sampleRate * 3.0);
+      var buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+      var data = buffer.getChannelData(0);
+      var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (var i = 0; i < length; i++) {
+        var white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+        b6 = white * 0.115926;
       }
       return buffer;
     } catch (_) {
@@ -302,15 +470,10 @@
       compressor.knee.value = 18;
       compressor.ratio.value = 4;
       compressor.attack.value = 0.005;
-      compressor.release.value = 0.15;
+      compressor.release.value = 0.16;
 
       masterGain = ctx.createGain();
       masterGain.gain.value = volume;
-
-      musicFilter = ctx.createBiquadFilter();
-      musicFilter.type = 'lowpass';
-      musicFilter.frequency.value = 3200;
-      musicFilter.Q.value = 0.7;
 
       musicBus = ctx.createGain();
       musicBus.gain.value = musicEnabled ? 0.58 : 0.0001;
@@ -318,13 +481,17 @@
       sfxBus = ctx.createGain();
       sfxBus.gain.value = sfxEnabled ? 0.92 : 0.0001;
 
-      musicBus.connect(musicFilter);
-      musicFilter.connect(masterGain);
+      voiceBus = ctx.createGain();
+      voiceBus.gain.value = 1.0;
+
+      voiceBus.connect(sfxBus);
+      musicBus.connect(masterGain);
       sfxBus.connect(masterGain);
       masterGain.connect(compressor);
       compressor.connect(ctx.destination);
 
-      noiseBuffer = createNoiseBuffer(ctx);
+      noiseBuffer = createWhiteNoiseBuffer(ctx);
+      pinkNoiseBuffer = createPinkNoiseBuffer(ctx) || noiseBuffer;
       return ctx;
     } catch (_) {
       ctx = null;
@@ -360,13 +527,29 @@
     }
   }
 
-  // Síntese utilitária segura
+  // =========================================================================
+  // SÍNTESE UTILITÁRIA SEGURA (Osciladores, Envelopes Reversos, Pan & Ruído)
+  // =========================================================================
+
+  function connectWithOptionalPan(node, dest, pan, t) {
+    if (pan && isFinite(pan) && typeof ctx.createStereoPanner === 'function') {
+      try {
+        var panner = ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), t);
+        node.connect(panner);
+        panner.connect(dest);
+        return;
+      } catch (_) {}
+    }
+    node.connect(dest);
+  }
+
   function playTone(opts) {
     if (!ctx || !opts || !opts.dest || !isFinite(opts.freq) || opts.freq <= 0) return;
+    if (opts.session && opts.session.disposed) return;
     try {
       var t = opts.time !== undefined ? opts.time : ctx.currentTime;
-      var dur = Math.max(0.02, opts.duration || 0.15);
-      var attack = Math.max(0.002, opts.attack || 0.008);
+      var dur = Math.max(0.014, opts.duration || 0.15);
       var peak = Math.max(0.0002, opts.gain || 0.1);
 
       var osc = ctx.createOscillator();
@@ -381,11 +564,21 @@
 
       var env = ctx.createGain();
       env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(peak, t + attack);
-      if (opts.hold) {
-        env.gain.setValueAtTime(peak * (opts.sustainLevel || 0.78), t + attack + opts.hold);
+
+      if (opts.reverseEnvelope) {
+        // Envelope reverso sci-fi (incha suavemente até o ápice e corta sem clique)
+        var apex = t + dur * 0.85;
+        env.gain.exponentialRampToValueAtTime(peak * 0.28, t + dur * 0.45);
+        env.gain.linearRampToValueAtTime(peak, apex);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      } else {
+        var attack = Math.min(dur * 0.6, Math.max(0.0018, opts.attack || 0.008));
+        env.gain.linearRampToValueAtTime(peak, t + attack);
+        if (opts.hold && attack + opts.hold < dur) {
+          env.gain.setValueAtTime(peak * (opts.sustainLevel || 0.78), t + attack + opts.hold);
+        }
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       }
-      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
       var outNode = osc;
       if (opts.filterFreq) {
@@ -393,7 +586,7 @@
         filter.type = opts.filterType || 'lowpass';
         filter.frequency.setValueAtTime(opts.filterFreq, t);
         if (opts.filterEndFreq) {
-          filter.frequency.exponentialRampToValueAtTime(Math.max(80, opts.filterEndFreq), t + dur);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(45, opts.filterEndFreq), t + dur);
         }
         filter.Q.value = opts.filterQ || 0.8;
         osc.connect(filter);
@@ -401,58 +594,72 @@
       }
 
       outNode.connect(env);
-      env.connect(opts.dest);
+      connectWithOptionalPan(env, opts.dest, opts.pan, t);
 
       osc.start(t);
       osc.stop(t + dur + 0.03);
 
-      if (opts.track) {
-        trackNode(env);
-        trackNode(osc);
+      if (opts.session) {
+        registerSessionNode(opts.session, osc);
+      }
+      if (opts.voiceTrack) {
+        registerVoiceNode(osc);
       }
     } catch (_) {
-      // Sem exceções
+      // Silencia qualquer erro de agendamento
     }
   }
 
   function playNoiseBurst(opts) {
-    if (!ctx || !noiseBuffer || !opts || !opts.dest) return;
+    var buf = opts && opts.pink ? (pinkNoiseBuffer || noiseBuffer) : noiseBuffer;
+    if (!ctx || !buf || !opts || !opts.dest) return;
+    if (opts.session && opts.session.disposed) return;
     try {
       var t = opts.time !== undefined ? opts.time : ctx.currentTime;
-      var dur = Math.max(0.015, opts.duration || 0.06);
+      var dur = Math.max(0.008, opts.duration || 0.06);
+      var peak = Math.max(0.0002, opts.gain || 0.05);
+
       var src = ctx.createBufferSource();
-      src.buffer = noiseBuffer;
+      src.buffer = buf;
+      if (dur > buf.duration * 0.85) {
+        src.loop = true;
+      }
 
       var filter = ctx.createBiquadFilter();
       filter.type = opts.filterType || 'highpass';
       filter.frequency.setValueAtTime(opts.filterFreq || 3000, t);
       if (opts.filterEndFreq) {
-        filter.frequency.exponentialRampToValueAtTime(Math.max(120, opts.filterEndFreq), t + dur);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(45, opts.filterEndFreq), t + dur);
       }
       filter.Q.value = opts.filterQ || 0.7;
 
       var env = ctx.createGain();
+      var attack = Math.min(dur * 0.5, Math.max(0.0015, opts.attack || 0.003));
       env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(Math.max(0.0002, opts.gain || 0.05), t + (opts.attack || 0.003));
+      env.gain.linearRampToValueAtTime(peak, t + attack);
+      if (opts.hold && attack + opts.hold < dur) {
+        env.gain.setValueAtTime(peak * (opts.sustainLevel || 0.85), t + attack + opts.hold);
+      }
       env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
       src.connect(filter);
       filter.connect(env);
-      env.connect(opts.dest);
+      connectWithOptionalPan(env, opts.dest, opts.pan, t);
 
-      src.start(t);
-      src.stop(t + dur + 0.02);
+      var maxOffset = Math.max(0, buf.duration - Math.min(dur + 0.05, buf.duration));
+      var offset = opts.randomOffset && maxOffset > 0.05 ? Math.random() * maxOffset : 0;
+      src.start(t, offset);
+      src.stop(t + dur + 0.03);
 
-      if (opts.track) {
-        trackNode(env);
-        trackNode(src);
+      if (opts.session) {
+        registerSessionNode(opts.session, src);
       }
     } catch (_) {
       // Sem exceções
     }
   }
 
-  function playKick(dest, t, gain, pitchTop, track) {
+  function playKick(dest, t, gain, pitchTop, session) {
     playTone({
       dest: dest,
       time: t,
@@ -462,11 +669,11 @@
       duration: 0.16,
       attack: 0.003,
       gain: gain || 0.24,
-      track: track
+      session: session
     });
   }
 
-  function playSoftSnare(dest, t, gain, track) {
+  function playSoftSnare(dest, t, gain, session) {
     playNoiseBurst({
       dest: dest,
       time: t,
@@ -476,7 +683,7 @@
       filterFreq: 1650,
       filterQ: 0.9,
       gain: gain || 0.055,
-      track: track
+      session: session
     });
     playTone({
       dest: dest,
@@ -487,45 +694,117 @@
       duration: 0.06,
       attack: 0.002,
       gain: (gain || 0.055) * 0.65,
-      track: track
+      session: session
     });
   }
 
-  function playHat(dest, t, gain, dur, track) {
+  function playHat(dest, t, gain, dur, session, pan) {
     playNoiseBurst({
       dest: dest,
       time: t,
       duration: dur || 0.032,
-      attack: 0.001,
+      attack: 0.0015,
       filterType: 'highpass',
       filterFreq: 6800,
       gain: gain || 0.025,
-      track: track
+      pan: pan,
+      session: session
+    });
+  }
+
+  // Marimba / sino cristalino FM-aditivo para temas investigativos (enigma / mystery)
+  function playMarimbaBell(dest, t, freq, dur, gain, pan, session) {
+    // Corpo quente de madeira/marimba
+    playTone({
+      dest: dest,
+      time: t,
+      wave: 'sine',
+      freq: freq,
+      duration: dur,
+      attack: 0.005,
+      gain: gain,
+      pan: pan,
+      session: session
+    });
+    // Transiente harmônico de baqueta (4º harmônico curto)
+    playTone({
+      dest: dest,
+      time: t,
+      wave: 'triangle',
+      freq: freq * 4,
+      duration: Math.min(0.055, dur * 0.22),
+      attack: 0.002,
+      filterFreq: 4200,
+      gain: gain * 0.24,
+      pan: pan,
+      session: session
+    });
+    // Brilho cristalino suave (oitava acima)
+    playTone({
+      dest: dest,
+      time: t + 0.004,
+      wave: 'sine',
+      freq: freq * 2,
+      duration: dur * 0.52,
+      attack: 0.008,
+      gain: gain * 0.16,
+      pan: pan ? -pan * 0.6 : 0,
+      session: session
+    });
+  }
+
+  // Tique-taque mecânico de relógio/engrenagem investigativa
+  function playClockTick(dest, t, isAccent, gain, pan, session) {
+    var f = isAccent ? 2080 : 1560;
+    playTone({
+      dest: dest,
+      time: t,
+      wave: 'triangle',
+      freq: f,
+      endFreq: f * 0.58,
+      duration: 0.022,
+      attack: 0.0015,
+      filterFreq: 3400,
+      gain: gain || 0.02,
+      pan: pan,
+      session: session
+    });
+    playNoiseBurst({
+      dest: dest,
+      time: t,
+      duration: 0.012,
+      attack: 0.001,
+      filterType: 'bandpass',
+      filterFreq: isAccent ? 4600 : 3600,
+      filterQ: 2.6,
+      gain: (gain || 0.02) * 0.55,
+      pan: pan,
+      session: session
     });
   }
 
   // =========================================================================
-  // TRILHAS SONORAS PROCEDURAIS (Loop com lookahead scheduler)
+  // TRILHAS SONORAS PROCEDURAIS (Lookahead scheduler + Crossfade por sessão)
   // =========================================================================
 
   var TRACKS = {
-    // 1. Title: tema épico e misterioso em Ré menor (arpejo leve + pad quente)
+    // 1. Title / Hub: tema épico e misterioso em Ré menor (arpejo + pad analógico quente)
     title: {
       bpm: 84,
-      stepsPerBeat: 2, // colcheias
-      totalSteps: 32,  // 4 compassos
-      filterCutoff: 2100,
-      step: function (step, t, stepDur) {
-        var bar = Math.floor(step / 8); // 0..3
+      stepsPerBeat: 2,
+      totalSteps: 32,
+      filterCutoff: 2250,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8);
         var pos = step % 8;
 
         var chords = [
-          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.D4],   // Dm
-          [NOTE.Bb2, NOTE.D3, NOTE.F3, NOTE.Bb3], // Bb
-          [NOTE.F2, NOTE.A2, NOTE.C3, NOTE.F3],   // F
-          [NOTE.C3, NOTE.E3, NOTE.G3, NOTE.C4]    // C
+          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.D4],
+          [NOTE.Bb2, NOTE.D3, NOTE.F3, NOTE.Bb3],
+          [NOTE.F2, NOTE.A2, NOTE.C3, NOTE.F3],
+          [NOTE.C3, NOTE.E3, NOTE.G3, NOTE.C4]
         ];
-        var basses = [NOTE.D2, NOTE.Bb2 / 2, NOTE.F2, NOTE.C2];
+        var basses = [NOTE.D2, NOTE.Bb1, NOTE.F2, NOTE.C2];
         var arps = [
           [NOTE.D4, NOTE.F4, NOTE.A4, NOTE.D5, NOTE.A4, NOTE.F4, NOTE.E4, NOTE.A4],
           [NOTE.Bb3, NOTE.D4, NOTE.F4, NOTE.Bb4, NOTE.F4, NOTE.D4, NOTE.C4, NOTE.F4],
@@ -533,12 +812,11 @@
           [NOTE.C4, NOTE.E4, NOTE.G4, NOTE.A4, NOTE.G4, NOTE.E4, NOTE.D4, NOTE.E4]
         ];
 
-        // Pad quente no início de cada compasso
         if (pos === 0) {
           var ch = chords[bar];
           for (var i = 0; i < ch.length; i++) {
             playTone({
-              dest: musicBus,
+              dest: dest,
               time: t,
               wave: i % 2 === 0 ? 'sawtooth' : 'triangle',
               freq: ch[i],
@@ -548,29 +826,28 @@
               hold: stepDur * 4.2,
               sustainLevel: 0.72,
               filterFreq: 900,
-              filterEndFreq: 1450,
+              filterEndFreq: 1480,
               gain: 0.048,
-              track: true
+              pan: (i - 1.5) * 0.14,
+              session: session
             });
           }
-          // Baixo sub-grave
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: t,
             wave: 'sine',
             freq: basses[bar],
             duration: stepDur * 7.4,
             attack: 0.08,
             gain: 0.14,
-            track: true
+            session: session
           });
         }
 
-        // Arpejo leve misterioso
         var arpFreq = arps[bar][pos];
         if (arpFreq) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: t,
             wave: 'triangle',
             freq: arpFreq,
@@ -578,54 +855,225 @@
             attack: 0.012,
             filterFreq: 2400,
             gain: pos === 3 ? 0.068 : 0.048,
-            track: true
+            pan: (pos % 2 === 0 ? -0.18 : 0.18),
+            session: session
           });
         }
 
-        // Brilho celeste ocasional
         if (bar === 1 && pos === 4) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: t,
             wave: 'sine',
             freq: NOTE.D5,
             duration: stepDur * 3.0,
             attack: 0.05,
-            gain: 0.032,
-            track: true
+            gain: 0.034,
+            pan: 0.25,
+            session: session
           });
         } else if (bar === 3 && pos === 6) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: t,
             wave: 'sine',
             freq: NOTE.A5,
             duration: stepDur * 2.5,
             attack: 0.04,
             gain: 0.028,
-            track: true
+            pan: -0.25,
+            session: session
           });
         }
       }
     },
 
-    // 2. Chapter 1: lofi-tech noturno no Lab 01 (batida suave + baixo redondo + melodia curiosa)
+    // 2. Tutorial: Chuva Noir das 23h57 no Campus João Câmara
+    // Pad analógico quente Cm9 -> Abmaj7 -> Fm9 -> G7b9 + arpejo melancólico + chuva de ruído rosa + trovão distante
+    tutorial: {
+      bpm: 68,
+      stepsPerBeat: 2,
+      totalSteps: 64, // 8 compassos cinematográficos
+      filterCutoff: 2450,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8); // 0..7
+        var pos = step % 8;
+        var rubato = (pos % 2 === 1) ? stepDur * 0.08 : 0;
+
+        var chords = [
+          [NOTE.C3, NOTE.Eb3, NOTE.G3, NOTE.Bb3, NOTE.D4],  // Cm9
+          [NOTE.Bb2, NOTE.Eb3, NOTE.G3, NOTE.C4, NOTE.D4],  // Cm9/Bb
+          [NOTE.Ab2, NOTE.Eb3, NOTE.G3, NOTE.C4, NOTE.Eb4], // Abmaj7
+          [NOTE.F2, NOTE.C3, NOTE.Eb3, NOTE.Ab3, NOTE.G4],  // Fm9
+          [NOTE.C3, NOTE.Eb3, NOTE.G3, NOTE.Bb3, NOTE.D4],  // Cm9
+          [NOTE.D3, NOTE.F3, NOTE.Ab3, NOTE.C4, NOTE.G4],   // Dm7b5(11)
+          [NOTE.Ab2, NOTE.C3, NOTE.Eb3, NOTE.G3, NOTE.Bb3], // Abmaj9
+          [NOTE.G2, NOTE.D3, NOTE.F3, NOTE.Ab3, NOTE.B3]    // G7b9
+        ];
+        var basses = [NOTE.C2, NOTE.Bb1, NOTE.Ab1, NOTE.F1, NOTE.C2, NOTE.D2, NOTE.Ab1, NOTE.G1];
+
+        var arps = [
+          [0, NOTE.G4, NOTE.D5, NOTE.Eb5, 0, NOTE.C5, NOTE.Bb4, 0],
+          [0, NOTE.G4, NOTE.C5, 0, NOTE.D5, 0, NOTE.G4, 0],
+          [0, NOTE.Eb4, NOTE.Bb4, NOTE.C5, 0, NOTE.G4, 0, NOTE.Eb4],
+          [0, NOTE.F4, NOTE.Ab4, NOTE.C5, NOTE.G5, 0, NOTE.Eb5, 0],
+          [0, NOTE.G4, NOTE.D5, NOTE.Eb5, 0, NOTE.G5, NOTE.D5, 0],
+          [0, NOTE.Ab4, NOTE.C5, 0, NOTE.F5, 0, NOTE.D5, 0],
+          [0, NOTE.Eb4, NOTE.G4, NOTE.Bb4, NOTE.C5, 0, NOTE.D5, 0],
+          [0, NOTE.F4, NOTE.Ab4, NOTE.B4, 0, NOTE.D5, 0, 0]
+        ];
+
+        // Textura contínua e suave de chuva da meia-noite (camadas cruzadas de ruído rosa)
+        if (pos === 0 || pos === 4) {
+          playNoiseBurst({
+            dest: dest,
+            time: t,
+            pink: true,
+            randomOffset: true,
+            duration: stepDur * 5.4,
+            attack: stepDur * 1.4,
+            hold: stepDur * 2.1,
+            sustainLevel: 0.9,
+            filterType: 'bandpass',
+            filterFreq: pos === 0 ? 1280 : 1620,
+            filterQ: 0.45,
+            gain: 0.025,
+            pan: pos === 0 ? -0.22 : 0.22,
+            session: session
+          });
+        }
+
+        // Gotas delicadas de chuva no beiral do laboratório
+        if ((step * 7 + 3) % 5 === 0) {
+          playNoiseBurst({
+            dest: dest,
+            time: t + rubato * 0.5,
+            pink: true,
+            randomOffset: true,
+            duration: 0.024,
+            attack: 0.002,
+            filterType: 'bandpass',
+            filterFreq: 2600 + ((step * 317) % 1400),
+            filterQ: 3.2,
+            gain: 0.011,
+            pan: ((step % 5) - 2) * 0.28,
+            session: session
+          });
+        }
+
+        // Trovão noturno distante rolando sobre João Câmara (compasso 5)
+        if (bar === 4 && pos === 2) {
+          playNoiseBurst({
+            dest: dest,
+            time: t,
+            pink: true,
+            randomOffset: true,
+            duration: stepDur * 6.8,
+            attack: 0.48,
+            hold: stepDur * 1.4,
+            sustainLevel: 0.72,
+            filterType: 'lowpass',
+            filterFreq: 185,
+            filterEndFreq: 56,
+            filterQ: 1.1,
+            gain: 0.13,
+            pan: -0.15,
+            session: session
+          });
+          playTone({
+            dest: dest,
+            time: t + 0.22,
+            wave: 'sine',
+            freq: 52,
+            endFreq: 34,
+            duration: stepDur * 4.5,
+            attack: 0.35,
+            gain: 0.075,
+            session: session
+          });
+        }
+
+        // Pad analógico Vangelis respirando na noite
+        if (pos === 0) {
+          var ch = chords[bar];
+          for (var i = 0; i < ch.length; i++) {
+            playTone({
+              dest: dest,
+              time: t,
+              wave: i % 2 === 0 ? 'sawtooth' : 'triangle',
+              freq: ch[i],
+              detune: (i - 2) * 4.5,
+              duration: stepDur * 8.3,
+              attack: 0.62,
+              hold: stepDur * 3.8,
+              sustainLevel: 0.74,
+              filterFreq: 540,
+              filterEndFreq: 1220,
+              gain: 0.033,
+              pan: (i - 2) * 0.16,
+              session: session
+            });
+          }
+          // Sub-baixo analógico aveludado
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: basses[bar],
+            duration: stepDur * 7.8,
+            attack: 0.18,
+            gain: 0.125,
+            session: session
+          });
+        }
+
+        // Arpejo melancólico delicado (piano elétrico / celesta noir)
+        var arpNote = arps[bar][pos];
+        if (arpNote) {
+          playTone({
+            dest: dest,
+            time: t + rubato,
+            wave: 'sine',
+            freq: arpNote,
+            duration: stepDur * 2.6,
+            attack: 0.014,
+            gain: 0.052,
+            pan: (pos % 3 - 1) * 0.24,
+            session: session
+          });
+          playTone({
+            dest: dest,
+            time: t + rubato,
+            wave: 'triangle',
+            freq: arpNote * 2,
+            duration: stepDur * 0.65,
+            attack: 0.005,
+            filterFreq: 2100,
+            gain: 0.014,
+            pan: (pos % 3 - 1) * 0.24,
+            session: session
+          });
+        }
+      }
+    },
+
+    // 3. Chapter 1 (Lab / Lab01): lofi-tech noturno no Lab 01
     chapter1: {
       bpm: 78,
-      stepsPerBeat: 2, // colcheias com leve swing
+      stepsPerBeat: 2,
       totalSteps: 32,
       filterCutoff: 1950,
-      step: function (step, t, stepDur) {
+      step: function (step, t, stepDur, dest, session) {
         var bar = Math.floor(step / 8);
         var pos = step % 8;
         var swing = (pos % 2 === 1) ? stepDur * 0.14 : 0;
         var st = t + swing;
 
         var chords = [
-          [NOTE.A3, NOTE.C4, NOTE.E4, NOTE.G4],  // Am7
-          [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.E4],  // Fmaj7
-          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.C4],  // Dm7
-          [NOTE.E3, NOTE.Gs3, NOTE.B3, NOTE.D4]  // E7
+          [NOTE.A3, NOTE.C4, NOTE.E4, NOTE.G4],
+          [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.E4],
+          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.C4],
+          [NOTE.E3, NOTE.Gs3, NOTE.B3, NOTE.D4]
         ];
         var bassLines = [
           [NOTE.A2, 0, 0, NOTE.A2, 0, NOTE.C3, 0, 0],
@@ -637,26 +1085,24 @@
           [NOTE.E5, 0, NOTE.C5, 0, NOTE.B4, 0, NOTE.A4, 0],
           [0, 0, NOTE.A4, NOTE.C5, NOTE.E5, 0, NOTE.C5, 0],
           [NOTE.F5, 0, NOTE.D5, 0, NOTE.C5, 0, NOTE.A4, 0],
-          [NOTE.B4, 0, NOTE.Gs4 || NOTE.Gs3 * 2, 0, NOTE.E4, 0, 0, 0]
+          [NOTE.B4, 0, NOTE.Gs4, 0, NOTE.E4, 0, 0, 0]
         ];
 
-        // Batida lofi suave
         if (pos === 0 || pos === 5) {
-          playKick(musicBus, t, 0.18, 108, true);
+          playKick(dest, t, 0.18, 108, session);
         }
         if (pos === 2 || pos === 6) {
-          playSoftSnare(musicBus, t, 0.042, true);
+          playSoftSnare(dest, t, 0.042, session);
         }
         if (pos % 2 === 1) {
-          playHat(musicBus, st, 0.018, 0.028, true);
+          playHat(dest, st, 0.018, 0.028, session, 0.12);
         }
 
-        // Acorde elétrico aveludado
         if (pos === 0) {
           var ch = chords[bar];
           for (var i = 0; i < ch.length; i++) {
             playTone({
-              dest: musicBus,
+              dest: dest,
               time: t,
               wave: 'triangle',
               freq: ch[i],
@@ -666,31 +1112,30 @@
               sustainLevel: 0.5,
               filterFreq: 1100,
               gain: 0.036,
-              track: true
+              pan: (i - 1.5) * 0.12,
+              session: session
             });
           }
         }
 
-        // Baixo redondo
         var bNote = bassLines[bar][pos];
         if (bNote) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: st,
             wave: 'sine',
             freq: bNote,
             duration: stepDur * 2.1,
             attack: 0.015,
             gain: 0.13,
-            track: true
+            session: session
           });
         }
 
-        // Melodia curiosa
         var mNote = melody[bar][pos];
         if (mNote) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: st,
             wave: 'sine',
             freq: mNote,
@@ -698,19 +1143,20 @@
             duration: stepDur * 1.9,
             attack: 0.012,
             gain: 0.058,
-            track: true
+            pan: 0.15,
+            session: session
           });
         }
       }
     },
 
-    // 3. Chapter 2: synth lógico crescente (arpejos cristalinos em Lá menor / Dó maior)
+    // 4. Chapter 2 (Server): synth lógico crescente na sala de servidores
     chapter2: {
       bpm: 108,
       stepsPerBeat: 2,
       totalSteps: 32,
       filterCutoff: 3600,
-      step: function (step, t, stepDur) {
+      step: function (step, t, stepDur, dest, session) {
         var bar = Math.floor(step / 8);
         var pos = step % 8;
 
@@ -728,17 +1174,15 @@
           [NOTE.C5, 0, 0, NOTE.D5, NOTE.E5, 0, 0, 0]
         ];
 
-        // Pulso synthwave sutil
         if (pos === 0 || pos === 4) {
-          playKick(musicBus, t, 0.16, 126, true);
+          playKick(dest, t, 0.16, 126, session);
         }
-        playHat(musicBus, t, pos % 2 === 1 ? 0.022 : 0.011, 0.024, true);
+        playHat(dest, t, pos % 2 === 1 ? 0.022 : 0.011, 0.024, session);
 
-        // Baixo oitavado lógico
         var root = bassRoots[bar];
         var bFreq = (pos % 2 === 1) ? root * 2 : root;
         playTone({
-          dest: musicBus,
+          dest: dest,
           time: t,
           wave: 'sawtooth',
           freq: bFreq,
@@ -746,13 +1190,12 @@
           attack: 0.006,
           filterFreq: 760,
           gain: pos % 2 === 0 ? 0.072 : 0.052,
-          track: true
+          session: session
         });
 
-        // Arpejo cristalino
         var aFreq = arps[bar][pos];
         playTone({
-          dest: musicBus,
+          dest: dest,
           time: t,
           wave: pos % 2 === 0 ? 'triangle' : 'square',
           freq: aFreq,
@@ -760,14 +1203,14 @@
           attack: 0.004,
           filterFreq: 2800,
           gain: pos % 2 === 0 ? 0.055 : 0.025,
-          track: true
+          pan: (pos % 2 === 0 ? -0.2 : 0.2),
+          session: session
         });
 
-        // Contra-melodia brilhante
         var lFreq = lead[bar][pos];
         if (lFreq) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: t,
             wave: 'triangle',
             freq: lFreq,
@@ -775,38 +1218,339 @@
             attack: 0.01,
             filterFreq: 3800,
             gain: 0.048,
-            track: true
+            session: session
           });
         }
       }
     },
 
-    // 4. Tension: pulso sutil de desafio durante os minigames
+    // 5. Mystery / Pythos: atmosfera mística de investigação noturna (Ré dórico / Frígio)
+    mystery: {
+      bpm: 76,
+      stepsPerBeat: 2,
+      totalSteps: 32,
+      filterCutoff: 2200,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8);
+        var pos = step % 8;
+
+        var drones = [NOTE.D2, NOTE.Eb2, NOTE.G1, NOTE.A1];
+        var pads = [
+          [NOTE.D3, NOTE.A3, NOTE.E4, NOTE.F4],
+          [NOTE.Eb3, NOTE.Bb3, NOTE.D4, NOTE.G4],
+          [NOTE.G2, NOTE.D3, NOTE.Bb3, NOTE.F4],
+          [NOTE.A2, NOTE.E3, NOTE.Cs4, NOTE.G4]
+        ];
+        var oracleMotif = [
+          [0, 0, NOTE.A4, 0, NOTE.F4, 0, NOTE.E4, 0],
+          [0, 0, 0, NOTE.G4, 0, NOTE.D4, 0, 0],
+          [0, NOTE.Bb4, 0, 0, NOTE.A4, 0, NOTE.F4, 0],
+          [0, 0, NOTE.E4, 0, 0, NOTE.Cs4, 0, 0]
+        ];
+
+        if (pos === 0) {
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: drones[bar],
+            duration: stepDur * 7.9,
+            attack: 0.25,
+            gain: 0.135,
+            session: session
+          });
+          var ch = pads[bar];
+          for (var i = 0; i < ch.length; i++) {
+            playTone({
+              dest: dest,
+              time: t,
+              wave: i < 2 ? 'sawtooth' : 'sine',
+              freq: ch[i],
+              detune: (i % 2 === 0 ? -5 : 5),
+              duration: stepDur * 8.0,
+              attack: 0.55,
+              hold: stepDur * 3.5,
+              sustainLevel: 0.7,
+              filterFreq: 720,
+              filterEndFreq: 1150,
+              gain: 0.032,
+              pan: (i - 1.5) * 0.2,
+              session: session
+            });
+          }
+        }
+
+        if (pos === 0 || pos === 5) {
+          playKick(dest, t, 0.095, 86, session);
+        }
+
+        var note = oracleMotif[bar][pos];
+        if (note) {
+          playMarimbaBell(dest, t, note, stepDur * 2.4, 0.044, (pos % 2 === 0 ? -0.22 : 0.22), session);
+        }
+      }
+    },
+
+    // 6. Enigma: Pulso Investigativo Profundo (foco para quebra-cabeças sem fadiga)
+    // Tique-taque mecânico de relógio + drone grave Minor-9th + motivos esparsos de marimba/sino cristalino
+    enigma: {
+      bpm: 92,
+      stepsPerBeat: 2,
+      totalSteps: 64, // Ciclo longo de 8 compassos para concentração profunda
+      filterCutoff: 2950,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8); // 0..7
+        var pos = step % 8;
+
+        // Progressão hipnótica Minor-9th: Dm9 | Dm9/C | Gm9 | Asus4 | Dm9 | Bbmaj7#11 | Em7b5 | A7sus4
+        var bassDrones = [NOTE.D2, NOTE.C2, NOTE.G1, NOTE.A1, NOTE.D2, NOTE.Bb1, NOTE.E2, NOTE.A1];
+        var m9Voicings = [
+          [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.E4],  // Dm9
+          [NOTE.F3, NOTE.A3, NOTE.D4, NOTE.E4],  // Dm9/C
+          [NOTE.Bb2, NOTE.F3, NOTE.A3, NOTE.D4], // Gm9
+          [NOTE.E3, NOTE.A3, NOTE.D4, NOTE.E4],  // Asus4
+          [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.E4],  // Dm9
+          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.E4],  // Bbmaj7#11
+          [NOTE.G3, NOTE.Bb3, NOTE.D4, NOTE.E4], // Em7b5
+          [NOTE.E3, NOTE.G3, NOTE.D4, NOTE.E4]   // A7sus4
+        ];
+
+        // Motivos esparsos de marimba/sino cristalino (com amplos espaços de respiro para raciocínio)
+        var motifs = [
+          [0, 0, NOTE.A4, 0, NOTE.E5, 0, NOTE.F5, 0],
+          [0, 0, 0, 0, NOTE.D5, 0, 0, 0],
+          [0, NOTE.A4, 0, NOTE.D5, 0, 0, NOTE.C5, 0],
+          [0, 0, 0, 0, 0, NOTE.E5, 0, 0],
+          [0, 0, NOTE.F5, 0, NOTE.E5, 0, NOTE.A4, 0],
+          [0, 0, 0, NOTE.E5, 0, NOTE.A5, 0, 0],
+          [0, NOTE.D5, 0, 0, NOTE.Bb4, 0, NOTE.A4, 0],
+          [0, 0, 0, 0, NOTE.E4, 0, 0, 0]
+        ];
+
+        // Tique-taque de relógio/engrenagem investigativa em colcheias precisas
+        var isTick = (pos % 2 === 0);
+        var tickGain = (pos === 0 || pos === 4) ? 0.022 : (isTick ? 0.015 : 0.011);
+        playClockTick(dest, t, isTick, tickGain, isTick ? -0.18 : 0.18, session);
+
+        // Pulso sub-grave suave de concentração nos tempos 1 e 3.5
+        if (pos === 0 || pos === 5) {
+          playKick(dest, t, pos === 0 ? 0.11 : 0.065, 84, session);
+        }
+
+        // Drone grave Minor-9th sustentado sem fadiga
+        if (pos === 0) {
+          var root = bassDrones[bar];
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: root,
+            duration: stepDur * 7.9,
+            attack: 0.12,
+            gain: 0.135,
+            session: session
+          });
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sawtooth',
+            freq: root * 2,
+            duration: stepDur * 7.6,
+            attack: 0.35,
+            filterFreq: 340,
+            filterEndFreq: 480,
+            gain: 0.036,
+            session: session
+          });
+
+          var chord = m9Voicings[bar];
+          for (var i = 0; i < chord.length; i++) {
+            playTone({
+              dest: dest,
+              time: t,
+              wave: 'triangle',
+              freq: chord[i],
+              detune: (i % 2 === 0 ? -4 : 4),
+              duration: stepDur * 7.8,
+              attack: 0.45,
+              hold: stepDur * 4.0,
+              sustainLevel: 0.68,
+              filterFreq: 980,
+              gain: 0.022,
+              pan: (i - 1.5) * 0.15,
+              session: session
+            });
+          }
+        }
+
+        // Marimba & sino cristalino esparso
+        var mFreq = motifs[bar][pos];
+        if (mFreq) {
+          var pan = ((bar + pos) % 2 === 0) ? -0.26 : 0.26;
+          playMarimbaBell(dest, t, mFreq, stepDur * 2.8, 0.048, pan, session);
+        }
+      }
+    },
+
+    // 7. Twist: Revelação Sci-Fi Arrepiante (PROTOCOLO_ESPELHO — 2030)
+    // Brilho vítreo dissonante de segunda menor + batimento cardíaco sub-grave + swells reversos
+    twist: {
+      bpm: 66,
+      stepsPerBeat: 2,
+      totalSteps: 32,
+      filterCutoff: 3300,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8); // 0..3
+        var pos = step % 8;
+
+        // Acordes sci-fi de tensão temporal (Em(maj9)/F -> Cmaj7#11 -> Fm(maj7) -> B7(b9))
+        var swellChords = [
+          [NOTE.E3, NOTE.B3, NOTE.F4, NOTE.G4],
+          [NOTE.C3, NOTE.G3, NOTE.B3, NOTE.Fs4],
+          [NOTE.F2, NOTE.C3, NOTE.E4, NOTE.Ab4],
+          [NOTE.B2, NOTE.Fs3, NOTE.C4, NOTE.Eb4]
+        ];
+        var subRoots = [NOTE.E1, NOTE.C1, NOTE.F1, NOTE.B1 / 2];
+
+        // Batimento cardíaco sub-grave ("lub-dub") a cada meio compasso (pos 0 e pos 4)
+        if (pos === 0 || pos === 4) {
+          // Lub
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: 56,
+            endFreq: 31,
+            duration: 0.22,
+            attack: 0.008,
+            gain: pos === 0 ? 0.23 : 0.17,
+            session: session
+          });
+          // Dub
+          playTone({
+            dest: dest,
+            time: t + stepDur * 0.66,
+            wave: 'sine',
+            freq: 48,
+            endFreq: 27,
+            duration: 0.26,
+            attack: 0.01,
+            gain: pos === 0 ? 0.16 : 0.12,
+            session: session
+          });
+        }
+
+        // Swells de sintetizador com envelope reverso (sugando o ar antes da revelação)
+        if (pos === 0) {
+          var ch = swellChords[bar];
+          for (var i = 0; i < ch.length; i++) {
+            playTone({
+              dest: dest,
+              time: t + stepDur * 0.25,
+              wave: i % 2 === 0 ? 'sawtooth' : 'triangle',
+              freq: ch[i],
+              detune: (i - 1.5) * 7,
+              duration: stepDur * 7.2,
+              reverseEnvelope: true,
+              filterFreq: 380,
+              filterEndFreq: 1950,
+              gain: 0.044,
+              pan: (i - 1.5) * 0.22,
+              session: session
+            });
+          }
+          // Drone abissal 2030
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: subRoots[bar],
+            duration: stepDur * 7.8,
+            attack: 0.4,
+            gain: 0.12,
+            session: session
+          });
+          // Sopro reverso fantasmagórico
+          playNoiseBurst({
+            dest: dest,
+            time: t + stepDur * 3.5,
+            pink: true,
+            randomOffset: true,
+            duration: stepDur * 4.0,
+            attack: stepDur * 3.3,
+            filterType: 'bandpass',
+            filterFreq: 520,
+            filterEndFreq: 2100,
+            filterQ: 2.0,
+            gain: 0.024,
+            session: session
+          });
+        }
+
+        // Brilho vítreo dissonante de 2ª menor (E5 + F5 / B5 + C6 batendo no estéreo)
+        if ((bar === 0 && pos === 5) || (bar === 2 && pos === 5)) {
+          var fLow = bar === 0 ? NOTE.E5 : NOTE.B5;
+          var fHigh = bar === 0 ? NOTE.F5 : NOTE.C6;
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: fLow,
+            duration: stepDur * 3.4,
+            attack: 0.08,
+            gain: 0.036,
+            pan: -0.38,
+            session: session
+          });
+          playTone({
+            dest: dest,
+            time: t + 0.09,
+            wave: 'sine',
+            freq: fHigh,
+            detune: 6,
+            duration: stepDur * 3.2,
+            attack: 0.12,
+            gain: 0.032,
+            pan: 0.38,
+            session: session
+          });
+          // Harmônico metálico inarmônico de espelho quebrado
+          playTone({
+            dest: dest,
+            time: t + 0.09,
+            wave: 'triangle',
+            freq: fLow * 2.76,
+            duration: stepDur * 1.4,
+            attack: 0.03,
+            filterFreq: 4800,
+            gain: 0.011,
+            session: session
+          });
+        }
+      }
+    },
+
+    // 8. Tension: pulso sutil de desafio durante os minigames
     tension: {
       bpm: 124,
       stepsPerBeat: 2,
       totalSteps: 32,
       filterCutoff: 2400,
-      step: function (step, t, stepDur) {
+      step: function (step, t, stepDur, dest, session) {
         var bar = Math.floor(step / 8);
         var pos = step % 8;
 
-        var ostinato = [
-          NOTE.E2, NOTE.C2, NOTE.A2 / 2, NOTE.B2 / 2
-        ];
+        var ostinato = [NOTE.E2, NOTE.C2, NOTE.A1, NOTE.B1];
         var pingNotes = [NOTE.E5, NOTE.C5, NOTE.E5, NOTE.B4];
 
-        // Pulso cardíaco discreto
         if (pos === 0 || pos === 3 || pos === 6) {
-          playKick(musicBus, t, pos === 0 ? 0.17 : 0.11, 112, true);
+          playKick(dest, t, pos === 0 ? 0.17 : 0.11, 112, session);
         }
-        // Tick de cronômetro sutil
-        playHat(musicBus, t, pos % 2 === 0 ? 0.016 : 0.028, 0.018, true);
+        playHat(dest, t, pos % 2 === 0 ? 0.016 : 0.028, 0.018, session);
 
-        // Baixo tenso contínuo em colcheias
         var root = ostinato[bar];
         playTone({
-          dest: musicBus,
+          dest: dest,
           time: t,
           wave: 'sawtooth',
           freq: (pos === 7) ? root * 1.5 : root,
@@ -814,25 +1558,247 @@
           attack: 0.004,
           filterFreq: pos % 2 === 0 ? 640 : 480,
           gain: 0.068,
-          track: true
+          session: session
         });
 
-        // Sonar sutil
         if (pos === 0) {
           playTone({
-            dest: musicBus,
+            dest: dest,
             time: t,
             wave: 'sine',
             freq: pingNotes[bar],
             duration: stepDur * 2.4,
             attack: 0.01,
             gain: 0.028,
-            track: true
+            session: session
+          });
+        }
+      }
+    },
+
+    // 9. Action / Climax: propulsão cyberpunk de alta energia
+    action: {
+      bpm: 132,
+      stepsPerBeat: 2,
+      totalSteps: 32,
+      filterCutoff: 3900,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8);
+        var pos = step % 8;
+
+        var roots = [NOTE.D2, NOTE.Bb1, NOTE.C2, NOTE.A1];
+        var arps = [
+          [NOTE.D4, NOTE.F4, NOTE.A4, NOTE.D5, NOTE.F5, NOTE.D5, NOTE.A4, NOTE.F4],
+          [NOTE.Bb3, NOTE.D4, NOTE.F4, NOTE.Bb4, NOTE.D5, NOTE.Bb4, NOTE.F4, NOTE.D4],
+          [NOTE.C4, NOTE.E4, NOTE.G4, NOTE.C5, NOTE.E5, NOTE.C5, NOTE.G4, NOTE.E4],
+          [NOTE.A3, NOTE.Cs4, NOTE.E4, NOTE.A4, NOTE.E5, NOTE.Cs5, NOTE.A4, NOTE.E4]
+        ];
+
+        if (pos === 0 || pos === 4) {
+          playKick(dest, t, 0.21, 136, session);
+        }
+        if (pos === 2 || pos === 6) {
+          playSoftSnare(dest, t, 0.065, session);
+        }
+        playHat(dest, t, pos % 2 === 1 ? 0.028 : 0.014, 0.022, session);
+
+        var r = roots[bar];
+        playTone({
+          dest: dest,
+          time: t,
+          wave: 'sawtooth',
+          freq: (pos % 2 === 1) ? r * 2 : r,
+          duration: stepDur * 0.78,
+          attack: 0.004,
+          filterFreq: 980,
+          gain: 0.085,
+          session: session
+        });
+
+        playTone({
+          dest: dest,
+          time: t,
+          wave: 'square',
+          freq: arps[bar][pos],
+          duration: stepDur * 0.72,
+          attack: 0.004,
+          filterFreq: 2900,
+          gain: 0.042,
+          pan: (pos % 2 === 0 ? -0.22 : 0.22),
+          session: session
+        });
+      }
+    },
+
+    // 10. Calm / Hopeful: respiro luminoso e acolhedor após revelações e desafios
+    calm: {
+      bpm: 72,
+      stepsPerBeat: 2,
+      totalSteps: 32,
+      filterCutoff: 2400,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8);
+        var pos = step % 8;
+
+        var chords = [
+          [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.E4, NOTE.G4], // Fmaj9
+          [NOTE.C3, NOTE.G3, NOTE.B3, NOTE.E4, NOTE.G4], // Cmaj7
+          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.C4, NOTE.E4], // Dm9
+          [NOTE.Bb2, NOTE.F3, NOTE.A3, NOTE.D4, NOTE.F4] // Bbmaj7
+        ];
+        var basses = [NOTE.F2, NOTE.C2, NOTE.D2, NOTE.Bb1];
+        var bells = [
+          [NOTE.A4, 0, NOTE.C5, 0, NOTE.G5, 0, NOTE.E5, 0],
+          [NOTE.G4, 0, NOTE.C5, 0, NOTE.E5, 0, 0, 0],
+          [NOTE.A4, 0, NOTE.D5, 0, NOTE.F5, 0, NOTE.E5, 0],
+          [NOTE.D5, 0, NOTE.C5, 0, NOTE.A4, 0, 0, 0]
+        ];
+
+        if (pos === 0) {
+          var ch = chords[bar];
+          for (var i = 0; i < ch.length; i++) {
+            playTone({
+              dest: dest,
+              time: t,
+              wave: i % 2 === 0 ? 'triangle' : 'sine',
+              freq: ch[i],
+              detune: (i - 2) * 3,
+              duration: stepDur * 8.0,
+              attack: 0.45,
+              hold: stepDur * 4.2,
+              sustainLevel: 0.76,
+              filterFreq: 1350,
+              gain: 0.036,
+              pan: (i - 2) * 0.14,
+              session: session
+            });
+          }
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: basses[bar],
+            duration: stepDur * 7.6,
+            attack: 0.14,
+            gain: 0.115,
+            session: session
+          });
+        }
+
+        var b = bells[bar][pos];
+        if (b) {
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'sine',
+            freq: b,
+            duration: stepDur * 2.6,
+            attack: 0.015,
+            gain: 0.045,
+            pan: (pos % 4 === 0 ? -0.2 : 0.2),
+            session: session
+          });
+        }
+      }
+    },
+
+    // 11. Epic: tema grandioso de horizonte synthwave para desfechos de capítulo
+    epic: {
+      bpm: 98,
+      stepsPerBeat: 2,
+      totalSteps: 32,
+      filterCutoff: 3400,
+      step: function (step, t, stepDur, dest, session) {
+        var bar = Math.floor(step / 8);
+        var pos = step % 8;
+
+        var chords = [
+          [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.D4],
+          [NOTE.Bb2, NOTE.D3, NOTE.F3, NOTE.A3],
+          [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.F4],
+          [NOTE.C3, NOTE.E3, NOTE.G3, NOTE.C4]
+        ];
+        var basses = [NOTE.D2, NOTE.Bb1, NOTE.F2, NOTE.C2];
+        var anthem = [
+          [NOTE.A4, 0, NOTE.D5, 0, NOTE.E5, 0, NOTE.F5, 0],
+          [NOTE.F5, 0, NOTE.E5, 0, NOTE.D5, 0, NOTE.A4, 0],
+          [NOTE.C5, 0, NOTE.F5, 0, NOTE.G5, 0, NOTE.A5, 0],
+          [NOTE.G5, 0, NOTE.E5, 0, NOTE.C5, 0, NOTE.E5, 0]
+        ];
+
+        if (pos === 0 || pos === 5) {
+          playKick(dest, t, 0.19, 122, session);
+        }
+        if (pos === 4) {
+          playSoftSnare(dest, t, 0.058, session);
+        }
+
+        if (pos === 0) {
+          var ch = chords[bar];
+          for (var i = 0; i < ch.length; i++) {
+            playTone({
+              dest: dest,
+              time: t,
+              wave: 'sawtooth',
+              freq: ch[i],
+              detune: (i - 1.5) * 6,
+              duration: stepDur * 7.8,
+              attack: 0.18,
+              hold: stepDur * 4.2,
+              sustainLevel: 0.75,
+              filterFreq: 1650,
+              gain: 0.044,
+              pan: (i - 1.5) * 0.18,
+              session: session
+            });
+          }
+        }
+
+        playTone({
+          dest: dest,
+          time: t,
+          wave: 'sawtooth',
+          freq: basses[bar],
+          duration: stepDur * 0.85,
+          attack: 0.008,
+          filterFreq: 620,
+          gain: pos % 2 === 0 ? 0.08 : 0.05,
+          session: session
+        });
+
+        var leadNote = anthem[bar][pos];
+        if (leadNote) {
+          playTone({
+            dest: dest,
+            time: t,
+            wave: 'triangle',
+            freq: leadNote,
+            duration: stepDur * 2.1,
+            attack: 0.012,
+            filterFreq: 3400,
+            gain: 0.062,
+            session: session
           });
         }
       }
     }
   };
+
+  // Aliases semânticos 100% retrocompatíveis (apontam para os arranjos correspondentes)
+  TRACKS.hub = TRACKS.title;
+  TRACKS.lab = TRACKS.chapter1;
+  TRACKS.lab01 = TRACKS.chapter1;
+  TRACKS.server = TRACKS.chapter2;
+  TRACKS.pythos = TRACKS.mystery;
+  TRACKS.hopeful = TRACKS.calm;
+  TRACKS.climax = TRACKS.action;
+  TRACKS.chapter0 = TRACKS.tutorial;
+  TRACKS.noir = TRACKS.tutorial;
+  TRACKS.rain = TRACKS.tutorial;
+  TRACKS.puzzle = TRACKS.enigma;
+  TRACKS.cipher = TRACKS.enigma;
+  TRACKS.chapter3 = TRACKS.twist;
+  TRACKS.espelho = TRACKS.twist;
 
   function clearScheduler() {
     if (schedulerTimer !== null) {
@@ -853,32 +1819,31 @@
     if (!def || !ctx || !musicEnabled) return;
 
     clearScheduler();
-    stopTrackedNodes(0.14);
+    var hadPreviousSession = !!activeSession;
+    fadeOutActiveMusic(CROSSFADE_SECONDS);
 
-    if (musicFilter && def.filterCutoff) {
-      try {
-        musicFilter.frequency.setTargetAtTime(def.filterCutoff, ctx.currentTime, 0.12);
-      } catch (_) {}
-    }
+    var session = createSession(def.filterCutoff || 3000, hadPreviousSession ? CROSSFADE_SECONDS : 0.25);
+    if (!session) return;
+    activeSession = session;
 
     var stepDur = 60 / (def.bpm * def.stepsPerBeat);
     stepIndex = 0;
-    nextStepTime = ctx.currentTime + 0.06;
+    nextStepTime = ctx.currentTime + 0.04;
 
     function tick() {
-      if (!ctx || ctx.state !== 'running' || !musicEnabled || currentTrack !== trackName) {
+      if (!ctx || ctx.state !== 'running' || !musicEnabled || activeSession !== session || session.disposed) {
         return;
       }
       var lookahead = 0.18;
       while (nextStepTime < ctx.currentTime + lookahead) {
-        def.step(stepIndex, nextStepTime, stepDur);
+        def.step(stepIndex, nextStepTime, stepDur, session.bus, session);
         stepIndex = (stepIndex + 1) % def.totalSteps;
         nextStepTime += stepDur;
       }
     }
 
     tick();
-    schedulerTimer = global.setInterval(tick, 45);
+    schedulerTimer = unrefTimer(global.setInterval(tick, 45));
   }
 
   function playVictoryFanfare() {
@@ -886,16 +1851,13 @@
 
     clearScheduler();
     clearVictoryReturn();
-    stopTrackedNodes(0.12);
+    fadeOutActiveMusic(0.22);
 
-    if (musicFilter) {
-      try {
-        musicFilter.frequency.setTargetAtTime(4800, ctx.currentTime, 0.08);
-      } catch (_) {}
-    }
+    var session = createSession(4800, 0.02);
+    if (!session) return;
+    activeSession = session;
 
-    var now = ctx.currentTime + 0.05;
-    // Fanfarra dourada triunfante em Ré maior (toca 1x)
+    var now = ctx.currentTime + 0.04;
     var fanfare = [
       { t: 0.00, f: NOTE.D4, d: 0.14, g: 0.11, w: 'triangle' },
       { t: 0.13, f: NOTE.D4, d: 0.14, g: 0.11, w: 'triangle' },
@@ -909,7 +1871,7 @@
     for (var i = 0; i < fanfare.length; i++) {
       var n = fanfare[i];
       playTone({
-        dest: musicBus,
+        dest: session.bus,
         time: now + n.t,
         wave: n.w,
         freq: n.f,
@@ -917,15 +1879,14 @@
         attack: 0.012,
         filterFreq: n.ff || 3000,
         gain: n.g,
-        track: true
+        session: session
       });
     }
 
-    // Acorde dourado sustentado + arpejo brilhante
     var chord = [NOTE.D3, NOTE.Fs3, NOTE.A3, NOTE.D4, NOTE.Fs4];
     for (var c = 0; c < chord.length; c++) {
       playTone({
-        dest: musicBus,
+        dest: session.bus,
         time: now + 1.22,
         wave: c < 2 ? 'triangle' : 'sine',
         freq: chord[c],
@@ -935,26 +1896,27 @@
         hold: 0.9,
         sustainLevel: 0.7,
         gain: 0.065,
-        track: true
+        pan: (c - 2) * 0.15,
+        session: session
       });
     }
 
     var sparkle = [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6, NOTE.Fs6];
     for (var s = 0; s < sparkle.length; s++) {
       playTone({
-        dest: musicBus,
+        dest: session.bus,
         time: now + 1.45 + s * 0.11,
         wave: 'sine',
         freq: sparkle[s],
         duration: 0.85,
         attack: 0.01,
         gain: 0.055,
-        track: true
+        pan: (s - 2) * 0.2,
+        session: session
       });
     }
 
-    // Retorna suavemente para a trilha ambient após a fanfarra
-    victoryReturnTimer = global.setTimeout(function () {
+    victoryReturnTimer = unrefTimer(global.setTimeout(function () {
       victoryReturnTimer = null;
       if (currentTrack === 'victory' && musicEnabled) {
         var next = TRACKS[ambientFallbackTrack] ? ambientFallbackTrack : 'title';
@@ -963,12 +1925,12 @@
           beginLoop(next);
         }
       }
-    }, 3900);
+    }, 3900));
   }
 
   function startMusic(trackName) {
     try {
-      var target = String(trackName || 'title').toLowerCase();
+      var target = String(trackName || 'title').toLowerCase().trim();
       if (target === 'ambient') target = 'title';
       if (target !== 'victory' && !TRACKS[target]) target = 'title';
 
@@ -976,7 +1938,15 @@
         ambientFallbackTrack = target;
       }
 
-      if (currentTrack === target && target !== 'victory' && schedulerTimer !== null) {
+      // Se já está tocando o mesmo arranjo (mesma trilha ou alias equivalente), mantém o groove contínuo
+      if (
+        target !== 'victory' &&
+        schedulerTimer !== null &&
+        currentTrack &&
+        TRACKS[currentTrack] &&
+        TRACKS[currentTrack] === TRACKS[target]
+      ) {
+        currentTrack = target;
         return;
       }
 
@@ -987,14 +1957,17 @@
       if (!audioCtx || !musicEnabled) return;
 
       if (audioCtx.state === 'suspended') {
-        audioCtx.resume().then(function () {
-          if (currentTrack !== target || !musicEnabled) return;
-          if (target === 'victory') {
-            playVictoryFanfare();
-          } else {
-            beginLoop(target);
-          }
-        }).catch(function () {});
+        var p = audioCtx.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            if (currentTrack !== target || !musicEnabled) return;
+            if (target === 'victory') {
+              playVictoryFanfare();
+            } else {
+              beginLoop(target);
+            }
+          }).catch(function () {});
+        }
         return;
       }
 
@@ -1013,14 +1986,14 @@
       clearScheduler();
       clearVictoryReturn();
       currentTrack = null;
-      stopTrackedNodes(0.18);
+      fadeOutActiveMusic(0.28);
     } catch (_) {
       // Sem exceções
     }
   }
 
   // =========================================================================
-  // EFEITOS SONOROS (SFX) RICOS E TÁTEIS
+  // SUÍTE COMPLETA DE VOZES & EFEITOS SONOROS TÁTICOS / INVESTIGATIVOS
   // =========================================================================
 
   function resolveVoiceProfile(charKey) {
@@ -1040,14 +2013,28 @@
       if (nowMs - lastVoiceTime < VOICE_THROTTLE_MS) return;
       lastVoiceTime = nowMs;
 
-      var profile = resolveVoiceProfile(charKey);
       var t = audioCtx.currentTime;
+      if (voiceBus) {
+        try {
+          var cur = Math.max(0.0001, isFinite(voiceBus.gain.value) ? voiceBus.gain.value : 1.0);
+          voiceBus.gain.cancelScheduledValues(t);
+          if (cur < 0.98) {
+            voiceBus.gain.setValueAtTime(cur, t);
+            voiceBus.gain.linearRampToValueAtTime(1.0, t + 0.005);
+          } else {
+            voiceBus.gain.setValueAtTime(1.0, t);
+          }
+        } catch (_) {}
+      }
+
+      var outDest = voiceBus || sfxBus;
+      var profile = resolveVoiceProfile(charKey);
       var rand = 1 + (Math.random() * 2 - 1) * (profile.jitter || 0.04);
       var startF = profile.baseFreq * rand;
       var endF = (profile.endFreq || profile.baseFreq) * rand;
 
       playTone({
-        dest: sfxBus,
+        dest: outDest,
         time: t,
         wave: profile.wave,
         freq: startF,
@@ -1055,12 +2042,13 @@
         duration: profile.duration,
         attack: profile.attack || 0.004,
         filterFreq: profile.filterFreq || 2200,
-        gain: profile.gain || 0.12
+        gain: profile.gain || 0.12,
+        voiceTrack: true
       });
 
       if (profile.subWave && profile.harmonicRatio) {
         playTone({
-          dest: sfxBus,
+          dest: outDest,
           time: t,
           wave: profile.subWave,
           freq: startF * profile.harmonicRatio,
@@ -1068,13 +2056,14 @@
           duration: profile.duration * 0.9,
           attack: profile.attack || 0.005,
           filterFreq: (profile.filterFreq || 2200) * 1.15,
-          gain: profile.harmonicGain || 0.04
+          gain: profile.harmonicGain || 0.04,
+          voiceTrack: true
         });
       }
 
       if (profile.doubleTap) {
         playTone({
-          dest: sfxBus,
+          dest: outDest,
           time: t + 0.028,
           wave: profile.wave,
           freq: startF * 1.12,
@@ -1082,12 +2071,324 @@
           duration: profile.duration * 0.72,
           attack: 0.002,
           filterFreq: profile.filterFreq || 2800,
-          gain: (profile.gain || 0.09) * 0.55
+          gain: (profile.gain || 0.09) * 0.55,
+          voiceTrack: true
         });
       }
     } catch (_) {
       // Sem exceções
     }
+  }
+
+  // Silencia imediatamente qualquer envelope de voz ativo ao encerrar o typewriter
+  function stopVoice() {
+    try {
+      lastVoiceTime = 0;
+      if (!ctx || !voiceBus) {
+        activeVoiceNodes = [];
+        return;
+      }
+      if (ctx.state === 'running') {
+        var now = ctx.currentTime;
+        var cur = Math.max(0.0001, isFinite(voiceBus.gain.value) && voiceBus.gain.value > 0 ? voiceBus.gain.value : 1.0);
+        voiceBus.gain.cancelScheduledValues(now);
+        voiceBus.gain.setValueAtTime(cur, now);
+        voiceBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
+        for (var i = 0; i < activeVoiceNodes.length; i++) {
+          try { activeVoiceNodes[i].stop(now + 0.022); } catch (_) {}
+        }
+      }
+      activeVoiceNodes = [];
+    } catch (_) {
+      activeVoiceNodes = [];
+    }
+  }
+
+  // Micro-tick high-tech ultra sutil para hover em botões (throttled a 45ms)
+  function playHover() {
+    try {
+      if (!sfxEnabled) return;
+      var nowMs = Date.now();
+      if (nowMs - lastHoverTime < HOVER_THROTTLE_MS) return;
+      lastHoverTime = nowMs;
+
+      var audioCtx = ensureContext();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var t = audioCtx.currentTime;
+
+      playTone({
+        dest: sfxBus,
+        time: t,
+        wave: 'sine',
+        freq: 2420,
+        endFreq: 1680,
+        duration: 0.016,
+        attack: 0.0018,
+        gain: 0.026
+      });
+      playNoiseBurst({
+        dest: sfxBus,
+        time: t,
+        duration: 0.009,
+        attack: 0.001,
+        filterType: 'highpass',
+        filterFreq: 7200,
+        gain: 0.01
+      });
+    } catch (_) {}
+  }
+
+  // Clique mecânico de tecla de terminal / rotor de Cifra de César / célula de matriz 3x3
+  function playKeyClick() {
+    try {
+      if (!sfxEnabled) return;
+      var audioCtx = ensureContext();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var t = audioCtx.currentTime;
+      var jitter = 1 + (Math.random() * 2 - 1) * 0.045;
+
+      // Estalo preciso do atuador mecânico / dente do rotor
+      playTone({
+        dest: sfxBus,
+        time: t,
+        wave: 'triangle',
+        freq: 1180 * jitter,
+        endFreq: 410 * jitter,
+        duration: 0.024,
+        attack: 0.0015,
+        filterFreq: 3400,
+        gain: 0.095
+      });
+      // Corpo grave ("thock") da tecla/engrenagem
+      playTone({
+        dest: sfxBus,
+        time: t + 0.003,
+        wave: 'sine',
+        freq: 215 * jitter,
+        endFreq: 112,
+        duration: 0.034,
+        attack: 0.002,
+        gain: 0.085
+      });
+      // Transiente tátil metálico
+      playNoiseBurst({
+        dest: sfxBus,
+        time: t,
+        duration: 0.013,
+        attack: 0.001,
+        filterType: 'bandpass',
+        filterFreq: 3600 * jitter,
+        filterQ: 2.1,
+        gain: 0.048
+      });
+    } catch (_) {}
+  }
+
+  // Chime detetivesco misterioso de 3 notas (arpejo ascendente Minor-add9 em harpa/sino) para nova pista no Dossiê
+  function playClue() {
+    try {
+      if (!sfxEnabled) return;
+      var audioCtx = ensureContext();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var t = audioCtx.currentTime;
+
+      // Am(add9): A4 -> C5 -> B5 (com ressonância etérea de E5)
+      var notes = [
+        { f: NOTE.A4, dt: 0.00, dur: 0.62, g: 0.11, pan: -0.22 },
+        { f: NOTE.C5, dt: 0.095, dur: 0.68, g: 0.115, pan: 0.0 },
+        { f: NOTE.B5, dt: 0.195, dur: 0.92, g: 0.105, pan: 0.24 }
+      ];
+
+      for (var i = 0; i < notes.length; i++) {
+        var n = notes[i];
+        // Fundamental cristalina
+        playTone({
+          dest: sfxBus,
+          time: t + n.dt,
+          wave: 'sine',
+          freq: n.f,
+          duration: n.dur,
+          attack: 0.006,
+          gain: n.g,
+          pan: n.pan
+        });
+        // Dedilhado de harpa suave
+        playTone({
+          dest: sfxBus,
+          time: t + n.dt,
+          wave: 'triangle',
+          freq: n.f * 2,
+          duration: n.dur * 0.36,
+          attack: 0.003,
+          filterFreq: 3600,
+          filterEndFreq: 1100,
+          gain: n.g * 0.28,
+          pan: n.pan
+        });
+      }
+
+      // Cauda harmônica misteriosa de 5ª justa (E5)
+      playTone({
+        dest: sfxBus,
+        time: t + 0.195,
+        wave: 'sine',
+        freq: NOTE.E5,
+        duration: 0.85,
+        attack: 0.04,
+        gain: 0.055
+      });
+    } catch (_) {}
+  }
+
+  // Fanfarra triunfante de desbloqueio criptográfico (pinos de cofre destravando + acorde brass/FM)
+  function playEnigmaSolved() {
+    try {
+      if (!sfxEnabled) return;
+      var audioCtx = ensureContext();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var t = audioCtx.currentTime;
+
+      // Estágio 1: 3 pinos mecânicos da trava criptográfica encaixando em sequência rápida
+      var pins = [940, 1280, 1720];
+      for (var p = 0; p < pins.length; p++) {
+        var pt = t + p * 0.052;
+        playTone({
+          dest: sfxBus,
+          time: pt,
+          wave: 'square',
+          freq: pins[p],
+          endFreq: pins[p] * 0.55,
+          duration: 0.028,
+          attack: 0.0015,
+          filterFreq: 3200,
+          gain: 0.068
+        });
+        playNoiseBurst({
+          dest: sfxBus,
+          time: pt,
+          duration: 0.014,
+          attack: 0.001,
+          filterType: 'bandpass',
+          filterFreq: 4400,
+          filterQ: 2.5,
+          gain: 0.04
+        });
+      }
+
+      // Engate pesado do ferrolho + sopro pneumático curto
+      playTone({
+        dest: sfxBus,
+        time: t + 0.145,
+        wave: 'sine',
+        freq: 155,
+        endFreq: 62,
+        duration: 0.14,
+        attack: 0.004,
+        gain: 0.14
+      });
+
+      // Estágio 2: Resolução harmônica luminosa (Dadd9 / Dmaj9 em metais analógicos + sino FM)
+      var brassChord = [NOTE.D3, NOTE.A3, NOTE.D4, NOTE.Fs4, NOTE.A4, NOTE.E5];
+      for (var i = 0; i < brassChord.length; i++) {
+        playTone({
+          dest: sfxBus,
+          time: t + 0.18 + i * 0.018,
+          wave: i < 4 ? 'sawtooth' : 'triangle',
+          freq: brassChord[i],
+          detune: (i - 2.5) * 4.5,
+          duration: 1.15,
+          attack: 0.035,
+          hold: 0.35,
+          sustainLevel: 0.72,
+          filterFreq: 750,
+          filterEndFreq: 2650,
+          gain: 0.068,
+          pan: (i - 2.5) * 0.14
+        });
+      }
+
+      // Cintilação FM cristalina de desbloqueio
+      var chimes = [NOTE.A5, NOTE.D6, NOTE.Fs6];
+      for (var c = 0; c < chimes.length; c++) {
+        playTone({
+          dest: sfxBus,
+          time: t + 0.24 + c * 0.07,
+          wave: 'sine',
+          freq: chimes[c],
+          duration: 0.72,
+          attack: 0.006,
+          gain: 0.065,
+          pan: (c - 1) * 0.25
+        });
+      }
+    } catch (_) {}
+  }
+
+  // Rajada cyberpunk curta de corrupção de dados para cenas com glitch: true
+  function playGlitch() {
+    try {
+      if (!sfxEnabled) return;
+      var audioCtx = ensureContext();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var t = audioCtx.currentTime;
+
+      var steps = [1480, 290, 2740, 175, 1980, 460];
+      for (var i = 0; i < steps.length; i++) {
+        var st = t + i * 0.028;
+        playTone({
+          dest: sfxBus,
+          time: st,
+          wave: i % 2 === 0 ? 'square' : 'sawtooth',
+          freq: steps[i],
+          endFreq: steps[(i + 2) % steps.length],
+          duration: 0.025,
+          attack: 0.0015,
+          filterType: 'bandpass',
+          filterFreq: 1800 + (i % 3) * 1100,
+          filterQ: 2.4,
+          gain: 0.075,
+          pan: (i % 2 === 0 ? -0.35 : 0.35)
+        });
+      }
+
+      // Estática digital fragmentada em 2 cortes
+      playNoiseBurst({
+        dest: sfxBus,
+        time: t,
+        duration: 0.055,
+        attack: 0.002,
+        filterType: 'bandpass',
+        filterFreq: 3200,
+        filterEndFreq: 950,
+        filterQ: 3.2,
+        gain: 0.075,
+        pan: -0.25
+      });
+      playNoiseBurst({
+        dest: sfxBus,
+        time: t + 0.095,
+        duration: 0.07,
+        attack: 0.002,
+        filterType: 'bandpass',
+        filterFreq: 5400,
+        filterEndFreq: 1600,
+        filterQ: 2.8,
+        gain: 0.068,
+        pan: 0.25
+      });
+
+      // Sub-drop curto de falha de fita/sinal
+      playTone({
+        dest: sfxBus,
+        time: t + 0.02,
+        wave: 'sine',
+        freq: 108,
+        endFreq: 38,
+        duration: 0.09,
+        attack: 0.003,
+        gain: 0.11
+      });
+    } catch (_) {}
   }
 
   function playClick() {
@@ -1224,7 +2525,6 @@
           gain: 0.12 - i * 0.01
         });
       }
-      // Cauda quente mágica
       playTone({
         dest: sfxBus,
         time: t + 0.08,
@@ -1309,7 +2609,6 @@
           gain: 0.12
         });
       }
-      // Acorde final cheio
       var chord = [NOTE.D3, NOTE.Fs3, NOTE.A3, NOTE.D4];
       for (var c = 0; c < chord.length; c++) {
         playTone({
@@ -1332,7 +2631,6 @@
       if (!audioCtx || audioCtx.state !== 'running') return;
       var t = audioCtx.currentTime;
 
-      // Destrava metálica
       playTone({
         dest: sfxBus,
         time: t,
@@ -1344,7 +2642,6 @@
         filterFreq: 2000,
         gain: 0.07
       });
-      // Servo hidráulico grave deslizando
       playTone({
         dest: sfxBus,
         time: t + 0.04,
@@ -1357,7 +2654,6 @@
         filterEndFreq: 950,
         gain: 0.095
       });
-      // Sopro de ar futurista
       playNoiseBurst({
         dest: sfxBus,
         time: t + 0.05,
@@ -1386,7 +2682,7 @@
       if (!musicEnabled) {
         clearScheduler();
         clearVictoryReturn();
-        stopTrackedNodes(0.12);
+        fadeOutActiveMusic(0.18);
       } else if (currentTrack) {
         unlock();
         if (canPlayNow()) {
@@ -1404,6 +2700,9 @@
     sfxEnabled = !!enabled;
     writeStorage(STORAGE_KEYS.sfx, sfxEnabled ? '1' : '0');
     try {
+      if (!sfxEnabled) {
+        stopVoice();
+      }
       if (ctx && sfxBus) {
         sfxBus.gain.setTargetAtTime(sfxEnabled ? 0.92 : 0.0001, ctx.currentTime, 0.04);
       }
@@ -1458,6 +2757,12 @@
     getCurrentTrack: getCurrentTrack,
     // Voz & SFX
     playVoice: playVoice,
+    stopVoice: stopVoice,
+    playHover: playHover,
+    playKeyClick: playKeyClick,
+    playClue: playClue,
+    playEnigmaSolved: playEnigmaSolved,
+    playGlitch: playGlitch,
     playClick: playClick,
     playChoice: playChoice,
     playSuccess: playSuccess,

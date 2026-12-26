@@ -1,7 +1,7 @@
 /* Crônicas do IFJC: O Despertar do Código
  * public/story-fx.js
  * Lightweight, accessible atmospheric Canvas VFX engine.
- * Public API: window.StoryFX = { init(canvasEl), setSceneBg(bg), burstArtifact(), burstConfetti(), destroy() }
+ * Public API: window.StoryFX = { init(canvasEl), setSceneBg(bg), burstArtifact(), burstConfetti(), triggerGlitch(durationMs), pulseClue(), destroy() }
  */
 (() => {
   'use strict';
@@ -9,7 +9,10 @@
   const TAU = Math.PI * 2;
   const MAX_DPR = 2;
   const MAX_DT = 0.05;
-  const VALID_SCENES = new Set(['lab01', 'server', 'corridor', 'rooftop']);
+  const MAX_BURST_PARTICLES = 260;
+  const MAX_SHOCKWAVES = 16;
+  const DEFAULT_GLITCH_MS = 320;
+  const VALID_SCENES = new Set(['lab01', 'server', 'corridor', 'rooftop', 'rain']);
 
   const PALETTES = {
     lab01: {
@@ -28,7 +31,12 @@
       stars: ['#ffffff', '#fef9c3', '#dbeafe', '#fde68a', '#e0e7ff'],
       glints: ['#fef08a', '#67e8f9', '#ffffff', '#c4b5fd'],
     },
+    rain: {
+      streaks: ['#22d3ee', '#38bdf8', '#06b6d4', '#67e8f9', '#7dd3fc'],
+      mist: ['#22d3ee', '#7dd3fc', '#e0f2fe'],
+    },
     artifact: ['#fbbf24', '#fde047', '#fef08a', '#22d3ee', '#67e8f9', '#ffffff'],
+    clue: ['#22d3ee', '#67e8f9', '#bae6fd', '#fde047', '#fbbf24', '#fef3c7'],
     confetti: ['#fbbf24', '#22d3ee', '#34d399', '#60a5fa', '#f472b6', '#a78bfa', '#f8fafc'],
   };
 
@@ -50,6 +58,11 @@
   let motionQuery = null;
   let resizeObserver = null;
   let shootingStarTimer = 0;
+
+  let glitchRemaining = 0;
+  let glitchDuration = 0;
+  let glitchTimer = null;
+  let glitchTarget = null;
 
   let ambientParticles = [];
   let burstParticles = [];
@@ -74,6 +87,7 @@
     if (key.includes('server') || key.includes('rack') || key.includes('data')) return 'server';
     if (key.includes('corridor') || key.includes('corredor') || key.includes('hall')) return 'corridor';
     if (key.includes('roof') || key.includes('terrac') || key.includes('sky')) return 'rooftop';
+    if (key.includes('rain') || key.includes('chuva') || key.includes('storm') || key.includes('suspense') || key.includes('alley')) return 'rain';
     return 'lab01';
   }
 
@@ -196,6 +210,40 @@
     };
   }
 
+  function createRainParticle(randomY) {
+    const isMist = Math.random() < 0.16;
+    if (isMist) {
+      return {
+        kind: 'rainmist',
+        x: rand(0, width),
+        y: randomY ? rand(0, height) : -rand(6, 24),
+        vx: rand(-22, -10),
+        vy: rand(18, 42),
+        size: rand(1.2, 2.4),
+        color: pick(PALETTES.rain.mist),
+        alpha: rand(0.14, 0.34),
+        phase: rand(0, TAU),
+        twinkleSpeed: rand(1.2, 2.6),
+      };
+    }
+    const speed = rand(360, 620);
+    // Subtle diagonal slant (~14–19 deg from vertical, drifting down-left)
+    const slant = rand(0.24, 0.34);
+    const length = rand(26, 64);
+    return {
+      kind: 'rain',
+      x: randomY ? rand(-40, width + 80) : rand(-20, width + 180),
+      y: randomY ? rand(-length, height) : -length - rand(0, 120),
+      vx: -speed * slant,
+      vy: speed,
+      length,
+      slant,
+      width: Math.random() < 0.25 ? 1.5 : 1,
+      color: pick(PALETTES.rain.streaks),
+      alpha: rand(0.12, 0.32),
+    };
+  }
+
   function seedAmbient() {
     ambientParticles = [];
     shootingStarTimer = rand(3.5, 7.5);
@@ -214,6 +262,9 @@
     } else if (scene === 'rooftop') {
       const count = Math.round(64 * factor);
       for (let i = 0; i < count; i++) ambientParticles.push(createRooftopParticle());
+    } else if (scene === 'rain') {
+      const count = Math.min(Math.round(58 * factor), 74);
+      for (let i = 0; i < count; i++) ambientParticles.push(createRainParticle(true));
     }
   }
 
@@ -396,6 +447,47 @@
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
         ctx.restore();
+      } else if (p.kind === 'rain') {
+        if (animate) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.y - p.length > height + 20 || p.x < -80) {
+            p.x = rand(-20, width + 180);
+            p.y = -p.length - rand(0, 90);
+          }
+        }
+        const tx = p.x + p.length * p.slant;
+        const ty = p.y - p.length;
+        const grad = ctx.createLinearGradient(tx, ty, p.x, p.y);
+        grad.addColorStop(0, 'rgba(34, 211, 238, 0)');
+        grad.addColorStop(0.7, p.color);
+        grad.addColorStop(1, '#e0f2fe');
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = p.width;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.restore();
+      } else if (p.kind === 'rainmist') {
+        if (animate) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.y > height + 12 || p.x < -12) {
+            p.x = rand(0, width + 40);
+            p.y = -rand(6, 24);
+          }
+        }
+        const shimmer = animate
+          ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * p.twinkleSpeed + p.phase))
+          : 0.65;
+        ctx.save();
+        ctx.globalAlpha = p.alpha * shimmer;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.ceil(p.size), Math.ceil(p.size));
+        ctx.restore();
       }
     }
 
@@ -419,11 +511,24 @@
       const progress = w.life / w.maxLife;
       const eased = 1 - Math.pow(1 - progress, 3);
       const radius = w.startRadius + (w.endRadius - w.startRadius) * eased;
-      const alpha = (1 - progress) * 0.6;
+      const baseAlpha = (1 - progress) * (w.alphaScale || 0.6);
+
       ctx.save();
-      ctx.globalAlpha = alpha;
+      if (w.softGlow) {
+        const innerR = Math.max(0, radius * 0.45);
+        const grad = ctx.createRadialGradient(w.x, w.y, innerR, w.x, w.y, Math.max(1, radius));
+        grad.addColorStop(0, 'rgba(34, 211, 238, 0)');
+        grad.addColorStop(0.7, w.color);
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.globalAlpha = baseAlpha * 0.45;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, radius, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = baseAlpha;
       ctx.strokeStyle = w.color;
-      ctx.lineWidth = Math.max(1, (1 - progress) * 3.5);
+      ctx.lineWidth = Math.max(1, (1 - progress) * (w.lineWidth || 3.5));
       ctx.beginPath();
       ctx.arc(w.x, w.y, radius, 0, TAU);
       ctx.stroke();
@@ -491,15 +596,95 @@
     }
   }
 
+  // ---- Glitch Overlay ----
+
+  function clearGlitch() {
+    if (glitchTimer !== null) {
+      clearTimeout(glitchTimer);
+      glitchTimer = null;
+    }
+    if (glitchTarget && glitchTarget.classList) {
+      try {
+        glitchTarget.classList.remove('fx-glitch');
+      } catch (_) {}
+    }
+    glitchTarget = null;
+    glitchRemaining = 0;
+    glitchDuration = 0;
+  }
+
+  function renderGlitch(dt) {
+    if (glitchRemaining <= 0) return;
+    glitchRemaining = Math.max(0, glitchRemaining - dt);
+    const intensity = glitchDuration > 0 ? clamp(glitchRemaining / glitchDuration, 0, 1) : 0;
+    const strength = 0.35 + 0.65 * intensity;
+
+    ctx.save();
+
+    // Chromatic horizontal tear bars (cyan + magenta offset slices)
+    const sliceCount = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < sliceCount; i++) {
+      const y = rand(0, height);
+      const h = rand(2, 12);
+      const offset = rand(-14, 14) * strength;
+      ctx.globalAlpha = rand(0.08, 0.22) * strength;
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(offset, y, width, h);
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(-offset, y + 1, width, Math.max(1, h * 0.7));
+    }
+
+    // Subtle scanline bands
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.08)';
+    ctx.globalAlpha = 0.55 * strength;
+    const step = 6;
+    const yShift = Math.floor(Math.random() * step);
+    for (let y = yShift; y < height; y += step) {
+      ctx.fillRect(0, y, width, 1);
+    }
+
+    // Brief thin white digital noise bars
+    const barCount = Math.floor(rand(1, 3));
+    ctx.fillStyle = '#e0f2fe';
+    for (let i = 0; i < barCount; i++) {
+      const bx = rand(0, width * 0.65);
+      const bw = rand(width * 0.12, width * 0.45);
+      const by = rand(0, height);
+      ctx.globalAlpha = rand(0.08, 0.22) * strength;
+      ctx.fillRect(bx, by, bw, rand(1, 2.5));
+    }
+
+    ctx.restore();
+
+    if (glitchRemaining <= 0) {
+      clearGlitch();
+    }
+  }
+
   // ---- Loop & Sizing ----
 
   function renderFrame(dt, animate) {
     if (!ctx || !width || !height) return;
     ctx.clearRect(0, 0, width, height);
+
+    const applyJitter = animate && glitchRemaining > 0;
+    if (applyJitter) {
+      const intensity = glitchDuration > 0 ? clamp(glitchRemaining / glitchDuration, 0, 1) : 0;
+      const jitterX = Math.round(rand(-3, 3) * (0.4 + 0.6 * intensity));
+      const jitterY = Math.round(rand(-1.5, 1.5) * (0.4 + 0.6 * intensity));
+      ctx.save();
+      ctx.translate(jitterX, jitterY);
+    }
+
     renderAmbient(dt, animate);
     if (animate) {
       renderShockwaves(dt);
       renderBursts(dt);
+    }
+
+    if (applyJitter) {
+      ctx.restore();
+      renderGlitch(dt);
     }
   }
 
@@ -572,6 +757,7 @@
     if (!initialized) return;
     if (reducedMotion) {
       stopLoop();
+      clearGlitch();
       burstParticles = [];
       shockwaves = [];
       renderFrame(0, false);
@@ -584,6 +770,7 @@
 
   function destroy() {
     stopLoop();
+    clearGlitch();
 
     if (resizeObserver) {
       try {
@@ -737,8 +924,11 @@
         });
       }
 
-      if (burstParticles.length > 260) {
-        burstParticles.splice(0, burstParticles.length - 260);
+      if (burstParticles.length > MAX_BURST_PARTICLES) {
+        burstParticles.splice(0, burstParticles.length - MAX_BURST_PARTICLES);
+      }
+      if (shockwaves.length > MAX_SHOCKWAVES) {
+        shockwaves.splice(0, shockwaves.length - MAX_SHOCKWAVES);
       }
 
       startLoop();
@@ -780,8 +970,99 @@
         });
       }
 
-      if (burstParticles.length > 280) {
-        burstParticles.splice(0, burstParticles.length - 280);
+      if (burstParticles.length > MAX_BURST_PARTICLES) {
+        burstParticles.splice(0, burstParticles.length - MAX_BURST_PARTICLES);
+      }
+
+      startLoop();
+    } catch (_) {}
+  }
+
+  function triggerGlitch(durationMs) {
+    try {
+      if (!initialized || reducedMotion) return;
+
+      const ms = typeof durationMs === 'number' && Number.isFinite(durationMs)
+        ? clamp(durationMs, 60, 2500)
+        : DEFAULT_GLITCH_MS;
+
+      clearGlitch();
+
+      glitchDuration = ms / 1000;
+      glitchRemaining = glitchDuration;
+
+      const target = (canvas && canvas.parentElement) || document.body;
+      if (target && target.classList) {
+        glitchTarget = target;
+        target.classList.add('fx-glitch');
+      }
+
+      glitchTimer = setTimeout(() => {
+        clearGlitch();
+      }, ms);
+
+      startLoop();
+    } catch (_) {}
+  }
+
+  function pulseClue() {
+    try {
+      if (!initialized || reducedMotion || !width || !height) return;
+
+      const cx = width * 0.5;
+      const cy = height * 0.45;
+      const baseRadius = Math.min(width, height);
+
+      shockwaves.push({
+        x: cx,
+        y: cy,
+        startRadius: 6,
+        endRadius: baseRadius * 0.2,
+        color: '#22d3ee',
+        alphaScale: 0.48,
+        lineWidth: 2.2,
+        softGlow: true,
+        life: 0,
+        maxLife: 0.65,
+      });
+      shockwaves.push({
+        x: cx,
+        y: cy,
+        startRadius: 4,
+        endRadius: baseRadius * 0.13,
+        color: '#fde047',
+        alphaScale: 0.42,
+        lineWidth: 1.8,
+        softGlow: false,
+        life: 0,
+        maxLife: 0.48,
+      });
+
+      const count = 20;
+      for (let i = 0; i < count; i++) {
+        const angle = (TAU * i) / count + rand(-0.22, 0.22);
+        const speed = rand(42, 135);
+        const isStar = Math.random() < 0.42;
+        burstParticles.push({
+          kind: 'spark',
+          shape: isStar ? 'star' : 'pixel',
+          x: cx + rand(-4, 4),
+          y: cy + rand(-4, 4),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          gravity: rand(12, 36),
+          size: isStar ? rand(4.5, 8) : rand(2, 3.6),
+          color: pick(PALETTES.clue),
+          life: 0,
+          maxLife: rand(0.45, 0.85),
+        });
+      }
+
+      if (burstParticles.length > MAX_BURST_PARTICLES) {
+        burstParticles.splice(0, burstParticles.length - MAX_BURST_PARTICLES);
+      }
+      if (shockwaves.length > MAX_SHOCKWAVES) {
+        shockwaves.splice(0, shockwaves.length - MAX_SHOCKWAVES);
       }
 
       startLoop();
@@ -794,6 +1075,8 @@
       setSceneBg,
       burstArtifact,
       burstConfetti,
+      triggerGlitch,
+      pulseClue,
       destroy,
     };
   }
