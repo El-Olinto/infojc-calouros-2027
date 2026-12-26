@@ -335,6 +335,31 @@
     }
   });
 
+  let _tc = 0;
+  let _tt = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing' || _pkUsed) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+    if (rx > 0.8 && ry < 0.16) {
+      const now = Date.now();
+      _tc = (now - _tt < 900) ? _tc + 1 : 1;
+      _tt = now;
+      if (_tc >= 5) {
+        _tc = 0;
+        _pkUsed = true;
+        _pkTimer = 10;
+        hasShield = true;
+        timeLeft = Math.min(MAX_TIME_CAP, timeLeft + 12);
+        burst(player.x, player.y, '#ffe07a', 14);
+        playTone(660, 0.08, 'triangle', 0.05, 0, 990);
+        playTone(990, 0.12, 'triangle', 0.05, 0.07, 1320);
+      }
+    }
+  }, { passive: true });
+
   // --- Spawn & Lógica ---
   function spawnItem() {
     const progress = Math.min(1, elapsed / GAME_DURATION);
