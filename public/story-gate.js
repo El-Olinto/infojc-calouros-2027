@@ -5,7 +5,7 @@
   function pad(n){return String(n).padStart(2,'0')}
   function build(){
     el=document.createElement('div');el.id='story-gate';el.setAttribute('role','dialog');el.setAttribute('aria-label','Contagem regressiva');
-    el.innerHTML='<canvas></canvas><div class="sg-in"><div class="sg-tag">● SINAL INTERCEPTADO</div><h1 class="sg-title">PROTOCOLO_ESPELHO</h1><p class="sg-sub" id="sg-line"></p><div class="sg-clock"><div class="sg-box"><b id="sg-h">00</b><small>HORAS</small></div><div class="sg-box"><b id="sg-m">00</b><small>MIN</small></div><div class="sg-box"><b id="sg-s">00</b><small>SEG</small></div></div><p class="sg-sub" style="margin-top:1.4em">Crônicas do IFJC • Prólogo + Capítulos 1 e 2<br>Liberação: 26/12 às 09:00 (Brasília)</p><a class="sg-back" href="/">← Voltar ao portal</a></div>';
+    el.innerHTML='<canvas></canvas><div class="sg-in"><div class="sg-tag">● SINAL INTERCEPTADO</div><h1 class="sg-title">PROTOCOLO_ESPELHO</h1><p class="sg-sub" id="sg-line"></p><div class="sg-clock"><div class="sg-box"><b id="sg-h">00</b><small>HORAS</small></div><div class="sg-box"><b id="sg-m">00</b><small>MIN</small></div><div class="sg-box"><b id="sg-s">00</b><small>SEG</small></div></div><p class="sg-sub" style="margin-top:1.4em">Crônicas do IFJC • Prólogo + Capítulos 1 e 2<br>Liberação: 28/12 (segunda) às 09:00 (Brasília)</p><a class="sg-back" href="/">← Voltar ao portal</a></div>';
     document.body.appendChild(el);document.documentElement.style.overflow='hidden';
     var c=el.querySelector('canvas'),x=c.getContext('2d'),d=[];
     function rs(){c.width=innerWidth;c.height=innerHeight;d=[];for(var i=0;i<90;i++)d.push([Math.random()*c.width,Math.random()*c.height,4+Math.random()*10,2+Math.random()*4])}

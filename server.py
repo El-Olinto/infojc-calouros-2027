@@ -1180,7 +1180,7 @@ def arcade_page():
     return FileResponse(PUBLIC_DIR / "arcade.html")
 
 
-STORY_RELEASE_AT = datetime(2026, 12, 26, 12, 0, 0, tzinfo=timezone.utc)  # 26/12/2026 09:00 (America/Fortaleza)
+STORY_RELEASE_AT = datetime(2026, 12, 28, 12, 0, 0, tzinfo=timezone.utc)  # 28/12/2026 09:00 (America/Fortaleza)
 
 
 @app.get("/api/games/story/release")
