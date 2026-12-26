@@ -1099,9 +1099,9 @@ def games_arcade_score(body: ArcadeScoreRequest):
     if not tk or tk.get("g") != "arcade":
         raise HTTPException(status_code=403, detail="Sessão inválida.")
     dur = _t.time() - float(tk.get("t0", 0))
-    if not (20 <= dur <= 120):
+    if not (20 <= dur <= 600):
         raise HTTPException(status_code=403, detail="Sessão expirada ou rápida demais.")
-    if body.bugs_squashed > 120 or body.score > 175 * max(1, body.bugs_squashed) or body.max_combo > body.bugs_squashed:
+    if body.bugs_squashed > 400 or body.score > 185 * max(1, body.bugs_squashed) or body.max_combo > body.bugs_squashed:
         raise HTTPException(status_code=400, detail="Pontuação implausível.")
     if not db.consume_game_nonce(str(tk.get("nid")), "arcade"):
         raise HTTPException(status_code=403, detail="Sessão já utilizada.")

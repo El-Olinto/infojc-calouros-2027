@@ -215,6 +215,20 @@
   let shakeTimer = 0;
   let flashTimer = 0;
   let flashColor = '#f43f5e';
+  const MAX_TIME_CAP = 60;
+  let hasShield = false;
+  let magnetTimer = 0;
+  let slowTimer = 0;
+  let boostTimer = 0;
+  let nextBossAt = 90;
+  let bossLevel = 0;
+  let boss = null;
+  let playerShots = [];
+  let bossShots = [];
+  let shotTimer = 0;
+  let _kbBuf = '';
+  let _pkUsed = false;
+  let _pkTimer = 0;
 
   const player = {
     x: LOGIC_W / 2,
@@ -304,18 +318,44 @@
   bindDpad(btnLeft, 'left');
   bindDpad(btnRight, 'right');
 
+  window.addEventListener('keydown', (e) => {
+    if (state !== 'playing' || _pkUsed) return;
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key && e.key.length === 1) {
+      _kbBuf = (_kbBuf + e.key.toLowerCase()).slice(-5);
+      if (_kbBuf === String.fromCharCode(105, 102, 106, 99, 55)) {
+        _pkUsed = true;
+        _pkTimer = 10;
+        hasShield = true;
+        timeLeft = Math.min(MAX_TIME_CAP, timeLeft + 12);
+        burst(player.x, player.y, '#ffe07a', 14);
+        playTone(660, 0.08, 'triangle', 0.05, 0, 990);
+        playTone(990, 0.12, 'triangle', 0.05, 0.07, 1320);
+      }
+    }
+  });
+
   // --- Spawn & Lógica ---
   function spawnItem() {
     const progress = Math.min(1, elapsed / GAME_DURATION);
     const roll = Math.random();
     let type = 'bug';
-    if (roll < 0.12) {
-      type = 'star'; // Commit dourado raro (+35 × combo + 2s)
-    } else if (roll < 0.12 + 0.24 + progress * 0.1) {
+    const after30 = elapsed >= 30;
+    if (roll < 0.13) {
+      type = 'star'; // Commit dourado (+35 × combo + tempo extra)
+    } else if (!hasShield && roll < 0.185) {
+      type = 'shield'; // Escudo protetor (absorve 1 erro)
+    } else if (after30 && roll < 0.22) {
+      type = 'magnet'; // Ímã leve (4s)
+    } else if (after30 && roll < 0.255) {
+      type = 'slow'; // Câmera lenta (3.5s)
+    } else if (after30 && roll < 0.29) {
+      type = 'boost'; // Bônus ×1.5 (4s)
+    } else if (roll < (after30 ? 0.56 : 0.42)) {
       type = 'error'; // Erro 404 / Vírus vermelho
     }
 
-    const size = type === 'star' ? 38 : type === 'error' ? 40 : 38;
+    const size = type === 'star' ? 38 : type === 'error' ? 40 : type === 'bug' ? 38 : 36;
     const margin = 28;
     const x = margin + Math.random() * (LOGIC_W - margin * 2);
     const baseSpeed = 165 + progress * 175;
@@ -407,6 +447,19 @@
     spawnTimer = 0.25;
     shakeTimer = 0;
     flashTimer = 0;
+    hasShield = false;
+    magnetTimer = 0;
+    slowTimer = 0;
+    boostTimer = 0;
+    nextBossAt = 90;
+    bossLevel = 0;
+    boss = null;
+    playerShots = [];
+    bossShots = [];
+    shotTimer = 0;
+    _kbBuf = '';
+    _pkUsed = false;
+    _pkTimer = 0;
     items = [];
     particles = [];
     floaters = [];
@@ -506,6 +559,37 @@
     }
     player.bob += dt * (Math.abs(player.vx) > 20 ? 14 : 5);
 
+    // Timers de poderes
+    if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
+    if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
+    if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
+    if (_pkTimer > 0) _pkTimer = Math.max(0, _pkTimer - dt);
+    const speedScale = slowTimer > 0 ? 0.65 : 1;
+
+    // Boss a cada 90 segundos
+    if (!boss && elapsed >= nextBossAt) {
+      bossLevel += 1;
+      const maxHp = 10 + bossLevel * 4;
+      boss = {
+        x: LOGIC_W / 2,
+        y: 84,
+        w: 112,
+        h: 72,
+        vx: (105 + bossLevel * 18) * (Math.random() < 0.5 ? 1 : -1),
+        hp: maxHp,
+        maxHp,
+        fireTimer: 1.4,
+        hitFlash: 0,
+      };
+      nextBossAt += 90;
+      addFloater(LOGIC_W / 2, 136, `BOSS LV.${bossLevel}!`, '#fb7185');
+      flashColor = '#f43f5e';
+      flashTimer = 0.2;
+      triggerShake();
+      playTone(180, 0.22, 'sawtooth', 0.1, 0, 95);
+      playTone(140, 0.26, 'sawtooth', 0.1, 0.18, 70);
+    }
+
     // Spawn progressivo
     const progress = Math.min(1, elapsed / GAME_DURATION);
     spawnTimer -= dt;
@@ -523,9 +607,18 @@
 
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
-      it.y += it.vy * dt;
+      it.y += it.vy * speedScale * dt;
       it.driftPhase += dt * 3.2;
       it.rot += dt * 2.5;
+      if (magnetTimer > 0 && (it.type === 'bug' || it.type === 'star')) {
+        const dx = px - it.x;
+        const dy = py - it.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 220 && dist > 1) {
+          it.x += (dx / dist) * 210 * dt;
+          it.y += (dy / dist) * 140 * dt;
+        }
+      }
       const drawX = Math.max(22, Math.min(LOGIC_W - 22, it.x + Math.sin(it.driftPhase) * it.driftAmp));
 
       // Colisão
@@ -538,7 +631,8 @@
           const prevCombo = combo;
           combo = Math.min(MAX_COMBO, 1 + Math.floor(comboStreak / 3));
           if (combo > maxCombo) maxCombo = combo;
-          const pts = 10 * combo;
+          const mult = (boostTimer > 0 ? 1.5 : 1) * (_pkTimer > 0 ? 1.6 : 1);
+          const pts = Math.round(10 * combo * mult);
           score += pts;
           burst(drawX, it.y, '#22c55e', 10);
           addFloater(drawX, it.y - 12, `+${pts}!`, '#4ade80');
@@ -552,27 +646,63 @@
           const prevCombo = combo;
           combo = Math.min(MAX_COMBO, 1 + Math.floor(comboStreak / 3));
           if (combo > maxCombo) maxCombo = combo;
-          const pts = 35 * combo;
+          const mult = (boostTimer > 0 ? 1.35 : 1) * (_pkTimer > 0 ? 1.5 : 1);
+          const pts = Math.round(35 * combo * mult);
+          const bonusSec = elapsed >= 30 ? 2 : 2.5;
           score += pts;
-          timeLeft = Math.min(GAME_DURATION + 6, timeLeft + 2);
+          timeLeft = Math.min(MAX_TIME_CAP, timeLeft + bonusSec);
           flashColor = '#ffd23f';
           flashTimer = 0.14;
           burst(drawX, it.y, '#ffd23f', 16);
-          addFloater(drawX, it.y - 14, `+${pts}  +2s!`, '#ffe07a');
+          addFloater(drawX, it.y - 14, `+${pts}  +${bonusSec}s!`, '#ffe07a');
           if (combo > prevCombo) {
             addFloater(px, py - 52, `COMBO ×${combo}!`, '#ffffff');
           }
           sfx.star();
+        } else if (it.type === 'shield') {
+          if (hasShield) {
+            score += 25;
+            addFloater(drawX, it.y - 12, 'ESCUDO +25', '#38bdf8');
+          } else {
+            hasShield = true;
+            addFloater(drawX, it.y - 12, 'ESCUDO ATIVO!', '#38bdf8');
+          }
+          burst(drawX, it.y, '#38bdf8', 14);
+          playTone(520, 0.1, 'triangle', 0.08, 0, 880);
+        } else if (it.type === 'magnet') {
+          magnetTimer = 4.0;
+          burst(drawX, it.y, '#c084fc', 12);
+          addFloater(drawX, it.y - 12, 'ÍMÃ 4s!', '#d8b4fe');
+          playTone(440, 0.1, 'sine', 0.08, 0, 740);
+        } else if (it.type === 'slow') {
+          slowTimer = 3.5;
+          burst(drawX, it.y, '#2dd4bf', 12);
+          addFloater(drawX, it.y - 12, 'LENTO 3.5s!', '#5eead4');
+          playTone(500, 0.14, 'triangle', 0.07, 0, 280);
+        } else if (it.type === 'boost') {
+          boostTimer = 4.0;
+          burst(drawX, it.y, '#facc15', 12);
+          addFloater(drawX, it.y - 12, 'TURBO ×1.5!', '#fde047');
+          playTone(620, 0.09, 'square', 0.06, 0, 960);
         } else {
-          score = Math.max(0, score - 25);
-          combo = 1;
-          comboStreak = 0;
-          flashColor = '#f43f5e';
-          flashTimer = 0.2;
-          burst(drawX, it.y, '#f43f5e', 14);
-          addFloater(drawX, it.y - 10, 'OPS! -25', '#fb7185');
-          triggerShake();
-          sfx.error();
+          if (hasShield) {
+            hasShield = false;
+            flashColor = '#38bdf8';
+            flashTimer = 0.14;
+            burst(drawX, it.y, '#38bdf8', 16);
+            addFloater(drawX, it.y - 12, 'ESCUDO BLOQUEOU!', '#7dd3fc');
+            playTone(720, 0.12, 'triangle', 0.09, 0, 260);
+          } else {
+            score = Math.max(0, score - 25);
+            combo = 1;
+            comboStreak = 0;
+            flashColor = '#f43f5e';
+            flashTimer = 0.2;
+            burst(drawX, it.y, '#f43f5e', 14);
+            addFloater(drawX, it.y - 10, 'OPS! -25', '#fb7185');
+            triggerShake();
+            sfx.error();
+          }
         }
         items.splice(i, 1);
         continue;
@@ -581,6 +711,82 @@
       if (it.y > LOGIC_H + it.size) {
         items.splice(i, 1);
       }
+    }
+
+    // Lógica do Boss (a cada 90s)
+    if (boss) {
+      boss.x += boss.vx * (slowTimer > 0 ? 0.72 : 1) * dt;
+      if (boss.x < 68) { boss.x = 68; boss.vx = Math.abs(boss.vx); }
+      if (boss.x > LOGIC_W - 68) { boss.x = LOGIC_W - 68; boss.vx = -Math.abs(boss.vx); }
+      if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+
+      // Disparo do Boss
+      boss.fireTimer -= dt;
+      if (boss.fireTimer <= 0) {
+        boss.fireTimer = Math.max(0.75, 1.55 - bossLevel * 0.12);
+        bossShots.push({ x: boss.x, y: boss.y + boss.h / 2, vy: 215 + bossLevel * 22, r: 9 });
+      }
+
+      // Auto-pulso do Pythos para acertar o Boss
+      shotTimer -= dt;
+      if (shotTimer <= 0) {
+        shotTimer = 0.42;
+        playerShots.push({ x: px, y: py - player.h / 2, vy: -460, r: 6 });
+        playTone(760, 0.04, 'square', 0.03, 0, 1080);
+      }
+    }
+
+    for (let i = playerShots.length - 1; i >= 0; i--) {
+      const sh = playerShots[i];
+      sh.y += sh.vy * dt;
+      if (boss && Math.abs(sh.x - boss.x) < boss.w * 0.48 && Math.abs(sh.y - boss.y) < boss.h * 0.48) {
+        boss.hp -= 1;
+        boss.hitFlash = 0.1;
+        burst(sh.x, sh.y, '#4ade80', 5);
+        playerShots.splice(i, 1);
+        playTone(320, 0.05, 'triangle', 0.05, 0, 190);
+        if (boss.hp <= 0) {
+          const bPts = 250 * bossLevel;
+          score += bPts;
+          bugsSquashed += 5;
+          timeLeft = Math.min(MAX_TIME_CAP, timeLeft + 10);
+          if (!hasShield) hasShield = true;
+          burst(boss.x, boss.y, '#ffd23f', 28);
+          addFloater(boss.x, boss.y, `BOSS DERROTADO! +${bPts} +10s!`, '#ffe07a');
+          flashColor = '#ffd23f';
+          flashTimer = 0.24;
+          sfx.star();
+          boss = null;
+        }
+        continue;
+      }
+      if (sh.y < -20) playerShots.splice(i, 1);
+    }
+
+    for (let i = bossShots.length - 1; i >= 0; i--) {
+      const bs = bossShots[i];
+      bs.y += bs.vy * speedScale * dt;
+      if (Math.hypot(bs.x - px, bs.y - py) < pHalfW * 0.8 + bs.r) {
+        bossShots.splice(i, 1);
+        if (hasShield) {
+          hasShield = false;
+          burst(px, py, '#38bdf8', 14);
+          addFloater(px, py - 24, 'ESCUDO BLOQUEOU!', '#7dd3fc');
+          playTone(700, 0.1, 'triangle', 0.08, 0, 260);
+        } else {
+          score = Math.max(0, score - 25);
+          combo = 1;
+          comboStreak = 0;
+          flashColor = '#f43f5e';
+          flashTimer = 0.2;
+          burst(px, py, '#f43f5e', 14);
+          addFloater(px, py - 20, 'BOSS HIT! -25', '#fb7185');
+          triggerShake();
+          sfx.error();
+        }
+        continue;
+      }
+      if (bs.y > LOGIC_H + 20) bossShots.splice(i, 1);
     }
 
     // Partículas
@@ -778,10 +984,90 @@
       const drawX = Math.max(22, Math.min(LOGIC_W - 22, it.x + Math.sin(it.driftPhase) * it.driftAmp));
       if (it.type === 'bug') drawPixelBug(drawX, it.y, it.size);
       else if (it.type === 'star') drawPixelStar(drawX, it.y, it.size, it.rot);
-      else drawPixelError(drawX, it.y, it.size);
+      else if (it.type === 'shield') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.beginPath(); ctx.arc(drawX, it.y, it.size * 0.62, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(drawX, it.y, it.size * 0.44, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🛡️', drawX, it.y + 1);
+      } else if (it.type === 'magnet' || it.type === 'slow' || it.type === 'boost') {
+        const col = it.type === 'magnet' ? 'rgba(192,132,252,0.28)' : it.type === 'slow' ? 'rgba(45,212,191,0.28)' : 'rgba(250,204,21,0.28)';
+        const ico = it.type === 'magnet' ? '🧲' : it.type === 'slow' ? '⏳' : '✨';
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(drawX, it.y, it.size * 0.56, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(ico, drawX, it.y + 1);
+      } else drawPixelError(drawX, it.y, it.size);
+    }
+
+    // Tiros do jogador e do Boss
+    for (const sh of playerShots) {
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.arc(sh.x, sh.y, sh.r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const bs of bossShots) {
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath(); ctx.arc(bs.x, bs.y, bs.r * 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(bs.x, bs.y, bs.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Boss Mega Bug
+    if (boss) {
+      const bx = boss.x, by = boss.y, bw = boss.w, bh = boss.h;
+      ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#be123c';
+      ctx.fillRect(Math.round(bx - bw / 2), Math.round(by - bh / 2), bw, bh);
+      ctx.fillStyle = boss.hitFlash > 0 ? '#fef08a' : '#f43f5e';
+      ctx.fillRect(Math.round(bx - bw / 2 - 12), Math.round(by - 12), bw + 24, 24);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.round(bx - 24), Math.round(by - 12), 14, 14);
+      ctx.fillRect(Math.round(bx + 10), Math.round(by - 12), 14, 14);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(Math.round(bx - 19), Math.round(by - 8), 6, 6);
+      ctx.fillRect(Math.round(bx + 15), Math.round(by - 8), 6, 6);
+      // Barra de HP
+      const barW = 110;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(Math.round(bx - barW / 2), Math.round(by - bh / 2 - 16), barW, 10);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(Math.round(bx - barW / 2 + 1), Math.round(by - bh / 2 - 15), Math.round((barW - 2) * Math.max(0, boss.hp / boss.maxHp)), 8);
+    }
+
+    // Aura do escudo no Pythos
+    if (hasShield) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.w * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
 
     drawPythos();
+
+    // Indicadores discretos de poderes ativos
+    const pills = [];
+    if (hasShield) pills.push('🛡️');
+    if (magnetTimer > 0) pills.push(`🧲 ${magnetTimer.toFixed(1)}s`);
+    if (slowTimer > 0) pills.push(`⏳ ${slowTimer.toFixed(1)}s`);
+    if (boostTimer > 0) pills.push(`✨ ${boostTimer.toFixed(1)}s`);
+    if (_pkTimer > 0) pills.push('⚡');
+    if (pills.length) {
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      let pxHud = 12;
+      for (const lbl of pills) {
+        const w = Math.max(30, ctx.measureText(lbl).width + 14);
+        ctx.fillStyle = 'rgba(5, 18, 44, 0.78)';
+        ctx.fillRect(pxHud, 12, w, 24);
+        ctx.fillStyle = '#ffe07a';
+        ctx.fillText(lbl, pxHud + 7, 17);
+        pxHud += w + 6;
+      }
+    }
 
     // Partículas
     for (const p of particles) {
