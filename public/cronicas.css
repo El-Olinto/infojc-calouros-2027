@@ -2507,3 +2507,689 @@ body .enigma-hint-box-title {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   PATCH DE INTEGRAÇÃO VISUAL: BOTÕES, ABAS, RETRATO E CENÁRIOS RPG
+   (Alinha 100% das classes de cronicas.html ao visual oficial do portal INFOJC)
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cronicas-body {
+  background: radial-gradient(circle at 20% 0%, #0d2b6b 0%, #061433 48%, #020817 100%);
+  color: #f8fafc;
+}
+
+.cronicas-page-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 16px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---------- Toolbar: Áudio, Volume, Dossiê e Explorador ---------- */
+.story-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(14, 38, 86, 0.92), rgba(7, 21, 52, 0.94));
+  border: 1.5px solid rgba(248, 216, 114, 0.28);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+}
+
+.story-audio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.story-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 197, 255, 0.34);
+  background: linear-gradient(180deg, rgba(22, 54, 112, 0.92), rgba(11, 30, 68, 0.95));
+  color: #e8f1ff;
+  font-family: 'Chakra Petch', 'Poppins', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(4, 12, 32, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.story-tool-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--cr-accent, #f8d872);
+  background: linear-gradient(180deg, rgba(30, 69, 140, 0.95), rgba(14, 38, 86, 0.96));
+  color: #fff;
+}
+
+.story-tool-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(4, 12, 32, 0.85);
+}
+
+.story-tool-btn[aria-pressed="true"] {
+  border-color: rgba(248, 216, 114, 0.65);
+  background: linear-gradient(180deg, rgba(248, 216, 114, 0.22), rgba(180, 128, 18, 0.24));
+  color: #ffe89e;
+  box-shadow: 0 3px 0 rgba(64, 42, 4, 0.65), 0 0 16px rgba(248, 216, 114, 0.18);
+}
+
+.story-tool-btn[aria-pressed="false"] {
+  opacity: 0.68;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.story-volume-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(4, 14, 36, 0.72);
+  border: 1.5px solid rgba(148, 197, 255, 0.24);
+}
+
+.story-volume-wrap input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 96px;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f8d872, #38bdf8);
+  outline: none;
+  cursor: pointer;
+}
+
+.story-volume-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffe89e;
+  border: 2px solid #081838;
+  box-shadow: 0 0 10px rgba(248, 216, 114, 0.65);
+  cursor: pointer;
+}
+
+.story-volume-wrap input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffe89e;
+  border: 2px solid #081838;
+  box-shadow: 0 0 10px rgba(248, 216, 114, 0.65);
+  cursor: pointer;
+}
+
+.story-player-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.story-player-label {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffe89e;
+  white-space: nowrap;
+}
+
+.story-player-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.story-player-controls input {
+  min-height: 44px;
+  width: 175px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 197, 255, 0.3);
+  background: rgba(3, 12, 32, 0.88);
+  color: #f8fafc;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.story-player-controls input:focus {
+  border-color: var(--cr-accent, #f8d872);
+  box-shadow: 0 0 0 3px rgba(248, 216, 114, 0.2);
+}
+
+/* ---------- Botões gerais .btn-sm / .btn-whatsapp ---------- */
+.btn-sm {
+  min-height: 44px !important;
+  padding: 8px 16px !important;
+  font-size: 0.85rem !important;
+  border-radius: 12px !important;
+}
+
+.btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #25d366, #16a34a);
+  color: #052e16;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #14532d;
+}
+
+/* ---------- Abas Principais (Saga, Artefatos, Codex, Conquistas, Ranking) ---------- */
+.story-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(6, 18, 46, 0.86);
+  border: 1.5px solid rgba(148, 197, 255, 0.2);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+}
+
+.story-tab {
+  flex: 1 1 135px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 197, 255, 0.28);
+  background: linear-gradient(180deg, rgba(16, 42, 92, 0.88), rgba(9, 25, 58, 0.92));
+  color: #dbeafe;
+  font-family: 'Chakra Petch', 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(3, 10, 28, 0.85);
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.story-tab:hover {
+  transform: translateY(-1px);
+  border-color: rgba(248, 216, 114, 0.65);
+  color: #fff;
+}
+
+.story-tab.is-active {
+  background: linear-gradient(180deg, #ffe28a, #f0b429);
+  border-color: #fff0b3;
+  color: #0b1a3d;
+  box-shadow: 0 4px 0 #9f6c09, 0 0 22px rgba(248, 216, 114, 0.35);
+}
+
+/* ---------- Hero / Resumo da Saga ---------- */
+.story-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.story-view[hidden] {
+  display: none !important;
+}
+
+.story-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 26px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+    radial-gradient(circle at 15% 85%, rgba(248, 216, 114, 0.14), transparent 48%),
+    linear-gradient(145deg, rgba(13, 36, 82, 0.95), rgba(6, 17, 42, 0.98));
+  border: 1.5px solid rgba(248, 216, 114, 0.32);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+}
+
+.story-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.story-hero-title {
+  margin: 0 0 10px;
+  font-family: 'Chakra Petch', 'Poppins', sans-serif;
+  font-size: clamp(1.55rem, 4vw, 2.4rem);
+  line-height: 1.12;
+  color: #fff;
+}
+
+.story-hero-title span {
+  color: #ffe28a;
+}
+
+.story-hero-sub {
+  margin: 0 0 18px;
+  max-width: 68ch;
+  color: #cbd5e1;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.story-progress-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.story-stat-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(4, 14, 36, 0.72);
+  border: 1px solid rgba(148, 197, 255, 0.22);
+}
+
+.story-stat-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.story-stat-value {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 1.35rem;
+  color: #ffe28a;
+}
+
+.story-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* ---------- Topbar da Cena de Jogo ---------- */
+.story-play-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(8, 22, 54, 0.9);
+  border: 1.5px solid rgba(148, 197, 255, 0.22);
+}
+
+/* ---------- PALCO RPG + CENÁRIOS ILUSTRADOS ---------- */
+.story-stage {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 540px;
+  padding: 18px 20px 22px;
+  border-radius: 22px;
+  border: 1.5px solid rgba(248, 216, 114, 0.35);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: #07142e;
+  isolation: isolate;
+}
+
+.story-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center bottom;
+  transition: opacity 0.4s ease;
+}
+
+/* Vignette cinematográfica no palco */
+.story-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(3, 10, 26, 0.22) 0%, rgba(3, 10, 26, 0.08) 42%, rgba(3, 10, 26, 0.82) 100%);
+}
+
+/* Cenário: RAIN (Pátio do Campus João Câmara à noite na chuva) */
+.story-stage[data-bg="rain"]::before,
+.story-stage[data-bg="campus"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 680' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23040b1f'/%3E%3Cstop offset='.55' stop-color='%230b2048'/%3E%3Cstop offset='1' stop-color='%23102d5c'/%3E%3C/linearGradient%3E%3CradialGradient id='glow' cx='.72' cy='.52' r='.28'%3E%3Cstop offset='0' stop-color='%2338bdf8' stop-opacity='.52'/%3E%3Cstop offset='1' stop-color='%2338bdf8' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='lamp' cx='.22' cy='.38' r='.24'%3E%3Cstop offset='0' stop-color='%23fde68a' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23fde68a' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='ground' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23081633'/%3E%3Cstop offset='1' stop-color='%23030917'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='680' fill='url(%23sky)'/%3E%3Ccircle cx='870' cy='355' r='310' fill='url(%23glow)'/%3E%3Ccircle cx='265' cy='255' r='260' fill='url(%23lamp)'/%3E%3Cpath d='M0 440 Q180 390 360 435 T740 420 T1200 445 V680 H0Z' fill='%2306132b'/%3E%3Crect x='90' y='285' width='310' height='185' rx='4' fill='%230a1b3d' stroke='%231e3a6e' stroke-width='2'/%3E%3Crect x='76' y='275' width='338' height='14' rx='3' fill='%23142c5c'/%3E%3Crect x='430' y='245' width='560' height='225' rx='4' fill='%230b1d42' stroke='%231e3a6e' stroke-width='2'/%3E%3Crect x='414' y='232' width='592' height='16' rx='3' fill='%23163268'/%3E%3Crect x='475' y='295' width='74' height='58' rx='4' fill='%230f274f' opacity='.7'/%3E%3Crect x='575' y='295' width='74' height='58' rx='4' fill='%230f274f' opacity='.7'/%3E%3Crect x='675' y='295' width='74' height='58' rx='4' fill='%230f274f' opacity='.7'/%3E%3Crect x='805' y='292' width='125' height='74' rx='5' fill='%230ea5e9' opacity='.85'/%3E%3Crect x='816' y='302' width='103' height='54' rx='3' fill='%237dd3fc' opacity='.9'/%3E%3Cpath d='M826 320 h65 M826 333 h48 M826 346 h76' stroke='%230284c7' stroke-width='3' opacity='.7'/%3E%3Ctext x='867' y='284' text-anchor='middle' fill='%23fde68a' font-family='monospace' font-size='14' font-weight='bold'%3ELAB 01%3C/text%3E%3Crect x='132' y='325' width='48' height='40' rx='3' fill='%23112a54'/%3E%3Crect x='204' y='325' width='48' height='40' rx='3' fill='%23112a54'/%3E%3Crect x='276' y='325' width='48' height='40' rx='3' fill='%23112a54'/%3E%3Crect x='258' y='245' width='8' height='225' fill='%231e293b'/%3E%3Cpath d='M242 248 h40 l-6 10 h-28Z' fill='%23fde68a'/%3E%3Crect x='0' y='468' width='1200' height='212' fill='url(%23ground)'/%3E%3Cellipse cx='868' cy='515' rx='120' ry='18' fill='%2338bdf8' opacity='.22'/%3E%3Cellipse cx='262' cy='505' rx='85' ry='14' fill='%23fde68a' opacity='.16'/%3E%3Cpath d='M1045 468 L1060 315 L1072 315 L1064 468Z' fill='%23051126'/%3E%3Cpath d='M1066 318 C1015 280 970 295 940 330 M1066 318 C1025 262 985 255 955 268 M1066 318 C1105 262 1150 265 1185 292 M1066 318 C1115 288 1155 312 1175 348' stroke='%23071836' stroke-width='11' fill='none' stroke-linecap='round'/%3E%3Cpath d='M40 468 L52 330 L64 330 L56 468Z' fill='%23051126'/%3E%3Cpath d='M58 332 C10 295 -20 315 -35 340 M58 332 C25 275 85 260 130 288 M58 332 C100 302 145 318 168 350' stroke='%23071836' stroke-width='11' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* Cenário: CORRIDOR (Corredor noturno dos laboratórios com porta e disjuntor) */
+.story-stage[data-bg="corridor"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 680' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='w' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23050e24'/%3E%3Cstop offset='1' stop-color='%230f254f'/%3E%3C/linearGradient%3E%3CradialGradient id='f1' cx='.5' cy='.18' r='.42'%3E%3Cstop offset='0' stop-color='%23bae6fd' stop-opacity='.28'/%3E%3Cstop offset='1' stop-color='%23bae6fd' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='680' fill='url(%23w)'/%3E%3Cpolygon points='0,0 1200,0 820,175 380,175' fill='%23081633'/%3E%3Cpolygon points='0,680 1200,680 820,460 380,460' fill='%2306122b'/%3E%3Cpolygon points='0,0 380,175 380,460 0,680' fill='%230b1f45' stroke='%231e3a6e' stroke-width='2'/%3E%3Cpolygon points='1200,0 820,175 820,460 1200,680' fill='%230b1f45' stroke='%231e3a6e' stroke-width='2'/%3E%3Crect x='380' y='175' width='440' height='285' fill='%230a1a3b' stroke='%2323427a' stroke-width='3'/%3E%3Crect x='515' y='210' width='170' height='250' rx='6' fill='%23061530' stroke='%2338bdf8' stroke-width='3'/%3E%3Crect x='535' y='230' width='130' height='115' rx='4' fill='%230ea5e9' opacity='.22' stroke='%237dd3fc' stroke-width='1.5'/%3E%3Ccircle cx='662' cy='345' r='8' fill='%2322c55e'/%3E%3Ctext x='600' y='198' text-anchor='middle' fill='%23fde68a' font-family='monospace' font-size='16' font-weight='bold'%3ELAB 01 — INFO%3C/text%3E%3Crect x='140' y='265' width='95' height='145' rx='6' fill='%231e293b' stroke='%23475569' stroke-width='3'/%3E%3Crect x='158' y='285' width='60' height='22' rx='3' fill='%23f59e0b' opacity='.85'/%3E%3Crect x='170' y='325' width='35' height='55' rx='2' fill='%230f172a'/%3E%3Crect x='520' y='115' width='160' height='12' rx='6' fill='%23e0f2fe' opacity='.85'/%3E%3Crect x='460' y='52' width='280' height='10' rx='5' fill='%23bae6fd' opacity='.45'/%3E%3Crect width='1200' height='680' fill='url(%23f1)'/%3E%3Cline x1='380' y1='460' x2='0' y2='680' stroke='%231e3a6e' stroke-width='2'/%3E%3Cline x1='820' y1='460' x2='1200' y2='680' stroke='%231e3a6e' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Cenário: LAB01 / SERVER (Laboratório de Informática à noite com monitores acesos) */
+.story-stage[data-bg="lab01"]::before,
+.story-stage[data-bg="server"]::before,
+.story-stage[data-bg="network"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 680' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23030a1c'/%3E%3Cstop offset='1' stop-color='%230a1f42'/%3E%3C/linearGradient%3E%3CradialGradient id='scr' cx='.5' cy='.42' r='.38'%3E%3Cstop offset='0' stop-color='%23f59e0b' stop-opacity='.22'/%3E%3Cstop offset='.6' stop-color='%2306b6d4' stop-opacity='.18'/%3E%3Cstop offset='1' stop-color='%2306b6d4' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='680' fill='url(%23bg)'/%3E%3Ccircle cx='600' cy='290' r='380' fill='url(%23scr)'/%3E%3Crect x='42' y='125' width='120' height='365' rx='8' fill='%23071329' stroke='%231e3a6e' stroke-width='2'/%3E%3Ccircle cx='72' cy='165' r='5' fill='%2322c55e'/%3E%3Ccircle cx='92' cy='165' r='5' fill='%2338bdf8'/%3E%3Ccircle cx='112' cy='165' r='5' fill='%23f59e0b'/%3E%3Cpath d='M62 200h80 M62 225h80 M62 250h80 M62 290h80 M62 315h80 M62 355h80 M62 380h80' stroke='%231e3a6e' stroke-width='6'/%3E%3Crect x='1038' y='125' width='120' height='365' rx='8' fill='%23071329' stroke='%231e3a6e' stroke-width='2'/%3E%3Ccircle cx='1068' cy='165' r='5' fill='%2338bdf8'/%3E%3Ccircle cx='1088' cy='165' r='5' fill='%23f43f5e'/%3E%3Cpath d='M1058 200h80 M1058 225h80 M1058 250h80 M1058 290h80 M1058 315h80 M1058 355h80 M1058 380h80' stroke='%231e3a6e' stroke-width='6'/%3E%3Crect x='210' y='385' width='780' height='26' rx='6' fill='%23112548' stroke='%231e3a6e' stroke-width='2'/%3E%3Crect x='250' y='290' width='145' height='88' rx='6' fill='%23071a36' stroke='%2338bdf8' stroke-width='2'/%3E%3Crect x='262' y='302' width='121' height='64' rx='3' fill='%230e7490' opacity='.55'/%3E%3Crect x='314' y='378' width='18' height='8' fill='%23334155'/%3E%3Crect x='495' y='248' width='210' height='128' rx='8' fill='%2309162e' stroke='%23f8d872' stroke-width='3'/%3E%3Crect x='510' y='262' width='180' height='100' rx='4' fill='%231e293b'/%3E%3Ctext x='600' y='304' text-anchor='middle' fill='%23fbbf24' font-family='monospace' font-size='22' font-weight='bold'%3E2030%3C/text%3E%3Cpath d='M530 326 h140 M545 342 h110' stroke='%2338bdf8' stroke-width='3' opacity='.75'/%3E%3Crect x='590' y='376' width='20' height='10' fill='%23334155'/%3E%3Crect x='805' y='290' width='145' height='88' rx='6' fill='%23071a36' stroke='%2338bdf8' stroke-width='2'/%3E%3Crect x='817' y='302' width='121' height='64' rx='3' fill='%230e7490' opacity='.55'/%3E%3Crect x='869' y='378' width='18' height='8' fill='%23334155'/%3E%3Crect x='0' y='490' width='1200' height='190' fill='%23040c1f'/%3E%3C/svg%3E");
+}
+
+/* Camada acima do cenário */
+.story-stage-top,
+.story-stage-actor,
+.story-dialogue-box,
+.story-choices,
+.story-minigame-mount,
+.story-enigma-mount {
+  position: relative;
+  z-index: 3;
+}
+
+.story-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.story-stage-top {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: auto;
+  padding-bottom: 12px;
+}
+
+/* ---------- RETRATO DO PERSONAGEM (COBRA / AVATARES EM TAMANHO DE RPG) ---------- */
+.story-stage-actor {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 185px;
+  margin-bottom: -10px;
+  pointer-events: none;
+}
+
+.story-portrait-frame {
+  position: relative;
+  width: 195px;
+  height: 195px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 62%, rgba(248, 216, 114, 0.24), rgba(56, 189, 248, 0.12) 48%, transparent 72%);
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.65));
+  transition: transform 0.28s ease, opacity 0.28s ease;
+}
+
+.story-portrait-frame.is-speaking {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.story-portrait-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+}
+
+/* ---------- CAIXA DE DIÁLOGO ESTILO RPG ---------- */
+.story-dialogue-box {
+  position: relative;
+  margin-top: 4px;
+  padding: 20px 22px 18px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(6, 18, 44, 0.94), rgba(3, 10, 26, 0.97));
+  border: 1.5px solid rgba(248, 216, 114, 0.42);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.story-speaker-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(248, 216, 114, 0.22), rgba(202, 138, 4, 0.22));
+  border: 1px solid rgba(248, 216, 114, 0.58);
+  color: #ffe28a;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.story-dialogue-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.story-minigame-mount,
+.story-enigma-mount {
+  margin-top: 14px;
+}
+
+.story-minigame-mount[hidden],
+.story-enigma-mount[hidden] {
+  display: none !important;
+}
+
+/* ---------- Modal Geral & Modal do Dossiê ---------- */
+.story-modal,
+.story-dossier-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 8, 23, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.story-modal[hidden],
+.story-dossier-modal[hidden] {
+  display: none !important;
+}
+
+.story-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 197, 255, 0.34);
+  background: rgba(14, 34, 78, 0.9);
+  color: #e2e8f0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.story-modal-close:hover {
+  border-color: #f8d872;
+  color: #ffe28a;
+}
+
+.story-modal-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(248, 216, 114, 0.18);
+  border: 1px solid rgba(248, 216, 114, 0.52);
+  color: #ffe28a;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.story-modal-title {
+  margin: 4px 0 10px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 1.45rem;
+  color: #fff;
+}
+
+.story-modal-desc {
+  color: #cbd5e1;
+  line-height: 1.55;
+  margin: 0 0 12px;
+}
+
+.story-modal-reward {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.42);
+  color: #bbf7d0;
+  margin-bottom: 14px;
+}
+
+.story-modal-actions,
+.story-modal-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.story-dossier-search-wrap {
+  margin: 10px 0 14px;
+}
+
+.story-dossier-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(56, 189, 248, 0.38);
+  background: rgba(4, 14, 36, 0.9);
+  color: #f8fafc;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.story-dossier-search:focus {
+  border-color: #f8d872;
+}
+
+.story-dossier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ---------- Mobile Responsivo ---------- */
+@media (max-width: 720px) {
+  .cronicas-page-wrap {
+    padding: 12px 12px 44px;
+    gap: 14px;
+  }
+
+  .story-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .story-audio-bar,
+  .story-player-bar,
+  .story-player-controls {
+    width: 100%;
+  }
+
+  .story-player-controls input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .story-tab {
+    flex: 1 1 calc(50% - 6px);
+    font-size: 0.84rem;
+    padding: 9px 10px;
+  }
+
+  .story-stage {
+    min-height: 470px;
+    padding: 14px 12px 16px;
+  }
+
+  .story-stage-actor {
+    min-height: 150px;
+  }
+
+  .story-portrait-frame {
+    width: 150px;
+    height: 150px;
+  }
+
+  .story-dialogue-box {
+    padding: 16px 14px 14px;
+  }
+
+  .story-dialogue-actions .btn {
+    width: 100%;
+  }
+
+  .story-hero {
+    padding: 20px 16px;
+  }
+}
