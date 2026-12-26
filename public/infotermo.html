@@ -52,7 +52,7 @@
         </div>
         <h1 class="termo-title">INFO<span>TERMO</span></h1>
         <p class="termo-subtitle">
-          Descubra a palavra secreta de <strong>5 letras</strong> do universo de Informática e do IFRN João Câmara em até <strong>6 tentativas</strong>.
+          Descubra a palavra secreta de <strong>5 letras</strong> do universo de Informática e do IFRN João Câmara em até <strong>7 tentativas</strong>.
         </p>
       </div>
 
@@ -63,7 +63,7 @@
         </div>
         <div class="termo-stat-pill" aria-label="Tentativas usadas">
           <span class="termo-stat-label">TENTATIVAS</span>
-          <strong class="termo-stat-value" id="termo-attempts">0/6</strong>
+          <strong class="termo-stat-value" id="termo-attempts">0/7</strong>
         </div>
         <button type="button" class="termo-help-btn" id="termo-help-toggle" aria-expanded="false" aria-controls="termo-rules">
           ? Como jogar
@@ -90,15 +90,15 @@
     <div class="termo-layout">
       <!-- COLUNA DO JOGO -->
       <section class="termo-game-panel card-section" aria-label="Tabuleiro do InfoTermo">
-        <!-- Dica do dia (bloqueada até 3 erros) -->
+        <!-- Dica do dia (bloqueada até 2 erros) -->
         <div class="termo-hint-card" id="termo-hint-card">
           <div class="termo-hint-top">
-            <span class="termo-hint-label" id="termo-hint-label">🔒 Dica bloqueada (0/3 erros)</span>
+            <span class="termo-hint-label" id="termo-hint-label">🔒 Dica bloqueada (0/2 erros)</span>
             <button type="button" class="termo-hint-btn" id="termo-hint-toggle" aria-expanded="false" aria-controls="termo-hint-text" disabled>
               Bloqueada
             </button>
           </div>
-          <p class="termo-hint-text" id="termo-hint-text" hidden>A dica é liberada apenas após 3 erros sem acertar a palavra.</p>
+          <p class="termo-hint-text" id="termo-hint-text" hidden>A dica é liberada apenas após 2 erros sem acertar a palavra.</p>
         </div>
 
         <!-- Toast / Feedback inline -->
@@ -106,7 +106,7 @@
 
         <!-- Tabuleiro 6x5 -->
         <div class="termo-board-wrap">
-          <div class="termo-board" id="termo-board" role="grid" aria-label="Tabuleiro de 6 tentativas por 5 letras"></div>
+          <div class="termo-board" id="termo-board" role="grid" aria-label="Tabuleiro de 7 tentativas por 5 letras"></div>
         </div>
 
         <!-- Card de fim de jogo (exibido quando vence ou perde) -->
@@ -115,7 +115,7 @@
             <span class="termo-result-icon" id="termo-result-icon" aria-hidden="true">🎉</span>
             <div>
               <h2 class="termo-result-title" id="termo-result-title">Você acertou!</h2>
-              <p class="termo-result-meta" id="termo-result-meta">Tentativa 0/6 • Tempo 00:00</p>
+              <p class="termo-result-meta" id="termo-result-meta">Tentativa 0/7 • Tempo 00:00</p>
             </div>
           </div>
 
@@ -230,6 +230,6 @@
     </div>
   </footer>
 
-  <script src="/infotermo.js?v=202708"></script>
+  <script src="/infotermo.js?v=202712"></script>
 </body>
 </html>

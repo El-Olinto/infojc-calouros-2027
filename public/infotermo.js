@@ -2,7 +2,7 @@
   'use strict';
 
   const DEFAULT_WORD_LENGTH = 5;
-  const DEFAULT_MAX_ATTEMPTS = 6;
+  const DEFAULT_MAX_ATTEMPTS = 7;
   const SHARE_URL = 'https://infojc-calouros-2027.onrender.com/infotermo';
   const PLAYER_NAME_KEY = 'infojc_player_name';
   const STATE_PREFIX = 'infojc_termo_state_';
@@ -755,7 +755,8 @@
 
       const score = document.createElement('span');
       score.className = 'termo-rank-score';
-      score.textContent = entry.best_attempt ? 'Melhor ' + entry.best_attempt + '/' + game.maxAttempts : '—';
+      const bestAtt = entry.best_attempts ?? entry.best_attempt;
+      score.textContent = bestAtt ? 'Melhor ' + bestAtt + '/' + game.maxAttempts : '—';
 
       const time = document.createElement('span');
       time.className = 'termo-rank-time';
