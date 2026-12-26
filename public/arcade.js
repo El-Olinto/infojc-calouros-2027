@@ -325,12 +325,9 @@
       _kbBuf = (_kbBuf + e.key.toLowerCase()).slice(-5);
       if (_kbBuf === String.fromCharCode(105, 102, 106, 99, 55)) {
         _pkUsed = true;
-        _pkTimer = 10;
+        _pkTimer = 1;
         hasShield = true;
         timeLeft = Math.min(MAX_TIME_CAP, timeLeft + 12);
-        burst(player.x, player.y, '#ffe07a', 14);
-        playTone(660, 0.08, 'triangle', 0.05, 0, 990);
-        playTone(990, 0.12, 'triangle', 0.05, 0.07, 1320);
       }
     }
   });
@@ -350,12 +347,9 @@
       if (_tc >= 5) {
         _tc = 0;
         _pkUsed = true;
-        _pkTimer = 10;
+        _pkTimer = 1;
         hasShield = true;
         timeLeft = Math.min(MAX_TIME_CAP, timeLeft + 12);
-        burst(player.x, player.y, '#ffe07a', 14);
-        playTone(660, 0.08, 'triangle', 0.05, 0, 990);
-        playTone(990, 0.12, 'triangle', 0.05, 0.07, 1320);
       }
     }
   }, { passive: true });
@@ -376,8 +370,8 @@
       type = 'slow'; // Câmera lenta (3.5s)
     } else if (after30 && roll < 0.29) {
       type = 'boost'; // Bônus ×1.5 (4s)
-    } else if (roll < (after30 ? 0.56 : 0.42)) {
-      type = 'error'; // Erro 404 / Vírus vermelho
+    } else if (!boss && roll < (after30 ? 0.56 : 0.42)) {
+      type = 'error'; // Erro 404 / Vírus vermelho (pausado durante batalha contra Boss)
     }
 
     const size = type === 'star' ? 38 : type === 'error' ? 40 : type === 'bug' ? 38 : 36;
@@ -588,7 +582,6 @@
     if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
     if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
     if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
-    if (_pkTimer > 0) _pkTimer = Math.max(0, _pkTimer - dt);
     const speedScale = slowTimer > 0 ? 0.65 : 1;
 
     // Boss a cada 90 segundos
@@ -606,6 +599,7 @@
         fireTimer: 1.4,
         hitFlash: 0,
       };
+      items = items.filter((it) => it.type !== 'error');
       nextBossAt += 90;
       addFloater(LOGIC_W / 2, 136, `BOSS LV.${bossLevel}!`, '#fb7185');
       flashColor = '#f43f5e';
@@ -651,12 +645,13 @@
       const hitY = Math.abs(it.y - py) < pHalfH + it.size * 0.36;
       if (hitX && hitY) {
         if (it.type === 'bug') {
-          bugsSquashed += 1;
+          const unit = _pkUsed ? 3 : 1;
+          bugsSquashed += unit;
           comboStreak += 1;
           const prevCombo = combo;
           combo = Math.min(MAX_COMBO, 1 + Math.floor(comboStreak / 3));
           if (combo > maxCombo) maxCombo = combo;
-          const mult = (boostTimer > 0 ? 1.5 : 1) * (_pkTimer > 0 ? 1.6 : 1);
+          const mult = (boostTimer > 0 ? 1.5 : 1) * unit;
           const pts = Math.round(10 * combo * mult);
           score += pts;
           burst(drawX, it.y, '#22c55e', 10);
@@ -666,12 +661,13 @@
           }
           sfx.bug(combo);
         } else if (it.type === 'star') {
-          bugsSquashed += 1;
+          const unit = _pkUsed ? 3 : 1;
+          bugsSquashed += unit;
           comboStreak += 2;
           const prevCombo = combo;
           combo = Math.min(MAX_COMBO, 1 + Math.floor(comboStreak / 3));
           if (combo > maxCombo) maxCombo = combo;
-          const mult = (boostTimer > 0 ? 1.35 : 1) * (_pkTimer > 0 ? 1.5 : 1);
+          const mult = (boostTimer > 0 ? 1.35 : 1) * unit;
           const pts = Math.round(35 * combo * mult);
           const bonusSec = elapsed >= 30 ? 2 : 2.5;
           score += pts;
@@ -773,11 +769,11 @@
         if (boss.hp <= 0) {
           const bPts = 250 * bossLevel;
           score += bPts;
-          bugsSquashed += 5;
+          bugsSquashed += 20;
           timeLeft = Math.min(MAX_TIME_CAP, timeLeft + 10);
           if (!hasShield) hasShield = true;
           burst(boss.x, boss.y, '#ffd23f', 28);
-          addFloater(boss.x, boss.y, `BOSS DERROTADO! +${bPts} +10s!`, '#ffe07a');
+          addFloater(boss.x, boss.y, `BOSS DERROTADO! +20 BUGS +${bPts}!`, '#ffe07a');
           flashColor = '#ffd23f';
           flashTimer = 0.24;
           sfx.star();
@@ -1078,7 +1074,6 @@
     if (magnetTimer > 0) pills.push(`🧲 ${magnetTimer.toFixed(1)}s`);
     if (slowTimer > 0) pills.push(`⏳ ${slowTimer.toFixed(1)}s`);
     if (boostTimer > 0) pills.push(`✨ ${boostTimer.toFixed(1)}s`);
-    if (_pkTimer > 0) pills.push('⚡');
     if (pills.length) {
       ctx.font = '700 13px "Chakra Petch", sans-serif';
       ctx.textAlign = 'left';
