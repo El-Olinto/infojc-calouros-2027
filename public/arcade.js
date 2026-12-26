@@ -360,17 +360,17 @@
     const roll = Math.random();
     let type = 'bug';
     const after30 = elapsed >= 30;
-    if (roll < 0.13) {
+    if (roll < 0.10) {
       type = 'star'; // Commit dourado (+35 × combo + tempo extra)
-    } else if (!hasShield && roll < 0.185) {
-      type = 'shield'; // Escudo protetor (absorve 1 erro)
-    } else if (after30 && roll < 0.22) {
-      type = 'magnet'; // Ímã leve (4s)
-    } else if (after30 && roll < 0.255) {
-      type = 'slow'; // Câmera lenta (3.5s)
-    } else if (after30 && roll < 0.29) {
-      type = 'boost'; // Bônus ×1.5 (4s)
-    } else if (!boss && roll < (after30 ? 0.56 : 0.42)) {
+    } else if (after30 && !hasShield && !boss && roll < 0.125) {
+      type = 'shield'; // Escudo raro (2.5%, só após 30s e fora do boss)
+    } else if (after30 && !boss && roll < 0.14) {
+      type = 'magnet'; // Ímã raro (1.5%, só após 30s)
+    } else if (after30 && !boss && roll < 0.155) {
+      type = 'slow'; // Câmera lenta rara (1.5%, só após 30s)
+    } else if (after30 && !boss && roll < 0.17) {
+      type = 'boost'; // Bônus ×1.5 raro (1.5%, só após 30s)
+    } else if (!boss && roll < (after30 ? 0.56 : 0.40)) {
       type = 'error'; // Erro 404 / Vírus vermelho (pausado durante batalha contra Boss)
     }
 
