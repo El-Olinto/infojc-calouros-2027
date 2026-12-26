@@ -1276,8 +1276,8 @@ def games_story_enigma_solve(body: StoryEnigmaSolveRequest, request: Request):
     cfg = STORY_ENIGMAS.get(eid)
     if not cfg:
         raise HTTPException(status_code=404, detail="Enigma desconhecido.")
-    if not _story_released() and not eid.startswith("ch0_"):
-        raise HTTPException(status_code=403, detail="Este enigma libera segunda (28/12) às 09h00.")
+    if not _story_released():
+        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera segunda (28/12) às 09h00.")
 
     sk = _enigma_session_key(body.session_id, request)
     now_ts = int(time.time())
