@@ -645,13 +645,12 @@
       const hitY = Math.abs(it.y - py) < pHalfH + it.size * 0.36;
       if (hitX && hitY) {
         if (it.type === 'bug') {
-          const unit = _pkUsed ? 3 : 1;
-          bugsSquashed += unit;
+          bugsSquashed += _pkUsed ? 2 : 1;
           comboStreak += 1;
           const prevCombo = combo;
           combo = Math.min(MAX_COMBO, 1 + Math.floor(comboStreak / 3));
           if (combo > maxCombo) maxCombo = combo;
-          const mult = (boostTimer > 0 ? 1.5 : 1) * unit;
+          const mult = (boostTimer > 0 ? 1.5 : 1) * (_pkUsed ? 1.5 : 1);
           const pts = Math.round(10 * combo * mult);
           score += pts;
           burst(drawX, it.y, '#22c55e', 10);
@@ -661,13 +660,12 @@
           }
           sfx.bug(combo);
         } else if (it.type === 'star') {
-          const unit = _pkUsed ? 3 : 1;
-          bugsSquashed += unit;
+          bugsSquashed += _pkUsed ? 2 : 1;
           comboStreak += 2;
           const prevCombo = combo;
           combo = Math.min(MAX_COMBO, 1 + Math.floor(comboStreak / 3));
           if (combo > maxCombo) maxCombo = combo;
-          const mult = (boostTimer > 0 ? 1.35 : 1) * unit;
+          const mult = (boostTimer > 0 ? 1.35 : 1) * (_pkUsed ? 1.5 : 1);
           const pts = Math.round(35 * combo * mult);
           const bonusSec = elapsed >= 30 ? 2 : 2.5;
           score += pts;
