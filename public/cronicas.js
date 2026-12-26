@@ -1046,8 +1046,9 @@
         resume: resumeCh2,
       };
     }
+    const sampleOnly = !getChapterData('ch1') && !getChapterData('ch2');
     return {
-      label: 'Explorar Novamente →',
+      label: sampleOnly ? 'Rejogar Amostra (Prólogo) →' : 'Explorar Novamente →',
       chapterId: 'ch0',
       resume: false,
     };
@@ -1305,14 +1306,21 @@
           ? 'Ir para Capítulo 2 →'
           : 'Próximo Capítulo →';
 
+    const isSampleComplete = chId === 'ch0' && !hasNext;
     openModal({
-      badge: chId === 'ch0' ? 'PRÓLOGO CONCLUÍDO' : 'CAPÍTULO CONCLUÍDO',
+      badge: isSampleComplete
+        ? 'AMOSTRA CONCLUÍDA'
+        : chId === 'ch0'
+          ? 'PRÓLOGO CONCLUÍDO'
+          : 'CAPÍTULO CONCLUÍDO',
       title: (currentChapterData && currentChapterData.title) || `${chId.toUpperCase()} Completo!`,
-      desc: hasNext
-        ? chId === 'ch0'
-          ? 'Calibração concluída! As portas do Laboratório 01 estão abertas para o Capítulo 1.'
-          : 'Excelente jornada! Você está pronto para avançar para o próximo capítulo da saga.'
-        : 'Você concluiu todos os capítulos disponíveis! Os Capítulos 3 a 5 chegam em breve.',
+      desc: isSampleComplete
+        ? 'Você concluiu o Tutorial / Amostra! Seu progresso e suas pistas já estão salvos. Os Capítulos 1 e 2 chegam segunda (28/12) às 09h00 (Brasília).'
+        : hasNext
+          ? chId === 'ch0'
+            ? 'Calibração concluída! As portas do Laboratório 01 estão abertas para o Capítulo 1.'
+            : 'Excelente jornada! Você está pronto para avançar para o próximo capítulo da saga.'
+          : 'Você concluiu todos os capítulos disponíveis! Os Capítulos 3 a 5 chegam em breve.',
       rewardHtml: `<p><strong>+${xpReward} XP</strong> • Artefatos: ${state.artifacts.length}/${TOTAL_ARTIFACTS} • Pistas: ${state.clues.length}</p>`,
       nextChapterId: hasNext ? nextChapter : null,
       nextBtnLabel,

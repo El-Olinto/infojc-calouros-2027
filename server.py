@@ -1276,6 +1276,8 @@ def games_story_enigma_solve(body: StoryEnigmaSolveRequest, request: Request):
     cfg = STORY_ENIGMAS.get(eid)
     if not cfg:
         raise HTTPException(status_code=404, detail="Enigma desconhecido.")
+    if not _story_released() and not eid.startswith("ch0_"):
+        raise HTTPException(status_code=403, detail="Este enigma libera segunda (28/12) às 09h00.")
 
     sk = _enigma_session_key(body.session_id, request)
     now_ts = int(time.time())
@@ -1612,13 +1614,18 @@ def historia_page():
     return FileResponse(PUBLIC_DIR / "cronicas.html")
 
 
+@app.get("/cronicas/tutorial")
+def cronicas_tutorial_page():
+    return FileResponse(PUBLIC_DIR / "cronicas.html")
+
+
 @app.get("/admin")
 def admin_page():
     return FileResponse(PUBLIC_DIR / "admin.html")
 
 
 
-_STORY_ASSET_PREFIXES = ("/story-", "/cronicas.js", "/cronicas.css", "/cronicas-fx.css")
+_LOCKED_STORY_DATA = ("/story-data-ch1.js", "/story-data-ch2.js")
 _STORY_PAGES = ("/cronicas", "/cronicas.html", "/historia")
 
 
@@ -1639,9 +1646,9 @@ async def _gate_and_headers(request: Request, call_next):
         if path in _STORY_PAGES:
             resp = FileResponse(PUBLIC_DIR / "cronicas-aguarde.html")
             resp.headers["Cache-Control"] = "no-store"
-        elif path.startswith(_STORY_ASSET_PREFIXES) and not path.startswith("/story-gate"):
+        elif path in _LOCKED_STORY_DATA:
             from fastapi.responses import JSONResponse
-            resp = JSONResponse({"detail": "Em breve."}, status_code=403, headers={"Cache-Control": "no-store"})
+            resp = JSONResponse({"detail": "Capítulo bloqueado até segunda (28/12) às 09h00."}, status_code=403, headers={"Cache-Control": "no-store"})
     if resp is None:
         resp = await call_next(request)
     if set_pv:
