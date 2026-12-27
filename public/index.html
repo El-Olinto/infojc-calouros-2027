@@ -95,7 +95,7 @@
         <div class="hero-cronicas-wrap">
           <a href="/cronicas" class="hero-cronicas-cta" id="hero-cronicas-cta">
             <span class="hero-cronicas-dot" aria-hidden="true"></span>
-            <span class="hero-cronicas-text" id="hero-cronicas-text">Crônicas do IFJC • Estreia Seg 09h</span>
+            <span class="hero-cronicas-text" id="hero-cronicas-text">Crônicas do IFJC • Estreia 02/01 09h</span>
             <span class="hero-cronicas-arrow" aria-hidden="true">→</span>
           </a>
         </div>
@@ -177,7 +177,7 @@
         <a href="/cronicas" class="hub-btn-card hub-btn-highlight hub-btn-cronicas-featured" id="cronicas-hub-card">
           <div class="cronicas-card-top">
             <span class="hub-btn-icon" aria-hidden="true">🗺️</span>
-            <span class="cronicas-status-badge" id="cronicas-hub-badge">🔴 ESTREIA SEGUNDA 09H</span>
+            <span class="cronicas-status-badge" id="cronicas-hub-badge">🔴 ESTREIA 02/01 ÀS 09H</span>
           </div>
           <strong>Crônicas do IFJC: Protocolo Espelho</strong>
           <span>Aventura musical pelos 13 avatares com artefatos e 2 capítulos!</span>
@@ -466,20 +466,20 @@
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
             rechecking = false;
-            if (!data) { cdEl.textContent = 'Estreia: segunda, 09h'; return; }
+            if (!data) { cdEl.textContent = 'Estreia: sábado (02/01), 09h'; return; }
             if (data.released) { setReleasedUI(); return; }
             var secs = typeof data.seconds_left === 'number'
               ? data.seconds_left
               : Math.max(0, Math.floor((Date.parse(data.release_at) - Date.now()) / 1000));
             if (secs <= 0) { setReleasedUI(); return; }
             targetMs = Date.now() + secs * 1000;
-            badge.textContent = '🔴 ESTREIA SEGUNDA 09H';
+            badge.textContent = '🔴 ESTREIA 02/01 ÀS 09H';
             renderTick();
             if (!tickTimer) tickTimer = setInterval(renderTick, 1000);
           })
           .catch(function () {
             rechecking = false;
-            if (!targetMs) cdEl.textContent = 'Estreia: segunda, 09h';
+            if (!targetMs) cdEl.textContent = 'Estreia: sábado (02/01), 09h';
           });
       }
 

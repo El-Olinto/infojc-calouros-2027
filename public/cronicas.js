@@ -1315,7 +1315,7 @@
           : 'CAPÍTULO CONCLUÍDO',
       title: (currentChapterData && currentChapterData.title) || `${chId.toUpperCase()} Completo!`,
       desc: isSampleComplete
-        ? 'Você concluiu o Tutorial / Amostra! Seu progresso e suas pistas já estão salvos. Os Capítulos 1 e 2 chegam segunda (28/12) às 09h00 (Brasília).'
+        ? 'Você concluiu o Tutorial / Amostra! Seu progresso e suas pistas já estão salvos. Os Capítulos 1 e 2 chegam sábado (02/01) às 09h00 (Brasília).'
         : hasNext
           ? chId === 'ch0'
             ? 'Calibração concluída! As portas do Laboratório 01 estão abertas para o Capítulo 1.'

@@ -1277,7 +1277,7 @@ def games_story_enigma_solve(body: StoryEnigmaSolveRequest, request: Request):
     if not cfg:
         raise HTTPException(status_code=404, detail="Enigma desconhecido.")
     if not _story_released():
-        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera segunda (28/12) às 09h00.")
+        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera sábado (02/01) às 09h00.")
 
     sk = _enigma_session_key(body.session_id, request)
     now_ts = int(time.time())
@@ -1592,7 +1592,7 @@ def arcade_page():
     return FileResponse(PUBLIC_DIR / "arcade.html")
 
 
-STORY_RELEASE_AT = datetime(2026, 12, 28, 12, 0, 0, tzinfo=timezone.utc)  # 28/12/2026 09:00 (America/Fortaleza)
+STORY_RELEASE_AT = datetime(2027, 1, 2, 12, 0, 0, tzinfo=timezone.utc)  # 02/01/2027 09:00 (America/Fortaleza)
 
 
 @app.get("/api/games/story/release")
@@ -1643,7 +1643,7 @@ async def _gate_and_headers(request: Request, call_next):
             resp.headers["Cache-Control"] = "no-store"
         elif path.startswith(_STORY_ASSET_PREFIXES):
             from fastapi.responses import JSONResponse
-            resp = JSONResponse({"detail": "Em breve — estreia segunda (28/12) às 09h00."}, status_code=403, headers={"Cache-Control": "no-store"})
+            resp = JSONResponse({"detail": "Em breve — estreia sábado (02/01) às 09h00."}, status_code=403, headers={"Cache-Control": "no-store"})
     if resp is None:
         resp = await call_next(request)
     if set_pv:
