@@ -10,7 +10,7 @@
   const MAX_COMBO = 5;
   const STORAGE_KEY_NAME = 'infojc_player_name';
   const STORAGE_KEY_SOUND = 'infojc_arcade_sound';
-  const SHARE_URL = 'https://infojc-calouros-2027.onrender.com/arcade';
+  const SHARE_URL = 'https://infojc-calouros.cloud.run/arcade';
 
   const LOGIC_W = 480;
   const LOGIC_H = 560;

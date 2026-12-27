@@ -3,7 +3,7 @@
 
   const DEFAULT_WORD_LENGTH = 5;
   const DEFAULT_MAX_ATTEMPTS = 7;
-  const SHARE_URL = 'https://infojc-calouros-2027.onrender.com/infotermo';
+  const SHARE_URL = 'https://infojc-calouros.cloud.run/infotermo';
   const PLAYER_NAME_KEY = 'infojc_player_name';
   const STATE_PREFIX = 'infojc_termo_state_';
 

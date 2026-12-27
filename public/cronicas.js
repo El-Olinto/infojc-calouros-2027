@@ -18,7 +18,7 @@
   const STORAGE_KEY_MUSIC = 'infojc_story_music';
   const STORAGE_KEY_SFX = 'infojc_story_sfx';
   const STORAGE_KEY_VOL = 'infojc_story_volume';
-  const SHARE_URL = 'https://infojc-calouros-2027.onrender.com/cronicas';
+  const SHARE_URL = 'https://infojc-calouros.cloud.run/cronicas';
   const TOTAL_ARTIFACTS = 13;
   const TOTAL_CHAPTERS = 5;
   const TOTAL_ENIGMAS = 8;
