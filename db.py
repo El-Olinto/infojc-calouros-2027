@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 import secrets
-import sqlite3
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -30,6 +29,8 @@ USE_POSTGRES = bool(DATABASE_URL)
 if USE_POSTGRES:
     import psycopg2
     import psycopg2.extras
+else:
+    import sqlite3
 
 
 COTA_LABELS = {

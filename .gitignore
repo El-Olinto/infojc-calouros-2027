@@ -4,3 +4,7 @@ data/
 __pycache__/
 *.pyc
 node_modules/
+.neon
+.env.local
+vendor/
+.firebaserc
