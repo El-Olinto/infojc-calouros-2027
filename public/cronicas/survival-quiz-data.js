@@ -1,133 +1,169 @@
+/* Crônicas do IFJC: Protocolo Espelho — Quiz de Sobrevivência (1º Ano / Informática Básica) */
 export const SURVIVAL_QUIZ_BANK = [
   {
     id: "q01",
-    category: "Binário",
-    question: "Em um sistema de 4 bits (pesos 8, 4, 2, 1), qual número decimal é representado pela sequência binária 1011?",
-    options: ["9", "11", "13", "14"],
+    category: "Fundamentos de Computação",
+    question: "Qual parte do computador reúne os componentes físicos que podemos tocar (teclado, monitor, placa-mãe, memória)?",
+    options: ["Software", "Hardware", "Sistema Operacional", "Algoritmo"],
     correctIndex: 1,
-    pythosComment: "8 + 0 + 2 + 1 = 11. O básico para sobreviver no laboratório."
+    pythosComment: "Hardware é o corpo da máquina; software é o que dá vida a ela."
   },
   {
     id: "q02",
-    category: "Redes",
-    question: "Qual endereço IPv4 é universalmente reservado para 'loopback' (apontar para a própria máquina local)?",
-    options: ["192.168.0.1", "10.0.0.1", "127.0.0.1", "255.255.255.0"],
+    category: "Fundamentos de Computação",
+    question: "Qual é a diferença principal entre a memória RAM e o HD/SSD?",
+    options: [
+      "A RAM guarda arquivos para sempre, mesmo desligado",
+      "O HD/SSD é temporário e apaga tudo ao reiniciar",
+      "A RAM guarda os programas em uso e apaga ao desligar; o HD/SSD salva os arquivos",
+      "Os dois fazem exatamente a mesma coisa"
+    ],
     correctIndex: 2,
-    pythosComment: "127.0.0.1 — não há lugar como o próprio host."
+    pythosComment: "RAM é a mesa de trabalho; SSD é o armário onde você guarda tudo."
   },
   {
     id: "q03",
-    category: "Lógica",
-    question: "Se TODA porta azul leva a um corredor, e NENHUM laboratório é um corredor, o que podemos concluir com certeza?",
+    category: "Algoritmos e Lógica",
+    question: "Na informática, o que é um algoritmo?",
     options: [
-      "Algumas portas azuis levam a laboratórios",
-      "Nenhuma porta azul leva diretamente a um laboratório",
-      "Todo corredor tem uma porta azul",
-      "Os laboratórios não têm portas"
+      "Uma peça de vidro dentro do monitor",
+      "Um vírus que apaga o navegador",
+      "Uma sequência finita de passos ordenados para resolver um problema",
+      "O cabo que liga o PC na tomada"
     ],
-    correctIndex: 1,
-    pythosComment: "Silogismo limpo. Sem espaço para chute."
+    correctIndex: 2,
+    pythosComment: "Até uma receita de bolo é um algoritmo. Ordem importa!"
   },
   {
     id: "q04",
-    category: "Sequência",
-    question: "Observe a sequência: 3, 7, 15, 31, 63, ... Qual é o próximo número?",
-    options: ["95", "126", "127", "129"],
-    correctIndex: 2,
-    pythosComment: "Cada termo é (2 × anterior) + 1. 63 × 2 + 1 = 127."
+    category: "Fundamentos de Computação",
+    question: "Qual conjunto abaixo contém apenas periféricos de ENTRADA (enviam dados para o computador)?",
+    options: [
+      "Monitor e impressora",
+      "Teclado, mouse e microfone",
+      "Caixa de som e projetor",
+      "Impressora e fone de ouvido"
+    ],
+    correctIndex: 1,
+    pythosComment: "Entrada leva informação para dentro; saída mostra o resultado."
   },
   {
     id: "q05",
-    category: "Criptografia",
-    question: "Em uma Cifra de César que avança 3 letras no alfabeto (A→D, B→E), a palavra 'LIR' decodificada (voltando 3 letras) significa:",
-    options: ["IFO", "IFL", "JGO", "HEN"],
+    category: "Web Design (HTML/CSS)",
+    question: "Ao criar um site no 1º ano, para que serve o HTML?",
+    options: [
+      "Estruturar o conteúdo da página (títulos, parágrafos, imagens, botões)",
+      "Apenas mudar a cor de fundo da tela",
+      "Limpar a poeira da placa-mãe",
+      "Aumentar a memória RAM do notebook"
+    ],
     correctIndex: 0,
-    pythosComment: "L(-3)=I, I(-3)=F, R(-3)=O. Atenção aos detalhes."
+    pythosComment: "HTML é o esqueleto da página; CSS é quem cuida do visual."
   },
   {
     id: "q06",
-    category: "Hardware",
-    question: "Qual componente é responsável por armazenar temporariamente os dados dos programas em execução e perde tudo quando a energia acaba?",
-    options: ["HD/SSD", "Memória RAM", "Fonte de alimentação", "Placa de rede"],
+    category: "Web Design (HTML/CSS)",
+    question: "E qual é o papel do CSS em uma página web?",
+    options: [
+      "Substituir o teclado",
+      "Estilizar a página (cores, fontes, tamanhos e posicionamento)",
+      "Instalar o sistema operacional",
+      "Fazer backup automático na nuvem"
+    ],
     correctIndex: 1,
-    pythosComment: "Memória RAM — volátil como a atenção de quem abre 40 abas no navegador."
+    pythosComment: "Sem CSS todo site parece um trabalho de 1995."
   },
   {
     id: "q07",
-    category: "Redes",
-    question: "Qual protocolo garante a entrega ordenada e confiável dos pacotes na internet (ex.: carregamento de páginas)?",
-    options: ["UDP", "ICMP", "TCP", "ARP"],
-    correctIndex: 2,
-    pythosComment: "TCP aperta a mão antes de conversar. Educação de protocolo."
+    category: "Sistemas Operacionais",
+    question: "Qual dos itens abaixo é um exemplo de Sistema Operacional?",
+    options: ["Google Chrome", "Windows / Linux / Android", "Microsoft Word", "WhatsApp"],
+    correctIndex: 1,
+    pythosComment: "O sistema operacional gerencia todo o computador para os outros apps rodarem."
   },
   {
     id: "q08",
-    category: "Segurança",
-    question: "Você recebeu um e-mail urgente pedindo sua senha do SUAP através de um link suspeito. Qual é o nome desse ataque?",
-    options: ["Phishing", "Overclock", "Ping flood", "Defrag"],
-    correctIndex: 0,
-    pythosComment: "Phishing: a isca brilha, mas o anzol não perdoa."
+    category: "Informática Básica",
+    question: "O que significa a extensão '.pdf' no final do nome de um arquivo?",
+    options: [
+      "É um arquivo de música",
+      "É um documento em formato portátil, feito para abrir igual em qualquer tela",
+      "É uma pasta vazia",
+      "É um programa executável do Windows"
+    ],
+    correctIndex: 1,
+    pythosComment: "Extensões mostram ao sistema qual programa deve abrir o arquivo."
   },
   {
     id: "q09",
-    category: "Algoritmos",
-    question: "Em um laço de repetição (loop) sem condição de parada verdadeira, o que acontece com o programa?",
+    category: "Algoritmos e Lógica",
+    question: "Em um algoritmo com repetição (loop) sem condição de parada verdadeira, o que acontece?",
     options: [
-      "Ele desliga o computador imediatamente",
-      "Ele apaga o código-fonte",
-      "Ele entra em loop infinito",
-      "Ele corrige os bugs automaticamente"
+      "O computador desliga imediatamente",
+      "O código se apaga sozinho",
+      "O programa entra em loop infinito",
+      "A internet fica mais rápida"
     ],
     correctIndex: 2,
-    pythosComment: "Loop infinito — exatamente onde eu queria te deixar."
+    pythosComment: "Loop infinito — cuidado para não ficar preso nele!"
   },
   {
     id: "q10",
-    category: "Sistemas Operacionais",
-    question: "No terminal Linux/macOS, qual comando lista os arquivos da pasta atual?",
-    options: ["cd", "ls", "rm", "mkdir"],
+    category: "Informática Básica",
+    question: "Qual atalho do teclado copia um texto selecionado no computador (Windows/Linux)?",
+    options: ["Ctrl + V", "Ctrl + C", "Ctrl + Z", "Alt + F4"],
     correctIndex: 1,
-    pythosComment: "ls mostra o terreno. Cuidado para nunca confundir com rm."
+    pythosComment: "Ctrl + C copia, Ctrl + V cola, Ctrl + Z salva vidas."
   },
   {
     id: "q11",
-    category: "Web",
-    question: "Qual linguagem é usada principalmente para definir a estrutura semântica de uma página web (títulos, parágrafos, botões)?",
-    options: ["HTML", "CSS", "SQL", "Python"],
+    category: "Informática Básica",
+    question: "Para desfazer a última ação que você errou em um documento ou código, qual atalho usamos?",
+    options: ["Ctrl + Z", "Ctrl + S", "Ctrl + A", "Ctrl + P"],
     correctIndex: 0,
-    pythosComment: "HTML é o esqueleto; CSS é a roupa; JS é o que dá vida."
+    pythosComment: "O melhor amigo de todo estudante de Informática."
   },
   {
     id: "q12",
-    category: "Lógica",
-    question: "Em lógica booleana, qual é o resultado da expressão: (VERDADEIRO E FALSO) OU VERDADEIRO?",
-    options: ["FALSO", "NULO", "VERDADEIRO", "ERRO DE SINTAXE"],
-    correctIndex: 2,
-    pythosComment: "O parêntese dá FALSO, mas o 'OU VERDADEIRO' salva a pátria."
+    category: "Segurança Digital",
+    question: "Você recebeu uma mensagem urgente pedindo sua senha do SUAP em um link estranho. Isso é um exemplo de:",
+    options: ["Phishing (golpe digital)", "Backup seguro", "Atualização de driver", "Modo avião"],
+    correctIndex: 0,
+    pythosComment: "Nunca entregue sua senha para links suspeitos."
   },
   {
     id: "q13",
-    category: "Banco de Dados",
-    question: "Qual comando SQL é usado para consultar e recuperar registros de uma tabela?",
-    options: ["INSERT", "DELETE", "UPDATE", "SELECT"],
-    correctIndex: 3,
-    pythosComment: "SELECT para investigar, DELETE só se quiser ver o caos."
+    category: "Fundamentos de Computação",
+    question: "Os computadores internos entendem informações usando principalmente o sistema binário, formado por quais símbolos?",
+    options: ["Letras A e B", "Números 0 e 1", "Números 1 a 9", "Apenas cores RGB"],
+    correctIndex: 1,
+    pythosComment: "Tudo no mundo digital começa em bits: 0 e 1."
   },
   {
     id: "q14",
-    category: "Git",
-    question: "No Git, qual comando registra localmente um pacote de alterações com uma mensagem descritiva?",
-    options: ["git commit", "git clone", "git init", "git status"],
-    correctIndex: 0,
-    pythosComment: "Um bom commit salva vidas — e notas de projeto."
+    category: "Informática Básica",
+    question: "Qual é a melhor prática para não perder um trabalho escolar se o computador quebrar?",
+    options: [
+      "Deixar só na Área de Trabalho sem salvar cópia",
+      "Salvar em apenas um pendrive velho",
+      "Fazer backup (cópia de segurança), por exemplo na nuvem ou em outro local",
+      "Mudar o papel de parede"
+    ],
+    correctIndex: 2,
+    pythosComment: "Quem tem backup dorme tranquilo na véspera da entrega."
   },
   {
     id: "q15",
-    category: "Criptografia",
-    question: "Na tabela ASCII, a letra 'A' maiúscula tem código decimal 65. Qual código representa a letra 'D'?",
-    options: ["66", "67", "68", "69"],
-    correctIndex: 2,
-    pythosComment: "A=65, B=66, C=67, D=68. Contar nos dedos também é ciência."
+    category: "Algoritmos e Lógica",
+    question: "Em lógica básica, se uma condição diz: 'SE estiver chovendo E eu estiver sem guarda-chuva, vou me molhar', quando NÃO vou me molhar?",
+    options: [
+      "Apenas se eu correr muito",
+      "Se pelo menos uma das duas coisas for falsa (não chover OU eu levar guarda-chuva)",
+      "Nunca",
+      "Só se eu fechar os olhos"
+    ],
+    correctIndex: 1,
+    pythosComment: "No operador E, todas as partes precisam ser verdadeiras ao mesmo tempo."
   }
 ];
 

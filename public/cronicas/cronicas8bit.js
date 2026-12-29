@@ -500,34 +500,76 @@
       state.typeTimer = null;
     }
     state.isTyping = false;
+    if (dlgAvatarWrap) dlgAvatarWrap.classList.remove('is-talking');
   }
 
   const dlgAvatarWrap = document.getElementById('dlg-avatar-wrap');
   const dlgAvatarImg = document.getElementById('dlg-avatar-img');
   const dlgAvatarBadge = document.getElementById('dlg-avatar-badge');
 
+  const ARCHETYPE_GIFS = {
+    oraculo: '../assets/avatars/visionario_anim.gif',
+    narrador: '../assets/avatars/estrategista_anim.gif',
+    comissao: '../assets/avatars/criativo_madrugada_anim.gif',
+    alfa: '../assets/avatars/mente_analitica_anim.gif',
+    beta: '../assets/avatars/resolvedor_bo_anim.gif',
+    gama: '../assets/avatars/guardiao_empatico_anim.gif',
+    '2030': '../assets/avatars/diplomata_anim.gif',
+    capsula: '../assets/avatars/curioso_sem_freio_anim.gif',
+    sistema: '../assets/avatars/perfeccionista_anim.gif',
+    terminal: '../assets/avatars/cafe_e_foco_anim.gif',
+    player_male: '../assets/avatars/curioso_sem_freio_anim.gif',
+    player_female: '../assets/avatars/comunicador_anim.gif',
+  };
+
   function updateDialogueAvatar(speaker) {
     if (!dlgAvatarWrap) return;
     const raw = String(speaker || '').toLowerCase();
     const isPythos = raw.includes('pythos') || raw.includes('cobra');
     dlgAvatarWrap.classList.toggle('is-pythos', isPythos);
+
     if (isPythos && dlgAvatarImg) {
+      dlgAvatarWrap.classList.remove('is-archetype');
       dlgAvatarImg.src = 'assets/pythos-snake.png';
-      dlgAvatarImg.classList.remove('hidden');
-      if (dlgAvatarBadge) dlgAvatarBadge.classList.add('hidden');
+      setHidden(dlgAvatarImg, false);
+      if (dlgAvatarBadge) {
+        dlgAvatarBadge.textContent = '';
+        setHidden(dlgAvatarBadge, true);
+      }
       return;
     }
-    if (dlgAvatarImg) dlgAvatarImg.classList.add('hidden');
+
+    let gif = null;
+    if (raw.includes('oráculo') || raw.includes('oraculo')) gif = ARCHETYPE_GIFS.oraculo;
+    else if (raw.includes('comissão') || raw.includes('comissao')) gif = ARCHETYPE_GIFS.comissao;
+    else if (raw.includes('alfa')) gif = ARCHETYPE_GIFS.alfa;
+    else if (raw.includes('beta')) gif = ARCHETYPE_GIFS.beta;
+    else if (raw.includes('gama')) gif = ARCHETYPE_GIFS.gama;
+    else if (raw.includes('2030')) gif = ARCHETYPE_GIFS['2030'];
+    else if (raw.includes('cápsula') || raw.includes('capsula')) gif = ARCHETYPE_GIFS.capsula;
+    else if (raw.includes('terminal') || raw.includes('console')) gif = ARCHETYPE_GIFS.terminal;
+    else if (raw.includes('sistema') || raw.includes('painel')) gif = ARCHETYPE_GIFS.sistema;
+    else if (raw.includes('narrador')) gif = ARCHETYPE_GIFS.narrador;
+    else if (raw.includes('player') || raw.includes('você') || raw.includes('voce')) {
+      gif = state.playerGender === 'female' ? ARCHETYPE_GIFS.player_female : ARCHETYPE_GIFS.player_male;
+    }
+
+    if (gif && dlgAvatarImg) {
+      dlgAvatarWrap.classList.add('is-archetype');
+      dlgAvatarImg.src = gif;
+      setHidden(dlgAvatarImg, false);
+      if (dlgAvatarBadge) {
+        dlgAvatarBadge.textContent = '';
+        setHidden(dlgAvatarBadge, true);
+      }
+      return;
+    }
+
+    dlgAvatarWrap.classList.remove('is-archetype');
+    if (dlgAvatarImg) setHidden(dlgAvatarImg, true);
     if (dlgAvatarBadge) {
-      dlgAvatarBadge.classList.remove('hidden');
-      if (raw.includes('narrador')) dlgAvatarBadge.textContent = '📖';
-      else if (raw.includes('terminal') || raw.includes('console')) dlgAvatarBadge.textContent = '💻';
-      else if (raw.includes('sistema') || raw.includes('painel')) dlgAvatarBadge.textContent = '⚙️';
-      else if (raw.includes('oráculo') || raw.includes('oraculo')) dlgAvatarBadge.textContent = '🔮';
-      else if (raw.includes('comissão') || raw.includes('comissao')) dlgAvatarBadge.textContent = '🥚';
-      else if (raw.includes('2030') || raw.includes('cápsula') || raw.includes('capsula')) dlgAvatarBadge.textContent = '✨';
-      else if (raw.includes('alfa') || raw.includes('beta') || raw.includes('gama')) dlgAvatarBadge.textContent = '⚡';
-      else dlgAvatarBadge.textContent = state.playerGender === 'female' ? '🕵️‍♀️' : '🕵️';
+      setHidden(dlgAvatarBadge, false);
+      dlgAvatarBadge.textContent = state.playerGender === 'female' ? '🕵️‍♀️' : '🕵️';
     }
   }
 
@@ -547,6 +589,7 @@
       window.CronicasVoices.playSpeakBurst(displaySpeaker, state.fullLineText, state.playerGender);
     }
     state.isTyping = true;
+    if (dlgAvatarWrap) dlgAvatarWrap.classList.add('is-talking');
     let i = 0;
     state.typeTimer = setInterval(() => {
       if (i >= state.fullLineText.length) {

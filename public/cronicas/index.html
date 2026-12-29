@@ -153,19 +153,17 @@
 
     <!-- Overlay de Diálogo & Enigma -->
     <div id="dialogue-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <button id="dlg-close" class="pixel-close-btn" type="button" title="Fechar (Esc)" aria-label="Fechar diálogo">✕</button>
       <div class="pixel-modal dialogue-box">
+        <div id="dlg-avatar-wrap" class="dlg-avatar-wrap" aria-hidden="true">
+          <img id="dlg-avatar-img" class="dlg-avatar-img hidden" alt="" />
+          <span id="dlg-avatar-badge" class="dlg-avatar-badge hidden"></span>
+        </div>
         <div class="dialogue-header">
           <div class="dialogue-speaker-wrap">
-            <div id="dlg-avatar-wrap" class="dlg-avatar-wrap" aria-hidden="true">
-              <img id="dlg-avatar-img" class="dlg-avatar-img hidden" alt="" />
-              <span id="dlg-avatar-badge" class="dlg-avatar-badge">🐍</span>
-            </div>
-            <div>
-              <span id="dlg-speaker" class="dlg-speaker">PYTHOS</span>
-              <span id="dlg-tag" class="dlg-tag">GUARDIÃO</span>
-            </div>
+            <span id="dlg-speaker" class="dlg-speaker">PYTHOS</span>
+            <span id="dlg-tag" class="dlg-tag">GUARDIÃO</span>
           </div>
-          <button id="dlg-close" class="pixel-close-btn" type="button" title="Fechar (Esc)">✕</button>
         </div>
 
         <div id="dlg-body" class="dlg-body"></div>

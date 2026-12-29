@@ -806,41 +806,145 @@ html, body {
   gap: 8px;
 }
 
-.dlg-avatar-wrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
+#dialogue-overlay {
+  align-items: flex-end;
   justify-content: center;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.24), rgba(9, 26, 61, 0.92));
-  border: 1.5px solid rgba(230, 182, 65, 0.6);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
-  flex-shrink: 0;
-  overflow: hidden;
-  animation: dlg-bob 1.8s ease-in-out infinite;
+  padding: 20px 16px 26px;
+}
+
+.pixel-modal.dialogue-box {
+  position: relative;
+  overflow: visible;
+  z-index: 2;
+  margin-top: 220px;
+}
+
+.pixel-modal.dialogue-box > *:not(.dlg-avatar-wrap) {
+  position: relative;
+  z-index: 2;
+}
+
+.dlg-avatar-wrap {
+  position: absolute;
+  bottom: calc(100% - 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68%;
+  max-width: 420px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-height: 46vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 1;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.78));
+  animation: dlg-float-idle 3s ease-in-out infinite;
 }
 
 .dlg-avatar-wrap.is-pythos {
-  border-color: #10b981;
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.48);
+  width: 70%;
+  max-width: 440px;
+  filter: drop-shadow(0 0 26px rgba(16, 185, 129, 0.65)) drop-shadow(0 12px 28px rgba(0, 0, 0, 0.8));
+}
+
+.dlg-avatar-wrap.is-archetype {
+  width: 34%;
+  max-width: 210px;
+  bottom: calc(100% - 10px);
+  border-radius: 16px;
+  border: 2px solid rgba(230, 182, 65, 0.75);
+  background: rgba(9, 26, 61, 0.9);
+  padding: 6px;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.5)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.8));
+}
+
+.dlg-avatar-wrap.is-talking {
+  animation: dlg-talk-bounce 0.3s ease-in-out infinite alternate;
+}
+
+.dlg-avatar-wrap.is-pythos.is-talking {
+  animation: pythos-slither-talk 0.38s ease-in-out infinite alternate;
 }
 
 .dlg-avatar-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  image-rendering: auto;
   display: block;
 }
 
 .dlg-avatar-badge {
-  font-size: 24px;
+  font-size: 64px;
   line-height: 1;
+  padding-bottom: 14px;
+  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.55));
 }
 
-@keyframes dlg-bob {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-2px) scale(1.04); }
+.dlg-avatar-badge.hidden {
+  display: none !important;
+}
+
+#dlg-close {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: 2px solid rgba(230, 182, 65, 0.8);
+  background: rgba(9, 26, 61, 0.95);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+@keyframes dlg-float-idle {
+  0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+  50% { transform: translateX(-50%) translateY(-8px) rotate(1.2deg); }
+}
+
+@keyframes dlg-talk-bounce {
+  0% { transform: translateX(-50%) translateY(0) scale(1, 1) rotate(-1.5deg); }
+  100% { transform: translateX(-50%) translateY(-10px) scale(1.04, 0.97) rotate(2deg); }
+}
+
+@keyframes pythos-slither-talk {
+  0% { transform: translateX(-52%) translateY(0) rotate(-3deg) scale(1.01); }
+  50% { transform: translateX(-50%) translateY(-12px) rotate(2.5deg) scale(1.05); }
+  100% { transform: translateX(-48%) translateY(-4px) rotate(-1.5deg) scale(1.02); }
+}
+
+@media (max-width: 600px) {
+  .pixel-modal.dialogue-box {
+    margin-top: 150px;
+  }
+  .dlg-avatar-wrap,
+  .dlg-avatar-wrap.is-pythos {
+    width: 72%;
+    max-width: 280px;
+    max-height: 36vh;
+    bottom: calc(100% - 18px);
+  }
+  .dlg-avatar-wrap.is-archetype {
+    width: 44%;
+    max-width: 150px;
+  }
+  .dlg-avatar-badge {
+    font-size: 46px;
+  }
+  #dlg-close {
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+  }
 }
 
 .quiz-verdict-ok {
