@@ -79,7 +79,7 @@
           w: 30,
           h: 24,
           label: 'Plaquinha do Portão',
-          icon: '🪪',
+          icon: '🎫',
           color: '#fbbf24',
           pythosHint: 'O metal perto do portão tem letras gastas sob a chuva.',
           clue: {
@@ -112,7 +112,7 @@
           givesItem: {
             id: 'cracha_lab',
             name: 'Crachá de Acesso',
-            icon: '🪪',
+            icon: '🎫',
             desc: 'Crachá magnético de visitante preso ao caderno. Verso rabiscado: "Prefixo do portão + resultado de (13×2+1) libera a entrada; equipar no leitor do Lab 01."',
           },
           clue: {

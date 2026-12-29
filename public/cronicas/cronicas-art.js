@@ -1925,8 +1925,8 @@
     if (badge) {
       const floatY = Math.sin(t * 5 + x * 0.1) * 1.8;
       const bx = ri(x + w / 2);
-      const isNorthDoor = obj.type === 'door' && h <= w && y <= 180;
-      const by = ri((isNorthDoor ? y - 28 : y - 10) + floatY);
+      const isDoorObj = obj.type === 'door';
+      const by = ri((isDoorObj ? Math.max(10, y - 24) : y - 12) + floatY);
       const isEmoji = badge === '🔑' || badge === '🔒';
 
       pxRect(ctx, bx - 5, by - 5, 11, 11, PAL.ink);

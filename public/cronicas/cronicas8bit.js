@@ -226,6 +226,8 @@
       pistas: state.clues,
       enigmas_resolvidos: state.solvedEnigmas,
       inventory: state.inventory,
+      selectedItemId: state.selectedItemId || null,
+      unlockedByItem: state.unlockedByItem || [],
       easterEggs: state.easterEggs,
       sharedChapters: state.sharedChapters,
       survivals: state.survivals,
@@ -261,7 +263,22 @@
     if (typeof data.pos_y === 'number') state.player.y = data.pos_y;
     if (Array.isArray(data.pistas)) state.clues = data.pistas;
     if (Array.isArray(data.enigmas_resolvidos)) state.solvedEnigmas = data.enigmas_resolvidos;
-    if (Array.isArray(data.inventory)) state.inventory = data.inventory;
+    const LEGACY_ITEM_IDS = new Set([
+      'item_cracha_info', 'item_caderno_chuva', 'item_cartao_led',
+      'item_fita_log', 'item_cartao_ascii', 'item_chave_2030',
+    ]);
+    if (Array.isArray(data.inventory)) {
+      const seen = new Set();
+      state.inventory = data.inventory.filter(it => {
+        if (!it || !it.id || LEGACY_ITEM_IDS.has(it.id) || seen.has(it.id)) return false;
+        seen.add(it.id);
+        return true;
+      }).slice(0, 5);
+    }
+    if (typeof data.selectedItemId === 'string' || data.selectedItemId === null) {
+      state.selectedItemId = data.selectedItemId;
+    }
+    if (Array.isArray(data.unlockedByItem)) state.unlockedByItem = data.unlockedByItem;
     if (Array.isArray(data.easterEggs)) state.easterEggs = data.easterEggs;
     if (typeof data.notes === 'string') state.notes = data.notes;
     if (Array.isArray(data.visitedRooms)) state.visitedRooms = data.visitedRooms;
@@ -1070,6 +1087,16 @@
       document.activeElement.tagName === 'TEXTAREA'
     );
     if (e.key === 'Escape') {
+      const inspectEl = document.getElementById('item-inspect-overlay');
+      const fbEl = document.getElementById('feedback-overlay');
+      if (inspectEl && !isHidden(inspectEl)) {
+        setHidden(inspectEl, true);
+        return;
+      }
+      if (fbEl && !isHidden(fbEl)) {
+        setHidden(fbEl, true);
+        return;
+      }
       if (!isHidden(dossierOverlay)) {
         toggleDossier(false);
         return;
