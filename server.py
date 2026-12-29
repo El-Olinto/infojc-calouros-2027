@@ -10,7 +10,7 @@ import secrets
 import time
 import unicodedata
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -1293,8 +1293,8 @@ def games_story_enigma_solve(body: StoryEnigmaSolveRequest, request: Request):
     cfg = STORY_ENIGMAS.get(eid)
     if not cfg:
         raise HTTPException(status_code=404, detail="Enigma desconhecido.")
-    if not _story_released():
-        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera sábado (02/01) às 09h00.")
+    if not _story_released() and not _story_preview_authorized(request) and os.getenv("CRONICAS_BETA_MODE", "0") != "1":
+        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera em 01/02/2027 às 08h00 (horário de Brasília).")
 
     sk = _enigma_session_key(body.session_id, request)
     now_ts = int(time.time())
@@ -1609,15 +1609,56 @@ def arcade_page():
     return FileResponse(PUBLIC_DIR / "arcade.html")
 
 
-STORY_RELEASE_AT = datetime(2027, 1, 2, 12, 0, 0, tzinfo=timezone.utc)  # 02/01/2027 09:00 (America/Fortaleza)
+BRT = timezone(timedelta(hours=-3))
+CRONICAS_RELEASE_AT = datetime(2027, 2, 1, 8, 0, 0, tzinfo=BRT)
+STORY_RELEASE_AT = CRONICAS_RELEASE_AT
+CRONICAS_FEEDBACK_LOG = BASE_DIR / "data" / "cronicas_beta_feedback.jsonl"
+
+
+def get_cronicas_release_status() -> dict:
+    now_brt = datetime.now(BRT)
+    remaining = max(0, int((CRONICAS_RELEASE_AT - now_brt).total_seconds()))
+    return {
+        "unlocked": now_brt >= CRONICAS_RELEASE_AT,
+        "server_time_brt": now_brt.isoformat(),
+        "release_at_brt": CRONICAS_RELEASE_AT.isoformat(),
+        "remaining_seconds": remaining,
+    }
+
+
+def require_cronicas_unlocked(request: Request | None = None) -> None:
+    if os.getenv("CRONICAS_BETA_MODE", "0") == "1":
+        return
+    if _story_preview_authorized(request):
+        return
+    status = get_cronicas_release_status()
+    if not status["unlocked"]:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "CRONICAS_LOCKED",
+                "message": "O Crônicas do IFJC será liberado automaticamente ao fim da contagem regressiva.",
+                "remaining_seconds": status["remaining_seconds"],
+                "release_at_brt": status["release_at_brt"],
+            },
+        )
+
+
+@app.get("/api/cronicas/status")
+def cronicas_status():
+    return get_cronicas_release_status()
 
 
 @app.get("/api/games/story/release")
 def story_release(preview: str = ""):
     key = os.environ.get("STORY_PREVIEW_KEY", "")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(BRT)
     left = max(0, int((STORY_RELEASE_AT - now).total_seconds()))
-    released = left == 0 or bool(key and hmac.compare_digest(preview, key))
+    released = (
+        left == 0
+        or os.getenv("CRONICAS_BETA_MODE", "0") == "1"
+        or bool(key and hmac.compare_digest(preview, key))
+    )
     return {"release_at": STORY_RELEASE_AT.isoformat(), "released": released, "seconds_left": left}
 
 
@@ -1638,21 +1679,119 @@ def admin_page():
 
 
 _STORY_ASSET_PREFIXES = ("/story-", "/cronicas.js", "/cronicas.css", "/cronicas-fx.css")
-_STORY_PAGES = ("/cronicas", "/cronicas.html", "/cronicas/tutorial", "/historia")
+_STORY_PAGES = (
+    "/cronicas",
+    "/cronicas/",
+    "/cronicas/index.html",
+    "/cronicas.html",
+    "/cronicas/tutorial",
+    "/historia",
+)
 
 
 def _story_released() -> bool:
-    return datetime.now(timezone.utc) >= STORY_RELEASE_AT
+    return datetime.now(BRT) >= STORY_RELEASE_AT
+
+
+def _story_preview_authorized(request: Request | None) -> bool:
+    if request is None:
+        return False
+    key = os.environ.get("STORY_PREVIEW_KEY", "")
+    if not key:
+        return False
+    cand = (
+        request.query_params.get("preview")
+        or request.headers.get("X-Story-Preview")
+        or request.cookies.get("story_preview")
+        or ""
+    )
+    return bool(cand) and hmac.compare_digest(cand, key)
+
+
+def _cronicas_player_key(request: Request, player_id: str = "") -> str:
+    key = (
+        player_id
+        or request.query_params.get("player_id")
+        or request.headers.get("X-Player-Id")
+        or request.cookies.get("cronicas_player_id")
+        or request.cookies.get("player_id")
+        or ""
+    ).strip()
+    if not key:
+        raise HTTPException(status_code=400, detail="Identificador do jogador ausente.")
+    return key[:128]
+
+
+class CronicasProgressRequest(BaseModel):
+    capitulo: int = Field(default=0, ge=0, le=99)
+    sala_atual: str = Field(default="", max_length=120)
+    pos_x: float = 0.0
+    pos_y: float = 0.0
+    pistas: list = Field(default_factory=list)
+    enigmas_resolvidos: list = Field(default_factory=list)
+    player_id: str = Field(default="", max_length=128)
+
+
+class CronicasFeedbackRequest(BaseModel):
+    capitulo: int | str = Field(default=0)
+    sala_atual: str = Field(default="", max_length=120)
+    dispositivo: str = Field(default="", max_length=200)
+    categoria: str = Field(default="geral", max_length=60)
+    mensagem: str = Field(..., min_length=1, max_length=2000)
+
+
+@app.get("/api/cronicas/progress")
+def get_cronicas_progress_endpoint(request: Request, player_id: str = ""):
+    require_cronicas_unlocked(request)
+    key = _cronicas_player_key(request, player_id)
+    return {"ok": True, "progress": db.get_cronicas_progress(key)}
+
+
+@app.post("/api/cronicas/progress")
+def save_cronicas_progress_endpoint(body: CronicasProgressRequest, request: Request):
+    require_cronicas_unlocked(request)
+    key = _cronicas_player_key(request, body.player_id)
+    saved = db.save_cronicas_progress(key, body.model_dump())
+    return {"ok": True, "progress": saved}
+
+
+@app.post("/api/cronicas/feedback")
+def post_cronicas_feedback(body: CronicasFeedbackRequest, request: Request):
+    entry = {
+        "timestamp_brt": datetime.now(BRT).isoformat(),
+        "capitulo": body.capitulo,
+        "sala_atual": str(body.sala_atual or "").strip()[:120],
+        "dispositivo": str(body.dispositivo or "").strip()[:200],
+        "categoria": str(body.categoria or "geral").strip()[:60],
+        "mensagem": str(body.mensagem or "").strip()[:2000],
+    }
+    if not entry["mensagem"]:
+        raise HTTPException(status_code=400, detail="Mensagem de feedback vazia.")
+    CRONICAS_FEEDBACK_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with CRONICAS_FEEDBACK_LOG.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return {"ok": True}
 
 
 @app.middleware("http")
 async def _gate_and_headers(request: Request, call_next):
     path = request.url.path
     preview = os.getenv("STORY_PREVIEW_KEY", "")
-    bypass = bool(preview) and (
-        request.query_params.get("preview") == preview or request.cookies.get("story_preview") == preview
+    query_pv = request.query_params.get("preview", "")
+    cookie_pv = request.cookies.get("story_preview", "")
+    header_pv = request.headers.get("X-Story-Preview", "")
+    bypass = (
+        os.getenv("CRONICAS_BETA_MODE", "0") == "1"
+        or (
+            bool(preview)
+            and (
+                (bool(query_pv) and hmac.compare_digest(query_pv, preview))
+                or (bool(cookie_pv) and hmac.compare_digest(cookie_pv, preview))
+                or (bool(header_pv) and hmac.compare_digest(header_pv, preview))
+            )
+        )
     )
-    set_pv = bool(preview) and request.query_params.get("preview") == preview
+    set_pv = bool(preview) and bool(query_pv) and hmac.compare_digest(query_pv, preview)
     resp = None
     if not _story_released() and not bypass:
         if path in _STORY_PAGES:
@@ -1660,7 +1799,11 @@ async def _gate_and_headers(request: Request, call_next):
             resp.headers["Cache-Control"] = "no-store"
         elif path.startswith(_STORY_ASSET_PREFIXES):
             from fastapi.responses import JSONResponse
-            resp = JSONResponse({"detail": "Em breve — estreia sábado (02/01) às 09h00."}, status_code=403, headers={"Cache-Control": "no-store"})
+            resp = JSONResponse(
+                {"detail": "Em breve — estreia em 01/02/2027 às 08h00 (horário de Brasília)."},
+                status_code=403,
+                headers={"Cache-Control": "no-store"},
+            )
     if resp is None:
         resp = await call_next(request)
     if set_pv:

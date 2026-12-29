@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#17448E" />
+  <title>Crônicas do IFJC — INFOJC 2027.1</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="cronicas8bit.css" />
+</head>
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- Portal Header INFOJC 2027.1 -->
+    <header class="portal-bar">
+      <div class="portal-brand">
+        <img src="/assets/logo-info.svg" alt="Logo INFO JC" class="portal-logo" />
+        <div class="portal-brand-text">
+          <strong class="portal-title">INFO JC</strong>
+          <span class="portal-subtitle">Crônicas • Protocolo Espelho</span>
+        </div>
+      </div>
+      <a href="/" class="portal-back-link" title="Voltar ao Portal INFOJC 2027.1">← Voltar ao Portal</a>
+    </header>
+
+    <!-- Gabinete Central do Jogo -->
+    <main class="cabinet-stage">
+      <section id="game-cabinet" class="game-cabinet" aria-label="Gabinete do jogo Crônicas do IFJC">
+        <!-- Barra Superior do Gabinete -->
+        <div class="cabinet-top">
+          <div class="cab-group cab-group-left">
+            <div class="hud-room-badge" title="Sala atual">
+              <span class="hud-dot" aria-hidden="true"></span>
+              <span id="hud-room-name">PÁTIO INICIAL</span>
+            </div>
+            <div id="hud-step-counter" class="hud-stat-pill" title="Progresso da investigação">0/0</div>
+            <div id="hud-eggs-counter" class="hud-stat-pill hud-eggs-pill" title="Easter Eggs encontrados">
+              <span aria-hidden="true">🥚</span>
+              <span>0/5</span>
+            </div>
+            <button id="btn-change-char" class="hud-btn hud-btn-char" type="button" title="Trocar personagem">
+              <span class="char-icon" aria-hidden="true">🕵️</span>
+              <span id="hud-player-name">Calouro</span>
+            </button>
+          </div>
+
+          <div class="cab-group cab-group-right">
+            <div class="audio-control-wrap" title="Volume do áudio">
+              <button id="btn-audio" class="hud-btn hud-btn-icon" type="button" title="Alternar Áudio" aria-label="Alternar Áudio">🔊</button>
+              <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="70" aria-label="Volume do jogo" />
+            </div>
+            <button id="btn-silent-mode" class="hud-btn hud-btn-icon hud-btn-cc" type="button" title="Modo Silencioso / Legendas Reforçadas" aria-label="Modo Silencioso / Legendas Reforçadas" aria-pressed="false">CC</button>
+            <button id="btn-fullscreen" class="hud-btn hud-btn-icon" type="button" title="Tela cheia" aria-label="Alternar tela cheia">⛶</button>
+            <button id="btn-dossier-desktop" class="hud-btn hud-btn-dossier" type="button" title="Abrir Dossiê (Tab / D)">
+              <span aria-hidden="true">📓</span>
+              <span>DOSSIÊ</span>
+              <span id="hud-clue-count" class="badge-count">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Frame 16:9 do Canvas -->
+        <div class="game-frame">
+          <canvas id="game-canvas" width="960" height="540" aria-label="Mapa investigativo das Crônicas do IFJC"></canvas>
+          <div id="room-fade" class="room-fade" aria-hidden="true"></div>
+          <div id="sfx-caption" class="sfx-caption" role="status" aria-live="polite" hidden></div>
+
+          <!-- Botão flutuante discreto de Dossiê dentro do frame -->
+          <button id="btn-dossier-mobile" class="frame-dossier-fab" type="button" title="Abrir Dossiê (Tab / D)" aria-label="Abrir Dossiê">
+            <span aria-hidden="true">📓</span>
+            <span class="fab-label">Dossiê</span>
+            <span id="mobile-clue-count" class="fab-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Barra Inferior do Gabinete -->
+        <div class="cabinet-bottom">
+          <div id="hud-objective" class="hud-objective">
+            <span class="obj-label">OBJETIVO:</span>
+            <span id="hud-objective-text">Clique no chão para andar e fale com Pythos.</span>
+          </div>
+
+          <div id="inventory-bar" class="inventory-bar" aria-label="Inventário do agente (5 espaços)">
+            <div class="inv-slot" data-slot="0" title="Espaço vazio"></div>
+            <div class="inv-slot" data-slot="1" title="Espaço vazio"></div>
+            <div class="inv-slot" data-slot="2" title="Espaço vazio"></div>
+            <div class="inv-slot" data-slot="3" title="Espaço vazio"></div>
+            <div class="inv-slot" data-slot="4" title="Espaço vazio"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Overlay de Seleção de Personagem -->
+    <div id="char-select-overlay" class="modal-overlay char-select-overlay" role="dialog" aria-modal="true" aria-labelledby="char-select-title">
+      <div class="char-select-card">
+        <div class="brand-accent-bar" aria-hidden="true">
+          <span class="stripe-main"></span>
+          <span class="stripe-slash"></span>
+          <span class="stripe-slash"></span>
+        </div>
+
+        <div class="char-select-header">
+          <img src="/assets/logo-info.svg" alt="Logo INFOJC" class="char-logo" />
+          <div class="char-title-group">
+            <span class="char-eyebrow">INFOJC 2027.1 • IFRN JOÃO CÂMARA</span>
+            <h1 id="char-select-title">Crônicas do IFJC</h1>
+          </div>
+        </div>
+
+        <p class="char-select-desc">
+          Escolha seu agente calouro para investigar os mistérios do campus.
+        </p>
+
+        <div class="char-gender-grid" role="radiogroup" aria-label="Escolha o gênero do personagem">
+          <button type="button" class="char-option selected" data-gender="male" aria-pressed="true">
+            <span class="char-preview-frame">
+              <canvas id="preview-male" width="64" height="64" aria-label="Prévia do personagem Masculino"></canvas>
+            </span>
+            <span class="char-option-label">MASCULINO</span>
+            <span class="char-option-sub">Agente Calouro</span>
+          </button>
+
+          <button type="button" class="char-option" data-gender="female" aria-pressed="false">
+            <span class="char-preview-frame">
+              <canvas id="preview-female" width="64" height="64" aria-label="Prévia do personagem Feminino"></canvas>
+            </span>
+            <span class="char-option-label">FEMININO</span>
+            <span class="char-option-sub">Agente Caloura</span>
+          </button>
+        </div>
+
+        <label class="char-name-field" for="player-name-input">
+          <span class="char-name-label">CODINOME / NOME (OPCIONAL)</span>
+          <input
+            id="player-name-input"
+            class="pixel-input char-name-input"
+            type="text"
+            maxlength="18"
+            autocomplete="off"
+            placeholder="Ex.: Alex, Clara, Calouro..."
+          />
+        </label>
+
+        <button id="btn-start-game" class="pixel-btn pixel-btn-primary btn-start-game" type="button">
+          INICIAR INVESTIGAÇÃO ▶
+        </button>
+      </div>
+    </div>
+
+    <!-- Overlay de Diálogo & Enigma -->
+    <div id="dialogue-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="pixel-modal dialogue-box">
+        <div class="dialogue-header">
+          <div class="dialogue-speaker-wrap">
+            <span id="dlg-speaker" class="dlg-speaker">PYTHOS</span>
+            <span id="dlg-tag" class="dlg-tag">GUARDIÃO</span>
+          </div>
+          <button id="dlg-close" class="pixel-close-btn" type="button" title="Fechar (Esc)">✕</button>
+        </div>
+
+        <div id="dlg-body" class="dlg-body"></div>
+
+        <!-- Escolhas de Diálogo -->
+        <div id="dlg-choices" class="dlg-choices hidden"></div>
+
+        <!-- Área de Enigma -->
+        <div id="dlg-enigma" class="dlg-enigma hidden">
+          <div id="enigma-prompt" class="enigma-prompt"></div>
+          <div class="enigma-input-row">
+            <input id="enigma-input" class="pixel-input" type="text" autocomplete="off" placeholder="Digite sua resposta..." />
+            <button id="enigma-submit" class="pixel-btn pixel-btn-primary" type="button">VALIDAR</button>
+          </div>
+          <div id="enigma-feedback" class="enigma-feedback"></div>
+        </div>
+
+        <div class="dialogue-footer">
+          <span id="dlg-hint" class="dlg-hint">Clique ou pressione Espaço para continuar</span>
+          <button id="dlg-next" class="pixel-btn" type="button">AVANÇAR ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay do Dossiê (Estilo Caderno de Investigação Uncharted com 3 Abas) -->
+    <div id="dossier-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dossier-title">
+      <div class="dossier-notebook">
+        <div class="notebook-top-bar">
+          <div class="notebook-title-wrap">
+            <h2 id="dossier-title">📓 DOSSIÊ DE CAMPO</h2>
+            <span class="notebook-sub">INFOJC 2027.1 • Protocolo Espelho</span>
+          </div>
+          <button id="dossier-close" class="pixel-close-btn notebook-close-btn" type="button" title="Fechar (Esc)">✕</button>
+        </div>
+
+        <nav class="dossier-tabs" role="tablist" aria-label="Seções do dossiê">
+          <button type="button" class="dossier-tab is-active" data-dossier-tab="clues" role="tab" aria-selected="true" aria-controls="dossier-panel-clues">
+            🔎 Evidências
+          </button>
+          <button type="button" class="dossier-tab" data-dossier-tab="map" role="tab" aria-selected="false" aria-controls="dossier-panel-map">
+            🗺️ Mapa
+          </button>
+          <button type="button" class="dossier-tab" data-dossier-tab="notes" role="tab" aria-selected="false" aria-controls="dossier-panel-notes">
+            ✍️ Notas
+          </button>
+        </nav>
+
+        <div class="notebook-body">
+          <!-- Aba Evidências -->
+          <div id="dossier-panel-clues" class="dossier-panel active" role="tabpanel">
+            <div class="dossier-section-head">
+              <h3>🔎 PISTAS &amp; EVIDÊNCIAS COLETADAS</h3>
+            </div>
+            <ul id="dossier-clues" class="dossier-clues"></ul>
+
+            <div class="dossier-cheats-wrap">
+              <h3>🃏 CARTAS DE COLA</h3>
+              <div id="dossier-cheats" class="dossier-cheats"></div>
+            </div>
+          </div>
+
+          <!-- Aba Mapa -->
+          <div id="dossier-panel-map" class="dossier-panel" role="tabpanel" hidden>
+            <div class="dossier-section-head">
+              <h3>🗺️ MAPA DO CAMPUS</h3>
+            </div>
+            <div class="dossier-map-counters" aria-label="Contadores de exploração">
+              <span id="map-visited-counter" class="map-counter-pill">Salas visitadas: 0/7</span>
+              <span id="map-eggs-counter" class="map-counter-pill">Easter Eggs: 0/5</span>
+              <span id="map-lives-counter" class="map-counter-pill">Sobrevivências: 0</span>
+            </div>
+            <div id="dossier-minimap" class="dossier-minimap"></div>
+          </div>
+
+          <!-- Aba Notas -->
+          <div id="dossier-panel-notes" class="dossier-panel" role="tabpanel" hidden>
+            <div class="dossier-section-head">
+              <h3>✍️ CADERNO DE ANOTAÇÕES</h3>
+              <span class="notes-hint">Salvo localmente no navegador</span>
+            </div>
+            <textarea
+              id="dossier-notes"
+              class="dossier-notes-area"
+              placeholder="Anote suas hipóteses, códigos e conexões..."
+            ></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay de Conclusão -->
+    <div id="completion-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="comp-title">
+      <div class="completion-card">
+        <div class="brand-accent-bar" aria-hidden="true">
+          <span class="stripe-main"></span>
+          <span class="stripe-slash"></span>
+          <span class="stripe-slash"></span>
+        </div>
+
+        <div class="comp-header">
+          <span class="comp-eyebrow">PROTOCOLO ESPELHO • CASO ENCERRADO</span>
+          <h2 id="comp-title">Missão Concluída!</h2>
+          <div id="comp-medal" class="comp-medal" aria-label="Medalha conquistada">🏅 Agente Ouro</div>
+        </div>
+
+        <div class="comp-stats-grid">
+          <div class="comp-stat">
+            <span class="comp-stat-label">TEMPO</span>
+            <strong id="comp-time" class="comp-stat-value">00:00</strong>
+          </div>
+          <div class="comp-stat">
+            <span class="comp-stat-label">ENIGMAS</span>
+            <strong id="comp-enigmas" class="comp-stat-value">0/0</strong>
+          </div>
+          <div class="comp-stat">
+            <span class="comp-stat-label">EASTER EGGS</span>
+            <strong id="comp-eggs" class="comp-stat-value">0/5</strong>
+          </div>
+        </div>
+
+        <div class="comp-actions">
+          <button id="btn-comp-replay" class="pixel-btn pixel-btn-primary" type="button">
+            ↻ JOGAR NOVAMENTE
+          </button>
+          <a href="/" class="pixel-btn comp-portal-btn">
+            ← Voltar ao Portal
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botão Flutuante Discreto de Feedback (Beta) -->
+    <button id="btn-beta-feedback" class="beta-feedback-fab" type="button" title="Enviar feedback ou dúvida do teste beta" aria-label="Feedback / Dúvida (Beta)">
+      <span aria-hidden="true">💬</span>
+      <span>Feedback / Dúvida (Beta)</span>
+    </button>
+
+    <!-- Fase 1.3: Overlay de Boas-Vindas Beta (Mayana) -->
+    <div id="beta-welcome-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="beta-welcome-title">
+      <div class="pixel-modal beta-welcome-card">
+        <div class="brand-accent-bar" aria-hidden="true">
+          <span class="stripe-main"></span>
+          <span class="stripe-slash"></span>
+          <span class="stripe-slash"></span>
+        </div>
+
+        <div class="beta-welcome-header">
+          <span class="comp-eyebrow">ACESSO ANTECIPADO • TESTE BETA EXCLUSIVO</span>
+          <h2 id="beta-welcome-title">Bem-vinda ao Teste Exclusivo do Crônicas do IFJC, Mayana!</h2>
+        </div>
+
+        <div class="beta-welcome-body">
+          <p>
+            Você está testando uma versão antecipada de <strong>Crônicas do IFJC — Protocolo Espelho</strong>.
+            Explore o campus, colete evidências e ajude a validar enigmas, áudio e armadilhas antes da estreia para os calouros!
+          </p>
+          <ul class="beta-instructions-list">
+            <li><strong>Movimentação:</strong> clique ou toque no chão para andar e interagir com personagens e objetos.</li>
+            <li><strong>Dossiê (Tab / D):</strong> acompanhe evidências, cartas de cola, mapa do campus e suas anotações.</li>
+            <li><strong>Modo Silencioso (CC):</strong> ativa legendas visuais reforçadas para efeitos sonoros como <code>[Porta destrancada]</code> e <code>[Glitch detectado]</code>.</li>
+            <li><strong>Armadilhas &amp; Quiz:</strong> decisões arriscadas podem disparar armadilhas com Quiz de Sobrevivência (5 perguntas).</li>
+            <li><strong>Feedback Rápido:</strong> use o botão <em>Feedback / Dúvida (Beta)</em> no canto inferior para relatar bugs ou sugestões a qualquer momento.</li>
+          </ul>
+        </div>
+
+        <button id="btn-beta-start" class="pixel-btn pixel-btn-primary btn-start-game" type="button">
+          [ Começar Investigação ]
+        </button>
+      </div>
+    </div>
+
+    <!-- Fase 1.3: Overlay de Feedback (Beta) -->
+    <div id="feedback-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+      <div class="pixel-modal feedback-card">
+        <div class="dialogue-header">
+          <div class="dialogue-speaker-wrap">
+            <h2 id="feedback-title" class="dlg-speaker">FEEDBACK / DÚVIDA</h2>
+            <span class="dlg-tag">BETA</span>
+          </div>
+          <button id="feedback-close" class="pixel-close-btn" type="button" title="Fechar (Esc)" aria-label="Fechar feedback">✕</button>
+        </div>
+
+        <div class="feedback-context-box">
+          <span class="feedback-label">CONTEXTO AUTOMÁTICO</span>
+          <div id="feedback-context" class="feedback-context-text">Sala atual • Progresso inicial</div>
+        </div>
+
+        <label class="feedback-field" for="feedback-category">
+          <span class="feedback-label">CATEGORIA</span>
+          <select id="feedback-category" class="pixel-input feedback-select">
+            <option value="Bug">Bug</option>
+            <option value="Dúvida de Enigma">Dúvida de Enigma</option>
+            <option value="Áudio/Voz">Áudio/Voz</option>
+            <option value="Armadilha/Quiz">Armadilha/Quiz</option>
+            <option value="Sugestão">Sugestão</option>
+          </select>
+        </label>
+
+        <label class="feedback-field" for="feedback-text">
+          <span class="feedback-label">DESCRIÇÃO</span>
+          <textarea
+            id="feedback-text"
+            class="pixel-input feedback-textarea"
+            rows="4"
+            placeholder="Conte o que aconteceu, onde travou ou qual sugestão você tem..."
+          ></textarea>
+        </label>
+
+        <div id="feedback-status" class="feedback-status" role="status" aria-live="polite"></div>
+
+        <div class="feedback-actions">
+          <button id="btn-feedback-send" class="pixel-btn pixel-btn-primary" type="button">
+            Enviar Feedback
+          </button>
+          <button id="btn-feedback-whatsapp" class="pixel-btn feedback-wa-btn" type="button">
+            Copiar resumo para WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fase 3: Overlay de Armadilha / Tela de Morte -->
+    <div id="trap-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="trap-title">
+      <div class="pixel-modal trap-card">
+        <div class="trap-badge">⚠ ARMADILHA ATIVADA</div>
+        <h2 id="trap-title" class="trap-title">Conexão Interrompida!</h2>
+        <p id="trap-message" class="trap-message">Você caiu em uma armadilha do Protocolo Espelho.</p>
+        <div id="trap-easter-egg" class="trap-easter-egg"></div>
+        <button id="btn-start-quiz" class="pixel-btn pixel-btn-danger btn-start-game" type="button">
+          Encarar Quiz de Sobrevivência (5 perguntas)
+        </button>
+      </div>
+    </div>
+
+    <!-- Fase 3: Overlay de Quiz de Sobrevivência -->
+    <div id="quiz-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="quiz-question">
+      <div class="pixel-modal quiz-card">
+        <div class="dialogue-header">
+          <div class="dialogue-speaker-wrap">
+            <span class="dlg-speaker">QUIZ DE SOBREVIVÊNCIA</span>
+            <span id="quiz-progress" class="dlg-tag">1/5</span>
+          </div>
+        </div>
+        <div id="quiz-question" class="quiz-question">Pergunta carregando...</div>
+        <div id="quiz-options" class="quiz-options"></div>
+        <div id="quiz-comment" class="quiz-comment" role="status" aria-live="polite"></div>
+        <div class="dialogue-footer">
+          <span class="dlg-hint">Acerte para restaurar o acesso ao campus</span>
+          <button id="btn-quiz-next" class="pixel-btn pixel-btn-primary" type="button" hidden>
+            CONTINUAR ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fase 3: Overlay de Compartilhamento de Capítulo -->
+    <div id="chapter-share-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chapter-share-title">
+      <div class="pixel-modal chapter-share-card">
+        <div class="brand-accent-bar" aria-hidden="true">
+          <span class="stripe-main"></span>
+          <span class="stripe-slash"></span>
+          <span class="stripe-slash"></span>
+        </div>
+        <div class="comp-header">
+          <span class="comp-eyebrow">PROTOCOLO ESPELHO • RELATÓRIO DE CAPÍTULO</span>
+          <h2 id="chapter-share-title">Capítulo Concluído!</h2>
+        </div>
+        <pre id="share-summary" class="share-summary"></pre>
+        <div class="comp-actions">
+          <button id="btn-copy-chapter-result" class="pixel-btn pixel-btn-primary" type="button">
+            Copiar Resultado
+          </button>
+          <button id="btn-chapter-continue" class="pixel-btn" type="button">
+            Continuar Investigação ▶
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dados da História & Áudio -->
+  <script src="../story-data-ch0.js"></script>
+  <script src="../story-data-ch1.js"></script>
+  <script src="../story-data-ch2.js"></script>
+  <script src="../story-audio.js"></script>
+  <!-- Dados das Salas, Pathfinding, Arte Pixel & Motor -->
+  <script src="rooms-data-ch01.js"></script>
+  <script src="rooms-data-ch2.js"></script>
+  <script src="cronicas-pathfinding.js"></script>
+  <script src="cronicas-art.js"></script>
+  <script src="cronicas-voices.js"></script>
+  <script src="cronicas-sound.js"></script>
+  <script type="module" src="traps-data.js"></script>
+  <script type="module" src="survival-quiz-data.js"></script>
+  <script type="module" src="easter-eggs-data.js"></script>
+  <script src="audio-engine.js"></script>
+  <script type="module" src="cronicas8bit.js"></script>
+</body>
+</html>

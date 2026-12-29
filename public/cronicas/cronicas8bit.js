@@ -1,0 +1,1364 @@
+/* Crônicas do IFJC: Protocolo Espelho — Build Definitiva (HD Top-Down) */
+(function () {
+  'use strict';
+
+  const W = 480;
+  const H = 270;
+  const RENDER_SCALE = 2; // 960x540 HD
+  const STORAGE_KEY = 'cronicas_8bit_progress_v3';
+  const PLAYER_ID_KEY = 'cronicas_player_id';
+  const PLAYER_SPEED = 122;
+  const TOTAL_STEPS = 7;
+  const TOTAL_EGGS = 5;
+
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const gameShell = document.getElementById('game-shell');
+  const gameFrame = document.querySelector('.game-frame');
+  const roomFade = document.getElementById('room-fade');
+
+  const ROOMS = Object.assign(
+    {},
+    window.CRONICAS_ROOMS_CH01 || {},
+    window.CRONICAS_ROOMS_CH2 || {}
+  );
+  const ROOM_ORDER = ['campus', 'corridor', 'lab01', 'server', 'gallery', 'vault', 'rooftop'];
+
+  // HUD
+  const hudRoomName = document.getElementById('hud-room-name');
+  const hudObjectiveText = document.getElementById('hud-objective-text');
+  const hudStepCounter = document.getElementById('hud-step-counter');
+  const hudEggsCounter = document.getElementById('hud-eggs-counter');
+  const hudPlayerName = document.getElementById('hud-player-name');
+  const btnChangeChar = document.getElementById('btn-change-char');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
+  const btnAudio = document.getElementById('btn-audio');
+  const volumeSlider = document.getElementById('volume-slider');
+  const btnDossierDesktop = document.getElementById('btn-dossier-desktop');
+  const btnDossierMobile = document.getElementById('btn-dossier-mobile');
+  const hudClueCount = document.getElementById('hud-clue-count');
+  const mobileClueCount = document.getElementById('mobile-clue-count');
+  const invSlots = Array.from(document.querySelectorAll('#inventory-bar .inv-slot'));
+
+  // Seleção de personagem
+  const charOverlay = document.getElementById('char-select-overlay');
+  const genderButtons = Array.from(document.querySelectorAll('[data-gender]'));
+  const previewMale = document.getElementById('preview-male');
+  const previewFemale = document.getElementById('preview-female');
+  const playerNameInput = document.getElementById('player-name-input');
+  const btnStartGame = document.getElementById('btn-start-game');
+
+  // Diálogo / Enigma
+  const dlgOverlay = document.getElementById('dialogue-overlay');
+  const dlgSpeaker = document.getElementById('dlg-speaker');
+  const dlgTag = document.getElementById('dlg-tag');
+  const dlgBody = document.getElementById('dlg-body');
+  const dlgChoices = document.getElementById('dlg-choices');
+  const dlgEnigma = document.getElementById('dlg-enigma');
+  const enigmaPrompt = document.getElementById('enigma-prompt');
+  const enigmaInput = document.getElementById('enigma-input');
+  const enigmaSubmit = document.getElementById('enigma-submit');
+  const enigmaFeedback = document.getElementById('enigma-feedback');
+  const dlgNext = document.getElementById('dlg-next');
+  const dlgClose = document.getElementById('dlg-close');
+
+  // Dossiê 3 Abas
+  const dossierOverlay = document.getElementById('dossier-overlay');
+  const dossierClose = document.getElementById('dossier-close');
+  const dossierTabButtons = Array.from(document.querySelectorAll('[data-dossier-tab]'));
+  const dossierPanelClues = document.getElementById('dossier-panel-clues');
+  const dossierPanelMap = document.getElementById('dossier-panel-map');
+  const dossierPanelNotes = document.getElementById('dossier-panel-notes');
+  const dossierClues = document.getElementById('dossier-clues');
+  const dossierMinimap = document.getElementById('dossier-minimap');
+  const dossierNotes = document.getElementById('dossier-notes');
+
+  // Tela de Conclusão
+  const completionOverlay = document.getElementById('completion-overlay');
+  const compTime = document.getElementById('comp-time');
+  const compEnigmas = document.getElementById('comp-enigmas');
+  const compEggs = document.getElementById('comp-eggs');
+  const compMedal = document.getElementById('comp-medal');
+  const btnCompReplay = document.getElementById('btn-comp-replay');
+
+  // Sprite PNG transparente da cobra Pythos
+  const pythosImg = new Image();
+  let pythosImgLoaded = false;
+  pythosImg.onload = () => { pythosImgLoaded = true; };
+  pythosImg.onerror = () => { pythosImgLoaded = false; };
+  pythosImg.src = 'assets/pythos-snake.png';
+
+  // Estado (Anti-Skip estrito: apenas Pátio Inicial começa desbloqueado)
+  const state = {
+    room: 'campus',
+    playerGender: 'male',
+    playerName: '',
+    charSelected: false,
+    betaWelcomeSeen: false,
+    unlockedRooms: ['campus'],
+    visitedRooms: [],
+    solvedEnigmas: [],
+    clues: [],
+    inventory: [],
+    easterEggs: [],
+    sharedChapters: [],
+    survivals: 0,
+    checkpoint: { room: 'campus', x: 112, y: 168 },
+    notes: '',
+    startedAt: Date.now(),
+    objective: 'Explore o Pátio Inicial e investigue as pistas.',
+    audioEnabled: true,
+    silentMode: false,
+    player: { x: 112, y: 168, facing: 1, walkPhase: 0, isMoving: false },
+    path: [],
+    pathIndex: 0,
+    targetMarker: null,
+    pendingInteract: null,
+    hoveredObjId: null,
+    activeDlg: null,
+    activeTrap: null,
+    quizState: null,
+    typeTimer: null,
+    fullLineText: '',
+    isTyping: false,
+    isTransitioning: false,
+    shakeTime: 0,
+    shakeMag: 0,
+    stepTimer: 0,
+    clockTimer: 0,
+    time: 0,
+  };
+
+  function isHidden(el) {
+    return !el || el.hidden || el.classList.contains('hidden');
+  }
+
+  function setHidden(el, hide) {
+    if (!el) return;
+    el.hidden = hide;
+    el.classList.toggle('hidden', hide);
+  }
+
+  function getPlayerId() {
+    try {
+      let pid = localStorage.getItem(PLAYER_ID_KEY);
+      if (!pid) {
+        pid = 'p_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem(PLAYER_ID_KEY, pid);
+      }
+      return pid;
+    } catch (_) {
+      return 'p_anon';
+    }
+  }
+
+  function hasId(id) {
+    if (!id) return true;
+    return state.solvedEnigmas.includes(id) || state.clues.some(c => c.id === id);
+  }
+
+  function isObjectUnlocked(obj) {
+    if (!obj || !Array.isArray(obj.requires) || obj.requires.length === 0) return true;
+    return obj.requires.every(hasId);
+  }
+
+  function isDoorUnlocked(obj) {
+    if (!obj) return false;
+    return isObjectUnlocked(obj);
+  }
+
+  function playSfx(name) {
+    if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.getCaptionForSfx === 'function') {
+      const cap = window.CronicasAudioEngine.getCaptionForSfx(name);
+      if (cap && state.silentMode) window.CronicasAudioEngine.showCaption(cap);
+    }
+    if (!state.audioEnabled || state.silentMode) return;
+    try {
+      if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.playSfx === 'function') {
+        window.CronicasAudioEngine.playSfx(name);
+      } else if (window.CronicasSound && typeof window.CronicasSound.playSfx === 'function') {
+        window.CronicasSound.playSfx(name);
+      } else if (window.StoryAudio && typeof window.StoryAudio.playSfx === 'function') {
+        window.StoryAudio.playSfx(name);
+      }
+    } catch (_) {}
+  }
+
+  function unlockAudio() {
+    if (window.CronicasSound) {
+      window.CronicasSound.unlock();
+      if (state.audioEnabled) window.CronicasSound.startBgm();
+    }
+    if (window.CronicasVoices) window.CronicasVoices.unlock();
+  }
+
+  function updateBgmMode(roomId) {
+    if (!window.CronicasSound || typeof window.CronicasSound.setMode !== 'function') return;
+    if (roomId === 'rooftop') window.CronicasSound.setMode('rooftop');
+    else if (roomId === 'server' || roomId === 'vault') window.CronicasSound.setMode('tension');
+    else window.CronicasSound.setMode('explore');
+  }
+
+  function triggerShake(duration, magnitude) {
+    state.shakeTime = Math.max(state.shakeTime, duration || 0.22);
+    state.shakeMag = Math.max(state.shakeMag, magnitude || 3);
+  }
+
+  function playVoiceBlip(speaker, charCode) {
+    if (!state.audioEnabled) return;
+    try {
+      if (window.CronicasVoices && typeof window.CronicasVoices.playBlip === 'function') {
+        window.CronicasVoices.playBlip(speaker, charCode, state.playerGender);
+      }
+    } catch (_) {}
+  }
+
+  // Persistência híbrida
+  function saveProgress() {
+    const payload = {
+      capitulo: state.room === 'campus' ? 0 : (state.room === 'lab01' ? 1 : 2),
+      sala_atual: state.room,
+      pos_x: Math.round(state.player.x),
+      pos_y: Math.round(state.player.y),
+      pistas: state.clues,
+      enigmas_resolvidos: state.solvedEnigmas,
+      inventory: state.inventory,
+      easterEggs: state.easterEggs,
+      sharedChapters: state.sharedChapters,
+      survivals: state.survivals,
+      checkpoint: state.checkpoint,
+      notes: state.notes,
+      visitedRooms: state.visitedRooms,
+      startedAt: state.startedAt,
+      playerGender: state.playerGender,
+      playerName: state.playerName,
+      charSelected: state.charSelected,
+      betaWelcomeSeen: state.betaWelcomeSeen,
+      unlockedRooms: state.unlockedRooms,
+      objective: state.objective,
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+    fetch('/api/cronicas/progress', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Player-Id': getPlayerId(),
+      },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  }
+
+  function applyProgress(data) {
+    if (!data || typeof data !== 'object') return;
+    const room = data.sala_atual || data.room;
+    if (room && ROOMS[room]) state.room = room;
+    if (typeof data.pos_x === 'number') state.player.x = data.pos_x;
+    if (typeof data.pos_y === 'number') state.player.y = data.pos_y;
+    if (Array.isArray(data.pistas)) state.clues = data.pistas;
+    if (Array.isArray(data.enigmas_resolvidos)) state.solvedEnigmas = data.enigmas_resolvidos;
+    if (Array.isArray(data.inventory)) state.inventory = data.inventory;
+    if (Array.isArray(data.easterEggs)) state.easterEggs = data.easterEggs;
+    if (typeof data.notes === 'string') state.notes = data.notes;
+    if (Array.isArray(data.visitedRooms)) state.visitedRooms = data.visitedRooms;
+    if (Array.isArray(data.sharedChapters)) state.sharedChapters = data.sharedChapters;
+    if (typeof data.survivals === 'number') state.survivals = data.survivals;
+    if (data.checkpoint && typeof data.checkpoint === 'object') state.checkpoint = data.checkpoint;
+    if (typeof data.startedAt === 'number') state.startedAt = data.startedAt;
+    if (Array.isArray(data.unlockedRooms) && data.unlockedRooms.length > 0) state.unlockedRooms = data.unlockedRooms;
+    if (typeof data.betaWelcomeSeen === 'boolean') state.betaWelcomeSeen = data.betaWelcomeSeen;
+    if (data.playerGender === 'male' || data.playerGender === 'female') {
+      state.playerGender = data.playerGender;
+    }
+    if (typeof data.playerName === 'string') state.playerName = data.playerName;
+    if (typeof data.charSelected === 'boolean') state.charSelected = data.charSelected;
+    if (typeof data.objective === 'string' && data.objective) state.objective = data.objective;
+  }
+
+  async function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) applyProgress(JSON.parse(raw));
+    } catch (_) {}
+    try {
+      const res = await fetch('/api/cronicas/progress', {
+        headers: { 'X-Player-Id': getPlayerId() },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && (data.sala_atual || data.room)) applyProgress(data);
+      }
+    } catch (_) {}
+    if (dossierNotes) dossierNotes.value = state.notes || '';
+  }
+
+  function addClue(clue) {
+    if (!clue || !clue.id) return false;
+    if (state.clues.some(c => c.id === clue.id)) return false;
+    state.clues.push({ id: clue.id, title: clue.title || clue.id, text: clue.text || '' });
+    playSfx('clue');
+    updateHud();
+    saveProgress();
+    return true;
+  }
+
+  function addItem(item) {
+    if (!item || !item.id) return false;
+    if (state.inventory.some(i => i.id === item.id)) return false;
+    if (state.inventory.length >= 5) return false;
+    state.inventory.push(item);
+    playSfx('item');
+    updateHud();
+    saveProgress();
+    return true;
+  }
+
+  function addEasterEgg(egg) {
+    if (!egg || !egg.id) return false;
+    if (state.easterEggs.some(e => e.id === egg.id)) return false;
+    state.easterEggs.push(egg);
+    playSfx('easterEgg');
+    updateHud();
+    saveProgress();
+    return true;
+  }
+
+  function markEnigmaSolved(id) {
+    if (!id || state.solvedEnigmas.includes(id)) return;
+    state.solvedEnigmas.push(id);
+    playSfx('unlock');
+    if (id === 'ch1_reles_logicos' && !state.unlockedRooms.includes('server')) {
+      state.unlockedRooms.push('server');
+    }
+    if (id === 'ch2_sequencia_arquivos' && !state.unlockedRooms.includes('gallery')) {
+      state.unlockedRooms.push('gallery');
+    }
+    if (id === 'ch2_matriz_subpixel' && !state.unlockedRooms.includes('vault')) {
+      state.unlockedRooms.push('vault');
+    }
+    if (id === 'ch2_assinatura_espelho' && !state.unlockedRooms.includes('rooftop')) {
+      state.unlockedRooms.push('rooftop');
+    }
+    updateHud();
+    saveProgress();
+  }
+
+  function currentRoom() {
+    return ROOMS[state.room] || ROOMS.campus;
+  }
+
+  function computeNextStepObject(room) {
+    if (!room || !Array.isArray(room.objects)) return null;
+    for (const obj of room.objects) {
+      if (obj.type === 'clue' && obj.clue && !hasId(obj.clue.id) && isObjectUnlocked(obj)) return obj;
+      if (obj.type === 'enigma' && obj.enigma && !hasId(obj.enigma.id) && isObjectUnlocked(obj)) return obj;
+      if (obj.type === 'npc' && obj.clue && !hasId(obj.clue.id)) return obj;
+    }
+    return room.objects.find(o => o.type === 'door' && isDoorUnlocked(o)) || null;
+  }
+
+  function updateHud() {
+    const room = currentRoom();
+    if (hudRoomName && room) hudRoomName.textContent = room.name || state.room.toUpperCase();
+    if (hudObjectiveText) hudObjectiveText.textContent = state.objective;
+    const count = String(state.clues.length);
+    if (hudClueCount) hudClueCount.textContent = count;
+    if (mobileClueCount) mobileClueCount.textContent = count;
+    if (hudStepCounter) {
+      hudStepCounter.textContent = `${Math.min(TOTAL_STEPS, state.solvedEnigmas.length)}/${TOTAL_STEPS}`;
+    }
+    if (hudEggsCounter) {
+      hudEggsCounter.textContent = `${state.easterEggs.length}/${TOTAL_EGGS}`;
+    }
+    if (hudPlayerName) {
+      hudPlayerName.textContent = state.playerName || (state.playerGender === 'female' ? 'Caloura' : 'Calouro');
+    }
+    // Renderiza 5 slots do inventário 8-bit
+    invSlots.forEach((slot, idx) => {
+      const item = state.inventory[idx];
+      if (item) {
+        slot.textContent = item.icon || '📦';
+        slot.title = `${item.name}: ${item.desc || ''}`;
+        slot.classList.add('has-item');
+      } else {
+        slot.textContent = '';
+        slot.title = 'Slot vazio';
+        slot.classList.remove('has-item');
+      }
+    });
+  }
+
+  function clientToLogical(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return { x: W / 2, y: H / 2 };
+    const nx = (clientX - rect.left) / rect.width;
+    const ny = (clientY - rect.top) / rect.height;
+    return {
+      x: Math.max(0, Math.min(W, nx * W)),
+      y: Math.max(0, Math.min(H, ny * H)),
+    };
+  }
+
+  function findObjectAt(room, x, y) {
+    if (!room || !Array.isArray(room.objects)) return null;
+    const pad = 6;
+    for (let i = room.objects.length - 1; i >= 0; i--) {
+      const o = room.objects[i];
+      if (x >= o.x - pad && x <= o.x + o.w + pad && y >= o.y - pad && y <= o.y + o.h + pad) {
+        return o;
+      }
+    }
+    return null;
+  }
+
+  function navigateTo(goalX, goalY, interactObj) {
+    const room = currentRoom();
+    let path = [{ x: goalX, y: goalY }];
+    if (window.CronicasPath && typeof window.CronicasPath.findPath === 'function') {
+      const computed = window.CronicasPath.findPath(
+        room,
+        state.player.x,
+        state.player.y,
+        goalX,
+        goalY,
+        { cellSize: 10, padding: 6, smooth: true }
+      );
+      if (Array.isArray(computed) && computed.length > 0) path = computed;
+    }
+    state.path = path;
+    state.pathIndex = 0;
+    state.pendingInteract = interactObj || null;
+    const finalPt = path[path.length - 1];
+    state.targetMarker = { x: finalPt.x, y: finalPt.y, alpha: 1 };
+    playSfx('click');
+  }
+
+  function triggerEntryNarration(room) {
+    if (!room || !Array.isArray(room.entryNarration) || room.entryNarration.length === 0) return;
+    if (state.visitedRooms.includes(room.id || state.room)) return;
+    state.visitedRooms.push(room.id || state.room);
+    saveProgress();
+    state.activeDlg = {
+      obj: { label: room.name || 'CENA' },
+      lines: room.entryNarration.slice(),
+      idx: 0,
+      showEnigmaAtEnd: false,
+      triggerFinale: false,
+    };
+    setHidden(dlgOverlay, false);
+    setHidden(dlgEnigma, true);
+    setHidden(dlgChoices, true);
+    if (dlgNext) dlgNext.hidden = false;
+    const first = room.entryNarration[0];
+    showLine(first.speaker, first.text, room.name || 'CENA');
+  }
+
+  function enterRoom(roomId, spawnX, spawnY) {
+    if (!ROOMS[roomId] || state.isTransitioning) return;
+    state.isTransitioning = true;
+    playSfx('door');
+    if (roomFade) roomFade.classList.add('is-active');
+
+    setTimeout(() => {
+      state.room = roomId;
+      if (!state.unlockedRooms.includes(roomId)) state.unlockedRooms.push(roomId);
+      if (roomId === 'corridor' && !state.unlockedRooms.includes('lab01')) state.unlockedRooms.push('lab01');
+      const r = ROOMS[roomId];
+      state.player.x = typeof spawnX === 'number' ? spawnX : (r.spawn ? r.spawn.x : 120);
+      state.player.y = typeof spawnY === 'number' ? spawnY : (r.spawn ? r.spawn.y : 160);
+      state.checkpoint = { room: roomId, x: state.player.x, y: state.player.y };
+      state.path = [];
+      state.pathIndex = 0;
+      state.targetMarker = null;
+      state.pendingInteract = null;
+      if (r.objective) state.objective = r.objective;
+      updateBgmMode(roomId);
+      playSfx('roomEnter');
+      updateHud();
+      saveProgress();
+
+      setTimeout(() => {
+        if (roomFade) roomFade.classList.remove('is-active');
+        state.isTransitioning = false;
+        if (roomId === 'corridor' && !state.sharedChapters.includes('prologo')) {
+          openChapterShare('prologo', 'Prólogo — Pátio Inicial');
+        } else {
+          triggerEntryNarration(r);
+        }
+      }, 280);
+    }, 280);
+  }
+
+  // Diálogo com typewriter e voz única por personagem
+  function clearTyping() {
+    if (state.typeTimer) {
+      clearInterval(state.typeTimer);
+      state.typeTimer = null;
+    }
+    state.isTyping = false;
+  }
+
+  function showLine(speaker, text, tag) {
+    clearTyping();
+    const displaySpeaker = speaker || 'Narrador';
+    if (dlgSpeaker) dlgSpeaker.textContent = displaySpeaker;
+    if (dlgTag) dlgTag.textContent = tag || currentRoom().name || '';
+    state.fullLineText = String(text || '');
+    if (!dlgBody) return;
+    dlgBody.textContent = '';
+    if (!state.silentMode && state.audioEnabled && window.CronicasAudioEngine && typeof window.CronicasAudioEngine.speak === 'function') {
+      window.CronicasAudioEngine.speak(displaySpeaker, state.fullLineText);
+    }
+    state.isTyping = true;
+    let i = 0;
+    state.typeTimer = setInterval(() => {
+      if (i >= state.fullLineText.length) {
+        clearTyping();
+        return;
+      }
+      const ch = state.fullLineText[i];
+      dlgBody.textContent += ch;
+      if (i % 2 === 0 && ch !== ' ' && ch !== '\n') {
+        playVoiceBlip(displaySpeaker, ch.charCodeAt(0));
+      }
+      i++;
+    }, 18);
+  }
+
+  function finishTypingNow() {
+    if (!state.isTyping) return false;
+    clearTyping();
+    if (dlgBody) dlgBody.textContent = state.fullLineText;
+    return true;
+  }
+
+  function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function openCompletionScreen() {
+    if (!completionOverlay) return;
+    const elapsed = Date.now() - (state.startedAt || Date.now());
+    if (compTime) compTime.textContent = formatDuration(elapsed);
+    if (compEnigmas) compEnigmas.textContent = `${state.solvedEnigmas.length}/${TOTAL_STEPS}`;
+    if (compEggs) compEggs.textContent = `${state.easterEggs.length}/${TOTAL_EGGS}`;
+    let medal = 'Investigador(a) do IFJC';
+    if (state.easterEggs.length >= TOTAL_EGGS) medal = 'Detetive Supremo da Comissão';
+    else if (state.solvedEnigmas.length >= TOTAL_STEPS) medal = 'Guardião(ã) do Protocolo 2030';
+    if (compMedal) compMedal.textContent = medal;
+    playSfx('unlock');
+    setHidden(completionOverlay, false);
+  }
+
+  function closeDialogue() {
+    const shouldFinish = state.activeDlg && state.activeDlg.triggerFinale;
+    clearTyping();
+    state.activeDlg = null;
+    setHidden(dlgOverlay, true);
+    setHidden(dlgEnigma, true);
+    if (dlgChoices) {
+      dlgChoices.innerHTML = '';
+      setHidden(dlgChoices, true);
+    }
+    if (enigmaFeedback) enigmaFeedback.textContent = '';
+    if (shouldFinish) openCompletionScreen();
+  }
+
+  function openObjectDialogue(obj) {
+    if (!obj) return;
+    unlockAudio();
+
+    if (obj.type === 'door' && !isDoorUnlocked(obj)) {
+      const reqText = obj.pythosHint || 'Porta trancada. Investigue outras pistas antes de continuar.';
+      state.activeDlg = {
+        obj,
+        lines: [{ speaker: 'Pythos', text: reqText }],
+        idx: 0,
+      };
+      setHidden(dlgOverlay, false);
+      setHidden(dlgEnigma, true);
+      setHidden(dlgChoices, true);
+      if (dlgNext) dlgNext.hidden = false;
+      showLine('Pythos', reqText, 'BLOQUEADO');
+      playSfx('doorLocked');
+      triggerShake(0.28, 4.5);
+      return;
+    }
+
+    if (obj.type === 'trap' && obj.trapData) {
+      triggerTrap(obj.trapData);
+      return;
+    }
+
+    if (obj.type === 'door' && obj.targetRoom) {
+      enterRoom(obj.targetRoom, obj.spawnX, obj.spawnY);
+      return;
+    }
+
+    if (String(obj.id).includes('locker')) playSfx('locker');
+    if (obj.clue) addClue(obj.clue);
+    if (obj.givesItem) addItem(obj.givesItem);
+
+    let extraLines = [];
+    if (obj.easterEgg) {
+      const isNew = addEasterEgg(obj.easterEgg);
+      extraLines.push({
+        speaker: 'Comissão INFO',
+        text: `${isNew ? '🥚 EASTER EGG DESCOBERTO! ' : ''}${obj.easterEgg.title}: ${obj.easterEgg.text}`,
+      });
+    }
+
+    const baseLines = Array.isArray(obj.dialogue) && obj.dialogue.length > 0
+      ? obj.dialogue.slice()
+      : [{ speaker: obj.label || 'Objeto', text: obj.clue ? obj.clue.text : (obj.pythosHint || 'Nada fora do comum aqui.') }];
+
+    const lines = baseLines.concat(extraLines);
+    const hasUnsolvedEnigma = obj.enigma && !hasId(obj.enigma.id);
+    if (obj.pythosHint) {
+      state.objective = obj.pythosHint;
+      updateHud();
+    }
+
+    state.activeDlg = {
+      obj,
+      lines,
+      idx: 0,
+      showEnigmaAtEnd: !!hasUnsolvedEnigma,
+      triggerFinale: !!obj.isFinale,
+    };
+
+    setHidden(dlgOverlay, false);
+    setHidden(dlgEnigma, true);
+    if (dlgChoices) {
+      dlgChoices.innerHTML = '';
+      setHidden(dlgChoices, true);
+    }
+    if (dlgNext) dlgNext.hidden = false;
+    if (enigmaFeedback) enigmaFeedback.textContent = '';
+
+    const first = lines[0];
+    showLine(first.speaker, first.text, obj.label);
+  }
+
+  function advanceDialogue() {
+    if (!state.activeDlg) return;
+    if (finishTypingNow()) return;
+
+    const d = state.activeDlg;
+    d.idx++;
+    if (d.idx < d.lines.length) {
+      const line = d.lines[d.idx];
+      showLine(line.speaker, line.text, d.obj.label);
+      return;
+    }
+    if (d.showEnigmaAtEnd && d.obj.enigma) {
+      d.showEnigmaAtEnd = false;
+      if (dlgNext) dlgNext.hidden = true;
+      setHidden(dlgEnigma, false);
+      if (enigmaPrompt) enigmaPrompt.textContent = d.obj.enigma.prompt || '';
+      if (enigmaInput) {
+        enigmaInput.value = '';
+        enigmaInput.focus();
+      }
+      playSfx('glitch');
+      return;
+    }
+    closeDialogue();
+  }
+
+  function submitEnigma() {
+    if (!state.activeDlg || !state.activeDlg.obj || !state.activeDlg.obj.enigma) return;
+    const en = state.activeDlg.obj.enigma;
+    const raw = (enigmaInput ? enigmaInput.value : '').trim().toUpperCase();
+    const expected = String(en.answer || '').trim().toUpperCase();
+    const alts = Array.isArray(en.altAnswers)
+      ? en.altAnswers.map(a => String(a).trim().toUpperCase())
+      : [];
+
+    if (!raw) {
+      if (enigmaFeedback) enigmaFeedback.textContent = 'Digite uma resposta.';
+      return;
+    }
+    if (raw === expected || alts.includes(raw)) {
+      markEnigmaSolved(en.id);
+      if (en.rewardClue) addClue(en.rewardClue);
+      if (enigmaFeedback) enigmaFeedback.textContent = '✓ Código aceito!';
+      setHidden(dlgEnigma, true);
+      if (dlgNext) dlgNext.hidden = false;
+      showLine('Sistema', en.successText || 'Enigma resolvido! Nova sala liberada.', 'DESBLOQUEADO');
+      if (en.id === 'ch1_reles_logicos' && !state.sharedChapters.includes('cap1')) {
+        state.checkpoint = { room: state.room, x: state.player.x, y: state.player.y };
+        setTimeout(() => openChapterShare('cap1', 'Capítulo 1 — Laboratório 01'), 1800);
+      } else if (en.id === 'ch2_assinatura_espelho' && !state.sharedChapters.includes('cap2')) {
+        state.checkpoint = { room: state.room, x: state.player.x, y: state.player.y };
+        setTimeout(() => openChapterShare('cap2', 'Capítulo 2 — Protocolo Espelho'), 1800);
+      }
+    } else {
+      playSfx('error');
+      triggerShake(0.24, 4);
+      if (enigmaFeedback) {
+        enigmaFeedback.textContent = en.hint ? `Acesso negado. ${en.hint}` : 'Acesso negado. Revise suas evidências no Dossiê.';
+      }
+    }
+  }
+
+  // Dossiê de 3 abas
+  function switchDossierTab(tabName) {
+    dossierTabButtons.forEach(btn => {
+      const active = btn.dataset.dossierTab === tabName;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (dossierPanelClues) setHidden(dossierPanelClues, tabName !== 'clues');
+    if (dossierPanelMap) setHidden(dossierPanelMap, tabName !== 'map');
+    if (dossierPanelNotes) setHidden(dossierPanelNotes, tabName !== 'notes');
+  }
+
+  function renderDossier() {
+    if (dossierClues) {
+      dossierClues.innerHTML = '';
+      if (state.clues.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = 'Nenhuma evidência coletada ainda. Investigue os objetos pelo campus.';
+        dossierClues.appendChild(li);
+      } else {
+        for (const c of state.clues) {
+          const li = document.createElement('li');
+          const strong = document.createElement('strong');
+          strong.textContent = c.title;
+          const span = document.createElement('span');
+          span.textContent = c.text;
+          li.appendChild(strong);
+          li.appendChild(span);
+          dossierClues.appendChild(li);
+        }
+      }
+    }
+
+    if (dossierMinimap) {
+      dossierMinimap.innerHTML = '';
+      for (const id of ROOM_ORDER) {
+        const r = ROOMS[id];
+        if (!r) continue;
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        const unlocked = state.unlockedRooms.includes(id);
+        const visited = state.visitedRooms.includes(id) || id === state.room;
+        cell.className = 'minimap-room'
+          + (state.room === id ? ' is-current' : '')
+          + (!unlocked ? ' is-locked' : '');
+        cell.textContent = unlocked ? (r.shortName || r.name || id) : '🔒 ???';
+        cell.addEventListener('click', () => {
+          if (!unlocked) {
+            playSfx('doorLocked');
+            triggerShake(0.2, 3);
+            if (window.CronicasAudioEngine) {
+              window.CronicasAudioEngine.showCaption('Área bloqueada — explore o local atual para descobrir como avançar.');
+            }
+            return;
+          }
+          if (visited && id !== state.room) {
+            enterRoom(id);
+            toggleDossier(false);
+          } else if (id !== state.room) {
+            playSfx('doorLocked');
+            if (window.CronicasAudioEngine) {
+              window.CronicasAudioEngine.showCaption('Abra fisicamente a porta para entrar nesta sala.');
+            }
+          }
+        });
+        dossierMinimap.appendChild(cell);
+      }
+    }
+    const mapVisitedEl = document.getElementById('map-visited-counter');
+    const mapEggsEl = document.getElementById('map-eggs-counter');
+    const mapLivesEl = document.getElementById('map-lives-counter');
+    if (mapVisitedEl) mapVisitedEl.textContent = `Salas visitadas: ${Math.min(ROOM_ORDER.length, Math.max(1, state.visitedRooms.length))}/${ROOM_ORDER.length}`;
+    if (mapEggsEl) mapEggsEl.textContent = `Easter Eggs: ${state.easterEggs.length}/${TOTAL_EGGS}`;
+    if (mapLivesEl) mapLivesEl.textContent = `Sobrevivências: ${state.survivals}`;
+
+    if (dossierNotes && document.activeElement !== dossierNotes) {
+      dossierNotes.value = state.notes || '';
+    }
+  }
+
+  function toggleDossier(forceState) {
+    if (!dossierOverlay) return;
+    const willOpen = typeof forceState === 'boolean' ? forceState : isHidden(dossierOverlay);
+    setHidden(dossierOverlay, !willOpen);
+    if (willOpen) {
+      renderDossier();
+      playSfx('click');
+    }
+  }
+
+  function updateGenderUI() {
+    genderButtons.forEach(btn => {
+      const active = btn.dataset.gender === state.playerGender;
+      btn.classList.toggle('is-selected', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function openCharSelect() {
+    if (!charOverlay) return;
+    setHidden(charOverlay, false);
+    if (playerNameInput) playerNameInput.value = state.playerName || '';
+    updateGenderUI();
+  }
+
+  function confirmCharSelect() {
+    unlockAudio();
+    state.playerName = playerNameInput ? playerNameInput.value.trim().slice(0, 18) : '';
+    state.charSelected = true;
+    setHidden(charOverlay, true);
+    updateHud();
+    saveProgress();
+    playSfx('unlock');
+    triggerEntryNarration(currentRoom());
+  }
+
+  // Eventos
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!state.charSelected && !isHidden(charOverlay)) return;
+    if (state.activeDlg || !isHidden(dossierOverlay) || !isHidden(completionOverlay)) return;
+    unlockAudio();
+    const pt = clientToLogical(e.clientX, e.clientY);
+    const room = currentRoom();
+    const hit = findObjectAt(room, pt.x, pt.y);
+    if (hit) {
+      navigateTo(hit.x + hit.w / 2, hit.y + hit.h + 6, hit);
+    } else {
+      navigateTo(pt.x, pt.y, null);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (state.activeDlg || !isHidden(dossierOverlay)) {
+      state.hoveredObjId = null;
+      return;
+    }
+    const pt = clientToLogical(e.clientX, e.clientY);
+    const hit = findObjectAt(currentRoom(), pt.x, pt.y);
+    state.hoveredObjId = hit ? hit.id : null;
+    canvas.style.cursor = hit ? 'pointer' : 'crosshair';
+  });
+
+  if (dlgNext) dlgNext.addEventListener('click', advanceDialogue);
+  if (dlgClose) dlgClose.addEventListener('click', closeDialogue);
+  if (enigmaSubmit) enigmaSubmit.addEventListener('click', submitEnigma);
+  if (enigmaInput) {
+    enigmaInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitEnigma();
+      }
+    });
+  }
+
+  if (btnDossierDesktop) btnDossierDesktop.addEventListener('click', () => toggleDossier());
+  if (btnDossierMobile) btnDossierMobile.addEventListener('click', () => toggleDossier());
+  if (dossierClose) dossierClose.addEventListener('click', () => toggleDossier(false));
+  dossierTabButtons.forEach(btn => {
+    btn.addEventListener('click', () => switchDossierTab(btn.dataset.dossierTab));
+  });
+  if (dossierNotes) {
+    dossierNotes.addEventListener('input', () => {
+      state.notes = dossierNotes.value;
+      saveProgress();
+    });
+  }
+
+  if (btnAudio) {
+    btnAudio.addEventListener('click', () => {
+      unlockAudio();
+      state.audioEnabled = !state.audioEnabled;
+      btnAudio.textContent = state.audioEnabled ? '🔊' : '🔇';
+      if (window.CronicasSound) window.CronicasSound.setMuted(!state.audioEnabled);
+    });
+  }
+
+  if (volumeSlider) {
+    volumeSlider.addEventListener('input', () => {
+      const v = Math.max(0, Math.min(1, Number(volumeSlider.value) / 100));
+      if (window.CronicasSound) window.CronicasSound.setVolume(v);
+    });
+  }
+
+  if (btnFullscreen) {
+    btnFullscreen.addEventListener('click', () => {
+      const target = gameFrame || gameShell || document.documentElement;
+      if (!document.fullscreenElement && target.requestFullscreen) {
+        target.requestFullscreen().catch(() => {});
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+  }
+
+  if (btnChangeChar) btnChangeChar.addEventListener('click', openCharSelect);
+  genderButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.playerGender = btn.dataset.gender === 'female' ? 'female' : 'male';
+      updateGenderUI();
+      playVoiceBlip('player', state.playerGender === 'female' ? 79 : 65);
+    });
+  });
+  if (btnStartGame) btnStartGame.addEventListener('click', confirmCharSelect);
+
+  if (btnCompReplay) {
+    btnCompReplay.addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      location.reload();
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const typingInInput = document.activeElement && (
+      document.activeElement.tagName === 'INPUT' ||
+      document.activeElement.tagName === 'TEXTAREA'
+    );
+    if (e.key === 'Escape') {
+      if (!isHidden(dossierOverlay)) {
+        toggleDossier(false);
+        return;
+      }
+      if (state.activeDlg) {
+        closeDialogue();
+        return;
+      }
+    }
+    if (typingInInput) return;
+    if (e.key === 'Tab' || e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      toggleDossier();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      if (state.activeDlg && isHidden(dlgEnigma)) {
+        e.preventDefault();
+        advanceDialogue();
+      }
+    }
+  });
+
+  // Loop
+  let lastTs = performance.now();
+
+  function update(dt) {
+    state.time += dt;
+    if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+
+    if (state.path.length > 0 && state.pathIndex < state.path.length) {
+      const target = state.path[state.pathIndex];
+      const dx = target.x - state.player.x;
+      const dy = target.y - state.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 3.5) {
+        state.player.x = target.x;
+        state.player.y = target.y;
+        state.pathIndex++;
+        if (state.pathIndex >= state.path.length) {
+          state.path = [];
+          state.pathIndex = 0;
+          state.player.isMoving = false;
+          if (state.pendingInteract) {
+            const obj = state.pendingInteract;
+            state.pendingInteract = null;
+            openObjectDialogue(obj);
+          }
+        }
+      } else {
+        const step = Math.min(dist, PLAYER_SPEED * dt);
+        state.player.x += (dx / dist) * step;
+        state.player.y += (dy / dist) * step;
+        state.player.facing = dx >= -0.2 ? 1 : -1;
+        state.player.walkPhase += dt * 11;
+        state.player.isMoving = true;
+        state.stepTimer -= dt;
+        if (state.stepTimer <= 0) {
+          playSfx('step');
+          state.stepTimer = 0.28;
+        }
+      }
+    } else {
+      state.player.isMoving = false;
+    }
+
+    // Tique-taque sutil perto do relógio do corredor
+    if (state.room === 'corridor' && !state.activeDlg) {
+      const clockObj = (currentRoom().objects || []).find(o => o.id === 'corridor_clock');
+      if (clockObj && Math.hypot(state.player.x - clockObj.x, state.player.y - clockObj.y) < 90) {
+        state.clockTimer -= dt;
+        if (state.clockTimer <= 0) {
+          playSfx('clockTick');
+          state.clockTimer = 1.0;
+        }
+      }
+    }
+
+    if (state.targetMarker) {
+      state.targetMarker.alpha = Math.max(0, state.targetMarker.alpha - dt * 0.65);
+      if (state.targetMarker.alpha <= 0.02) state.targetMarker = null;
+    }
+
+    if (!isHidden(charOverlay) && window.CronicasArt && window.CronicasArt.drawCharPreview) {
+      if (previewMale) window.CronicasArt.drawCharPreview(previewMale, 'male', state.time);
+      if (previewFemale) window.CronicasArt.drawCharPreview(previewFemale, 'female', state.time);
+    }
+  }
+
+  function render() {
+    const room = currentRoom();
+    if (!room) return;
+    let sx = 0;
+    let sy = 0;
+    if (state.shakeTime > 0) {
+      sx = (Math.random() - 0.5) * 2 * state.shakeMag;
+      sy = (Math.random() - 0.5) * 2 * state.shakeMag;
+    }
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, sx * RENDER_SCALE, sy * RENDER_SCALE);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.clearRect(-10, -10, W + 20, H + 20);
+
+    if (window.CronicasArt && window.CronicasArt.drawRoomBackground) {
+      window.CronicasArt.drawRoomBackground(ctx, room, W, H, state.time);
+    }
+
+    if (state.path.length > 0 && window.CronicasPath && window.CronicasPath.drawPathBreadcrumbs) {
+      window.CronicasPath.drawPathBreadcrumbs(ctx, state.path, state.pathIndex, state.time);
+    }
+
+    if (state.targetMarker && window.CronicasArt && window.CronicasArt.drawTargetMarker) {
+      window.CronicasArt.drawTargetMarker(ctx, state.targetMarker, state.time);
+    }
+
+    const nextObj = computeNextStepObject(room);
+    if (Array.isArray(room.objects)) {
+      for (const obj of room.objects) {
+        if (obj.type === 'npc' && String(obj.id).includes('pythos')) {
+          const px = obj.x + obj.w / 2;
+          const py = obj.y + obj.h / 2;
+          if (window.CronicasArt && window.CronicasArt.drawPythos) {
+            window.CronicasArt.drawPythos(ctx, pythosImg, pythosImgLoaded, px, py, state.time, '');
+          }
+        }
+        const isHovered = state.hoveredObjId === obj.id;
+        const isNext = nextObj && nextObj.id === obj.id;
+        const near = Math.hypot(state.player.x - (obj.x + obj.w / 2), state.player.y - (obj.y + obj.h / 2)) < 58;
+        if (window.CronicasArt && window.CronicasArt.drawInteractiveHighlight) {
+          const unlocked = obj.type === 'door' ? isDoorUnlocked(obj) : isObjectUnlocked(obj);
+          window.CronicasArt.drawInteractiveHighlight(
+            ctx,
+            Object.assign({}, obj, { locked: !unlocked }),
+            isHovered || near,
+            isNext,
+            state.time
+          );
+        }
+      }
+    }
+
+    if (window.CronicasArt && window.CronicasArt.drawPlayer) {
+      window.CronicasArt.drawPlayer(
+        ctx,
+        state.player.x,
+        state.player.y,
+        state.playerGender,
+        state.player.facing,
+        state.player.walkPhase,
+        state.player.isMoving
+      );
+    }
+
+    if (window.CronicasArt && window.CronicasArt.drawParticles) {
+      window.CronicasArt.drawParticles(ctx, room.id || state.room, W, H, state.time);
+    }
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ── Fases 1.3, 2 e 3: Armadilhas, Quiz de Sobrevivência, Compartilhamento e Beta ──
+  const trapOverlay = document.getElementById('trap-overlay');
+  const trapTitle = document.getElementById('trap-title');
+  const trapMessage = document.getElementById('trap-message');
+  const trapEasterEgg = document.getElementById('trap-easter-egg');
+  const btnStartQuiz = document.getElementById('btn-start-quiz');
+
+  const quizOverlay = document.getElementById('quiz-overlay');
+  const quizProgress = document.getElementById('quiz-progress');
+  const quizQuestion = document.getElementById('quiz-question');
+  const quizOptions = document.getElementById('quiz-options');
+  const quizComment = document.getElementById('quiz-comment');
+  const btnQuizNext = document.getElementById('btn-quiz-next');
+
+  const chapterShareOverlay = document.getElementById('chapter-share-overlay');
+  const shareSummary = document.getElementById('share-summary');
+  const btnCopyChapterResult = document.getElementById('btn-copy-chapter-result');
+  const btnChapterContinue = document.getElementById('btn-chapter-continue');
+
+  const btnSilentMode = document.getElementById('btn-silent-mode');
+  const betaWelcomeOverlay = document.getElementById('beta-welcome-overlay');
+  const btnBetaStart = document.getElementById('btn-beta-start');
+  const btnBetaFeedback = document.getElementById('btn-beta-feedback');
+  const feedbackOverlay = document.getElementById('feedback-overlay');
+  const feedbackCategory = document.getElementById('feedback-category');
+  const feedbackText = document.getElementById('feedback-text');
+  const feedbackContext = document.getElementById('feedback-context');
+  const feedbackStatus = document.getElementById('feedback-status');
+  const feedbackClose = document.getElementById('feedback-close');
+  const btnFeedbackSend = document.getElementById('btn-feedback-send');
+  const btnFeedbackWhatsapp = document.getElementById('btn-feedback-whatsapp');
+
+  function buildShareText(chapterLabel) {
+    const elapsed = formatDuration(Date.now() - (state.startedAt || Date.now()));
+    const cluePct = Math.min(100, Math.round((state.clues.length / 10) * 100));
+    return [
+      `🐍 Crônicas do IFJC — ${chapterLabel}`,
+      `⏱️ Tempo: ${elapsed}`,
+      `🔎 Pistas: ${cluePct}%`,
+      `🥚 Easter Eggs: ${state.easterEggs.length}/${TOTAL_EGGS}`,
+      `❤️ Sobrevivências em armadilhas: ${state.survivals}`,
+    ].join('\n');
+  }
+
+  function openChapterShare(chapterKey, chapterLabel) {
+    if (!chapterShareOverlay) return;
+    if (!state.sharedChapters.includes(chapterKey)) {
+      state.sharedChapters.push(chapterKey);
+      saveProgress();
+    }
+    if (shareSummary) shareSummary.textContent = buildShareText(chapterLabel);
+    setHidden(chapterShareOverlay, false);
+  }
+
+  function triggerTrap(trap) {
+    if (!trap) return;
+    state.activeTrap = trap;
+    triggerShake(0.35, 6);
+    playSfx(trap.sfx || 'glitch');
+    if (window.CronicasAudioEngine) window.CronicasAudioEngine.showCaption('[Armadilha ativada]');
+    if (trapTitle) trapTitle.textContent = trap.deathTitle || 'ARMADILHA ATIVADA';
+    if (trapMessage) trapMessage.textContent = trap.deathMessage || '';
+    if (trapEasterEgg) trapEasterEgg.textContent = trap.easterEgg || '';
+    setHidden(trapOverlay, false);
+  }
+
+  function startSurvivalQuiz() {
+    setHidden(trapOverlay, true);
+    const bank = Array.isArray(window.SURVIVAL_QUIZ_BANK) ? window.SURVIVAL_QUIZ_BANK.slice() : [];
+    for (let i = bank.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bank[i], bank[j]] = [bank[j], bank[i]];
+    }
+    const questions = bank.slice(0, 5);
+    if (questions.length === 0) {
+      setHidden(quizOverlay, true);
+      return;
+    }
+    state.quizState = { questions, idx: 0, correct: 0, answered: false, savedPos: { room: state.room, x: state.player.x, y: state.player.y } };
+    setHidden(quizOverlay, false);
+    renderQuizQuestion();
+  }
+
+  function renderQuizQuestion() {
+    const q = state.quizState;
+    if (!q) return;
+    const item = q.questions[q.idx];
+    if (quizProgress) quizProgress.textContent = `Pergunta ${q.idx + 1}/${q.questions.length} • Acertos: ${q.correct}`;
+    if (quizQuestion) quizQuestion.textContent = item.question;
+    if (quizComment) quizComment.textContent = '';
+    if (btnQuizNext) {
+      btnQuizNext.textContent = 'Próxima';
+      btnQuizNext.hidden = true;
+    }
+    q.answered = false;
+    if (quizOptions) {
+      quizOptions.innerHTML = '';
+      item.options.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn';
+        b.textContent = opt;
+        b.addEventListener('click', () => {
+          if (q.answered) return;
+          q.answered = true;
+          const ok = i === item.correctIndex;
+          if (ok) { q.correct++; playSfx('success'); }
+          else { playSfx('error'); triggerShake(0.2, 4); }
+          if (quizComment) quizComment.textContent = (ok ? '✓ ' : '✕ ') + (item.pythosComment || '');
+          Array.from(quizOptions.children).forEach((el, idx) => {
+            el.disabled = true;
+            if (idx === item.correctIndex) el.style.borderColor = '#10b981';
+          });
+          if (btnQuizNext) {
+            btnQuizNext.textContent = q.idx + 1 < q.questions.length ? 'Próxima ▶' : 'Ver Resultado';
+            btnQuizNext.hidden = false;
+          }
+        });
+        quizOptions.appendChild(b);
+      });
+    }
+  }
+
+  if (btnStartQuiz) btnStartQuiz.addEventListener('click', startSurvivalQuiz);
+  if (btnQuizNext) {
+    btnQuizNext.addEventListener('click', () => {
+      const q = state.quizState;
+      if (!q) return;
+      if (q.idx + 1 < q.questions.length) {
+        q.idx++;
+        renderQuizQuestion();
+      } else {
+        setHidden(quizOverlay, true);
+        if (q.correct >= 3) {
+          state.survivals++;
+          saveProgress();
+          updateHud();
+          if (window.CronicasAudioEngine) window.CronicasAudioEngine.showCaption(`Sobreviveu! (${q.correct}/${q.questions.length} acertos)`);
+        } else {
+          const cp = state.checkpoint || { room: 'campus', x: 112, y: 168 };
+          enterRoom(cp.room, cp.x, cp.y);
+          if (window.CronicasAudioEngine) window.CronicasAudioEngine.showCaption(`Voltou ao checkpoint (${q.correct}/${q.questions.length} acertos).`);
+        }
+        state.quizState = null;
+      }
+    });
+  }
+
+  if (btnCopyChapterResult) {
+    btnCopyChapterResult.addEventListener('click', () => {
+      const txt = shareSummary ? shareSummary.textContent : '';
+      if (navigator.clipboard && txt) navigator.clipboard.writeText(txt).catch(() => {});
+      btnCopyChapterResult.textContent = '✓ Copiado!';
+      setTimeout(() => { btnCopyChapterResult.textContent = 'Copiar Resultado'; }, 1800);
+    });
+  }
+  if (btnChapterContinue) {
+    btnChapterContinue.addEventListener('click', () => {
+      setHidden(chapterShareOverlay, true);
+      triggerEntryNarration(currentRoom());
+    });
+  }
+
+  if (btnSilentMode) {
+    btnSilentMode.addEventListener('click', () => {
+      unlockAudio();
+      state.silentMode = !state.silentMode;
+      btnSilentMode.classList.toggle('is-active', state.silentMode);
+      if (window.CronicasAudioEngine) {
+        window.CronicasAudioEngine.setSilentMode(state.silentMode);
+        window.CronicasAudioEngine.showCaption(state.silentMode ? '[Modo Silencioso ativado — legendas ON]' : '[Áudio reativado]');
+      }
+    });
+  }
+
+  function injectTrapsIntoRooms() {
+    const traps = Array.isArray(window.TRAPS_DATA) ? window.TRAPS_DATA : [];
+    const trapCoords = {
+      campus: { x: 400, y: 196 },
+      corridor: { x: 402, y: 190 },
+      lab01: { x: 406, y: 186 },
+      server: { x: 396, y: 196 },
+      gallery: { x: 396, y: 192 },
+    };
+    traps.forEach(t => {
+      const r = ROOMS[t.room];
+      const pos = trapCoords[t.room];
+      if (!r || !pos || !Array.isArray(r.objects)) return;
+      if (r.objects.some(o => o.id === t.id)) return;
+      r.objects.push({
+        id: t.id,
+        type: 'trap',
+        x: pos.x,
+        y: pos.y,
+        w: 24,
+        h: 22,
+        label: t.objectName,
+        icon: '⚠️',
+        trapData: t,
+      });
+    });
+  }
+
+  function openFeedbackModal() {
+    if (!feedbackOverlay) return;
+    const cap = state.room === 'campus' ? 'Prólogo' : (state.room === 'lab01' ? 'Cap. 1' : 'Cap. 2');
+    const dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+    if (feedbackContext) feedbackContext.textContent = `${cap} • ${state.room} • ${dev}`;
+    if (feedbackStatus) feedbackStatus.textContent = '';
+    setHidden(feedbackOverlay, false);
+  }
+  if (btnBetaFeedback) btnBetaFeedback.addEventListener('click', openFeedbackModal);
+  if (feedbackClose) feedbackClose.addEventListener('click', () => setHidden(feedbackOverlay, true));
+  if (btnFeedbackSend) {
+    btnFeedbackSend.addEventListener('click', async () => {
+      const dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+      const body = {
+        capitulo: state.room === 'campus' ? 0 : (state.room === 'lab01' ? 1 : 2),
+        sala_atual: state.room,
+        dispositivo: dev,
+        categoria: feedbackCategory ? feedbackCategory.value : 'Sugestão',
+        mensagem: feedbackText ? feedbackText.value.trim() : '',
+      };
+      try {
+        await fetch('/api/cronicas/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (feedbackStatus) feedbackStatus.textContent = '✓ Feedback enviado!';
+      } catch (_) {
+        if (feedbackStatus) feedbackStatus.textContent = 'Sem rede — use "Copiar resumo para WhatsApp".';
+      }
+    });
+  }
+  if (btnFeedbackWhatsapp) {
+    btnFeedbackWhatsapp.addEventListener('click', () => {
+      const txt = `[Beta Crônicas IFJC]\nSala: ${state.room}\nCategoria: ${feedbackCategory ? feedbackCategory.value : ''}\n${feedbackText ? feedbackText.value.trim() : ''}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      if (feedbackStatus) feedbackStatus.textContent = '✓ Resumo copiado para WhatsApp!';
+    });
+  }
+
+  if (btnBetaStart) {
+    btnBetaStart.addEventListener('click', () => {
+      state.betaWelcomeSeen = true;
+      setHidden(betaWelcomeOverlay, true);
+      saveProgress();
+      if (!state.charSelected) openCharSelect();
+    });
+  }
+
+  async function init() {
+    injectTrapsIntoRooms();
+    await loadProgress();
+    switchDossierTab('clues');
+    updateBgmMode(state.room);
+    updateHud();
+    const isBeta = new URLSearchParams(window.location.search).get('beta') === '1';
+    if (isBeta && !state.betaWelcomeSeen && betaWelcomeOverlay) {
+      setHidden(betaWelcomeOverlay, false);
+      setHidden(charOverlay, true);
+    } else if (!state.charSelected) {
+      openCharSelect();
+    } else {
+      setHidden(charOverlay, true);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  init();
+})();

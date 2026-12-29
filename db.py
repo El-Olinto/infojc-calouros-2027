@@ -397,6 +397,20 @@ def init_db() -> None:
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_story_player ON story_progress (player_key)"
         )
         cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS cronicas_progress (
+                player_key TEXT PRIMARY KEY,
+                capitulo INTEGER NOT NULL DEFAULT 1,
+                sala_atual TEXT NOT NULL DEFAULT '',
+                pos_x REAL NOT NULL DEFAULT 0,
+                pos_y REAL NOT NULL DEFAULT 0,
+                pistas TEXT NOT NULL DEFAULT '[]',
+                enigmas_resolvidos TEXT NOT NULL DEFAULT '[]',
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        cur.execute(
             "CREATE INDEX IF NOT EXISTS idx_used_game_nonces_ts ON used_game_nonces (created_ts)"
         )
 
@@ -1906,3 +1920,86 @@ def consume_game_nonce(nonce: str, game: str = "") -> bool:
         return ok
     finally:
         conn.close()
+
+
+def _parse_cronicas_json_list(raw: Any) -> list[Any]:
+    if isinstance(raw, list):
+        return raw
+    try:
+        val = json.loads(raw or "[]")
+        return val if isinstance(val, list) else []
+    except Exception:
+        return []
+
+
+def get_cronicas_progress(player_key: str) -> dict[str, Any] | None:
+    key = (player_key or "").strip()
+    if not key:
+        return None
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT player_key, capitulo, sala_atual, pos_x, pos_y, pistas, enigmas_resolvidos, updated_at
+            FROM cronicas_progress
+            WHERE player_key = {_ph(1)}
+            LIMIT 1
+            """,
+            (key,),
+        )
+        row = _fetch_one(cur)
+        if not row:
+            return None
+        return {
+            "player_key": row["player_key"],
+            "capitulo": int(row["capitulo"] or 1),
+            "sala_atual": str(row["sala_atual"] or ""),
+            "pos_x": float(row["pos_x"] or 0),
+            "pos_y": float(row["pos_y"] or 0),
+            "pistas": _parse_cronicas_json_list(row.get("pistas")),
+            "enigmas_resolvidos": _parse_cronicas_json_list(row.get("enigmas_resolvidos")),
+            "updated_at": str(row["updated_at"]) if row.get("updated_at") is not None else "",
+        }
+    finally:
+        conn.close()
+
+
+def save_cronicas_progress(player_key: str, data: dict[str, Any]) -> dict[str, Any]:
+    key = (player_key or "").strip()
+    if not key:
+        raise ValueError("player_key is required")
+    capitulo = int(data.get("capitulo") or 1)
+    sala_atual = str(data.get("sala_atual") or "")
+    pos_x = float(data.get("pos_x") or 0)
+    pos_y = float(data.get("pos_y") or 0)
+    pistas_json = json.dumps(data.get("pistas") if isinstance(data.get("pistas"), list) else [], ensure_ascii=False)
+    enigmas_json = json.dumps(
+        data.get("enigmas_resolvidos") if isinstance(data.get("enigmas_resolvidos"), list) else [],
+        ensure_ascii=False,
+    )
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            INSERT INTO cronicas_progress (
+                player_key, capitulo, sala_atual, pos_x, pos_y, pistas, enigmas_resolvidos, updated_at
+            )
+            VALUES ({_ph(7)}, CURRENT_TIMESTAMP)
+            ON CONFLICT (player_key) DO UPDATE SET
+                capitulo = EXCLUDED.capitulo,
+                sala_atual = EXCLUDED.sala_atual,
+                pos_x = EXCLUDED.pos_x,
+                pos_y = EXCLUDED.pos_y,
+                pistas = EXCLUDED.pistas,
+                enigmas_resolvidos = EXCLUDED.enigmas_resolvidos,
+                updated_at = CURRENT_TIMESTAMP
+            """,
+            (key, capitulo, sala_atual, pos_x, pos_y, pistas_json, enigmas_json),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return get_cronicas_progress(key) or {}
