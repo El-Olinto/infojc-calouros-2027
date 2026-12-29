@@ -47,7 +47,7 @@
   let volume = DEFAULT_VOLUME;
   let muted = false;
   let silentMode = false;
-  let speechEnabled = true;
+  let speechEnabled = false; // Narração TTS desligada por padrão (foco em SFX + interação visual)
   let speechSpeed = 1.5; // Velocidade padrão 1.5x (ajustável pelo usuário)
 
   // Nós Web Audio

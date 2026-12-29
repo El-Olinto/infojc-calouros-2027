@@ -502,16 +502,49 @@
     state.isTyping = false;
   }
 
+  const dlgAvatarWrap = document.getElementById('dlg-avatar-wrap');
+  const dlgAvatarImg = document.getElementById('dlg-avatar-img');
+  const dlgAvatarBadge = document.getElementById('dlg-avatar-badge');
+
+  function updateDialogueAvatar(speaker) {
+    if (!dlgAvatarWrap) return;
+    const raw = String(speaker || '').toLowerCase();
+    const isPythos = raw.includes('pythos') || raw.includes('cobra');
+    dlgAvatarWrap.classList.toggle('is-pythos', isPythos);
+    if (isPythos && dlgAvatarImg) {
+      dlgAvatarImg.src = 'assets/pythos-snake.png';
+      dlgAvatarImg.classList.remove('hidden');
+      if (dlgAvatarBadge) dlgAvatarBadge.classList.add('hidden');
+      return;
+    }
+    if (dlgAvatarImg) dlgAvatarImg.classList.add('hidden');
+    if (dlgAvatarBadge) {
+      dlgAvatarBadge.classList.remove('hidden');
+      if (raw.includes('narrador')) dlgAvatarBadge.textContent = '📖';
+      else if (raw.includes('terminal') || raw.includes('console')) dlgAvatarBadge.textContent = '💻';
+      else if (raw.includes('sistema') || raw.includes('painel')) dlgAvatarBadge.textContent = '⚙️';
+      else if (raw.includes('oráculo') || raw.includes('oraculo')) dlgAvatarBadge.textContent = '🔮';
+      else if (raw.includes('comissão') || raw.includes('comissao')) dlgAvatarBadge.textContent = '🥚';
+      else if (raw.includes('2030') || raw.includes('cápsula') || raw.includes('capsula')) dlgAvatarBadge.textContent = '✨';
+      else if (raw.includes('alfa') || raw.includes('beta') || raw.includes('gama')) dlgAvatarBadge.textContent = '⚡';
+      else dlgAvatarBadge.textContent = state.playerGender === 'female' ? '🕵️‍♀️' : '🕵️';
+    }
+  }
+
   function showLine(speaker, text, tag) {
     clearTyping();
+    if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.stopSpeech === 'function') {
+      window.CronicasAudioEngine.stopSpeech();
+    }
     const displaySpeaker = speaker || 'Narrador';
     if (dlgSpeaker) dlgSpeaker.textContent = displaySpeaker;
     if (dlgTag) dlgTag.textContent = tag || currentRoom().name || '';
+    updateDialogueAvatar(displaySpeaker);
     state.fullLineText = String(text || '');
     if (!dlgBody) return;
     dlgBody.textContent = '';
-    if (!state.silentMode && state.audioEnabled && window.CronicasAudioEngine && typeof window.CronicasAudioEngine.speak === 'function') {
-      window.CronicasAudioEngine.speak(displaySpeaker, state.fullLineText);
+    if (!state.silentMode && state.audioEnabled && window.CronicasVoices && typeof window.CronicasVoices.playSpeakBurst === 'function') {
+      window.CronicasVoices.playSpeakBurst(displaySpeaker, state.fullLineText, state.playerGender);
     }
     state.isTyping = true;
     let i = 0;
@@ -560,6 +593,9 @@
   function closeDialogue() {
     const shouldFinish = state.activeDlg && state.activeDlg.triggerFinale;
     clearTyping();
+    if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.stopSpeech === 'function') {
+      window.CronicasAudioEngine.stopSpeech();
+    }
     state.activeDlg = null;
     setHidden(dlgOverlay, true);
     setHidden(dlgEnigma, true);
@@ -894,7 +930,7 @@
 
   if (btnFullscreen) {
     btnFullscreen.addEventListener('click', () => {
-      const target = gameFrame || gameShell || document.documentElement;
+      const target = gameShell || document.documentElement;
       if (!document.fullscreenElement && target.requestFullscreen) {
         target.requestFullscreen().catch(() => {});
       } else if (document.exitFullscreen) {
@@ -1238,12 +1274,9 @@
     btnQuizNext.addEventListener('click', () => {
       const q = state.quizState;
       if (!q) return;
-      if (q.idx + 1 < q.questions.length) {
-        q.idx++;
-        renderQuizQuestion();
-      } else {
+      if (q.showingVerdict) {
         setHidden(quizOverlay, true);
-        if (q.correct >= 3) {
+        if (q.passed) {
           state.survivals++;
           saveProgress();
           updateHud();
@@ -1254,6 +1287,30 @@
           if (window.CronicasAudioEngine) window.CronicasAudioEngine.showCaption(`Voltou ao checkpoint (${q.correct}/${q.questions.length} acertos).`);
         }
         state.quizState = null;
+        return;
+      }
+      if (q.idx + 1 < q.questions.length) {
+        q.idx++;
+        renderQuizQuestion();
+      } else {
+        q.showingVerdict = true;
+        q.passed = q.correct >= 3;
+        if (quizOptions) quizOptions.innerHTML = '';
+        if (quizProgress) quizProgress.textContent = `VEREDITO FINAL — ${q.correct}/${q.questions.length} acertos`;
+        if (quizQuestion) {
+          quizQuestion.textContent = q.passed
+            ? '✅ SOBREVIVEU! Você continua exatamente de onde parou.'
+            : '❌ DERROTADO! Você voltará ao último checkpoint salvo.';
+          quizQuestion.className = q.passed ? 'quiz-verdict-ok' : 'quiz-verdict-fail';
+        }
+        if (quizComment) {
+          quizComment.textContent = q.passed
+            ? 'Pythos sibila: "Impressivo... por enquanto você escapou."'
+            : 'Pythos sibila: "Volte ao checkpoint e pense melhor da próxima vez."';
+        }
+        btnQuizNext.textContent = q.passed ? 'Continuar de onde parei ▶' : 'Voltar ao checkpoint ↺';
+        btnQuizNext.hidden = false;
+        playSfx(q.passed ? 'success' : 'error');
       }
     });
   }
