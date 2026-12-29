@@ -854,14 +854,14 @@ html, body {
 }
 
 .dlg-avatar-wrap.is-archetype {
-  width: 34%;
-  max-width: 210px;
-  bottom: calc(100% - 10px);
-  border-radius: 16px;
-  border: 2px solid rgba(230, 182, 65, 0.75);
-  background: rgba(9, 26, 61, 0.9);
-  padding: 6px;
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.5)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.8));
+  width: 60%;
+  max-width: 360px;
+  bottom: calc(100% - 26px);
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.52)) drop-shadow(0 12px 26px rgba(0, 0, 0, 0.8));
 }
 
 .dlg-avatar-wrap.is-talking {

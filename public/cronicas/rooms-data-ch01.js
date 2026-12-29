@@ -219,7 +219,15 @@
           icon: '🚪',
           color: '#34d399',
           requires: ['c0_pythos_intro', 'c0_prefixo', 'c0_numero_porta'],
-          pythosHint: 'A fechadura espera os registros do pátio no seu Dossiê.',
+          pythosHint: 'Terminal da porta travado! Combine o prefixo e o número das pistas no Dossiê e digite a chave aqui.',
+          enigma: {
+            id: 'ch0_porta_corredor',
+            prompt: 'TERMINAL DA PORTA 01 — Digite o código de acesso (prefixo + número descobertos no pátio):',
+            answer: 'INFO27',
+            altAnswers: ['info27', 'INFO 27'],
+            hint: 'Junte o prefixo da placa do portão com o número calculado no caderno da chuva.',
+            successText: 'Chave aceita! A trava do Corredor Principal se abriu.',
+          },
           dialogue: [
             {
               speaker: 'Pythos',

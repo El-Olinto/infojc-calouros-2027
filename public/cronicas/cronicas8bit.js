@@ -508,18 +508,18 @@
   const dlgAvatarBadge = document.getElementById('dlg-avatar-badge');
 
   const ARCHETYPE_GIFS = {
-    oraculo: '../assets/avatars/visionario_anim.gif',
-    narrador: '../assets/avatars/estrategista_anim.gif',
-    comissao: '../assets/avatars/criativo_madrugada_anim.gif',
-    alfa: '../assets/avatars/mente_analitica_anim.gif',
-    beta: '../assets/avatars/resolvedor_bo_anim.gif',
-    gama: '../assets/avatars/guardiao_empatico_anim.gif',
-    '2030': '../assets/avatars/diplomata_anim.gif',
-    capsula: '../assets/avatars/curioso_sem_freio_anim.gif',
-    sistema: '../assets/avatars/perfeccionista_anim.gif',
-    terminal: '../assets/avatars/cafe_e_foco_anim.gif',
-    player_male: '../assets/avatars/curioso_sem_freio_anim.gif',
-    player_female: '../assets/avatars/comunicador_anim.gif',
+    oraculo: 'assets/avatars/visionario_anim.gif',
+    narrador: 'assets/avatars/estrategista_anim.gif',
+    comissao: 'assets/avatars/criativo_madrugada_anim.gif',
+    alfa: 'assets/avatars/mente_analitica_anim.gif',
+    beta: 'assets/avatars/resolvedor_bo_anim.gif',
+    gama: 'assets/avatars/guardiao_empatico_anim.gif',
+    '2030': 'assets/avatars/diplomata_anim.gif',
+    capsula: 'assets/avatars/curioso_sem_freio_anim.gif',
+    sistema: 'assets/avatars/perfeccionista_anim.gif',
+    terminal: 'assets/avatars/cafe_e_foco_anim.gif',
+    player_male: 'assets/avatars/curioso_sem_freio_anim.gif',
+    player_female: 'assets/avatars/comunicador_anim.gif',
   };
 
   function updateDialogueAvatar(speaker) {
@@ -530,7 +530,7 @@
 
     if (isPythos && dlgAvatarImg) {
       dlgAvatarWrap.classList.remove('is-archetype');
-      dlgAvatarImg.src = 'assets/pythos-snake.png';
+      dlgAvatarImg.src = 'assets/avatars/pythos_anim.gif';
       setHidden(dlgAvatarImg, false);
       if (dlgAvatarBadge) {
         dlgAvatarBadge.textContent = '';
@@ -635,6 +635,9 @@
 
   function closeDialogue() {
     const shouldFinish = state.activeDlg && state.activeDlg.triggerFinale;
+    const enterDoor = state.activeDlg && state.activeDlg.enterDoorAfterSolve;
+    const doorObj = state.activeDlg && state.activeDlg.obj;
+    const doorSolved = enterDoor && doorObj && doorObj.enigma && hasId(doorObj.enigma.id);
     clearTyping();
     if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.stopSpeech === 'function') {
       window.CronicasAudioEngine.stopSpeech();
@@ -648,6 +651,9 @@
     }
     if (enigmaFeedback) enigmaFeedback.textContent = '';
     if (shouldFinish) openCompletionScreen();
+    else if (doorSolved) {
+      enterRoom(enterDoor.room, enterDoor.x, enterDoor.y);
+    }
   }
 
   function openObjectDialogue(obj) {
@@ -673,6 +679,26 @@
 
     if (obj.type === 'trap' && obj.trapData) {
       triggerTrap(obj.trapData);
+      return;
+    }
+
+    if (obj.type === 'door' && obj.enigma && !hasId(obj.enigma.id)) {
+      const lines = Array.isArray(obj.dialogue) && obj.dialogue.length > 0
+        ? obj.dialogue.slice()
+        : [{ speaker: 'Sistema', text: obj.pythosHint || 'Digite o código de acesso para destrancar esta porta.' }];
+      state.activeDlg = {
+        obj,
+        lines,
+        idx: 0,
+        showEnigmaAtEnd: true,
+        enterDoorAfterSolve: obj.targetRoom ? { room: obj.targetRoom, x: obj.spawnX, y: obj.spawnY } : null,
+      };
+      setHidden(dlgOverlay, false);
+      setHidden(dlgEnigma, true);
+      if (dlgChoices) { dlgChoices.innerHTML = ''; setHidden(dlgChoices, true); }
+      if (dlgNext) dlgNext.hidden = false;
+      if (enigmaFeedback) enigmaFeedback.textContent = '';
+      showLine(lines[0].speaker, lines[0].text, obj.label);
       return;
     }
 
