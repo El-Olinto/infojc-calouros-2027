@@ -1610,7 +1610,7 @@ def arcade_page():
 
 
 BRT = timezone(timedelta(hours=-3))
-CRONICAS_RELEASE_AT = datetime(2027, 2, 1, 8, 0, 0, tzinfo=BRT)
+CRONICAS_RELEASE_AT = datetime(2027, 1, 2, 9, 0, 0, tzinfo=BRT)
 STORY_RELEASE_AT = CRONICAS_RELEASE_AT
 CRONICAS_FEEDBACK_LOG = BASE_DIR / "data" / "cronicas_beta_feedback.jsonl"
 

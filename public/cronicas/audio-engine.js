@@ -3,18 +3,18 @@
   'use strict';
 
   const STORAGE_KEY = 'cronicas_audio_engine_state';
-  const MASTER_BOOST = 1.5; // +50% ganho master
-  const DEFAULT_VOLUME = 0.7;
+  const MASTER_BOOST = 2.25; // +50% acima do boost anterior (alto e limpo com compressor)
+  const DEFAULT_VOLUME = 0.85;
   const DEFAULT_CAPTION_MS = 2400;
   const CLOCK_TICK_CAPTION_THROTTLE_MS = 900;
 
-  // Compressor dinâmico para manter o volume +50% limpo, sem distorção/clipping
+  // Compressor dinâmico para manter o volume alto e limpo, sem distorção/clipping
   const COMPRESSOR_CONFIG = Object.freeze({
-    threshold: -12,
-    knee: 18,
-    ratio: 8,
-    attack: 0.004,
-    release: 0.15,
+    threshold: -8,
+    knee: 20,
+    ratio: 4,
+    attack: 0.003,
+    release: 0.12,
   });
 
   // Perfis de voz PT-BR (Web Speech API)
@@ -48,6 +48,7 @@
   let muted = false;
   let silentMode = false;
   let speechEnabled = true;
+  let speechSpeed = 1.5; // Velocidade padrão 1.5x (ajustável pelo usuário)
 
   // Nós Web Audio
   let ctx = null;
@@ -86,6 +87,9 @@
       }
       if (typeof parsed.speechEnabled === 'boolean') {
         speechEnabled = parsed.speechEnabled;
+      }
+      if (typeof parsed.speechSpeed === 'number' && Number.isFinite(parsed.speechSpeed)) {
+        speechSpeed = Math.max(0.75, Math.min(2.5, parsed.speechSpeed));
       }
     } catch (_) {
       // Ignora erros de storage em modo privado/sandbox
@@ -525,6 +529,18 @@
     if (!speechEnabled) stopSpeech();
   }
 
+  function setSpeechSpeed(mult) {
+    const n = Number(mult);
+    if (!Number.isFinite(n)) return speechSpeed;
+    speechSpeed = Math.max(0.75, Math.min(2.5, n));
+    persistState();
+    return speechSpeed;
+  }
+
+  function getSpeechSpeed() {
+    return speechSpeed;
+  }
+
   function getSpeechEnabled() {
     return speechEnabled;
   }
@@ -554,7 +570,7 @@
 
       const utterance = new window.SpeechSynthesisUtterance(cleanText);
       utterance.lang = (voice && voice.lang) ? voice.lang : 'pt-BR';
-      utterance.rate = profile.rate;
+      utterance.rate = Math.max(0.5, Math.min(2.5, profile.rate * speechSpeed));
       utterance.pitch = profile.pitch;
       utterance.volume = isEffectivelyMuted() ? 0 : Math.min(1, volume * MASTER_BOOST);
       if (voice) utterance.voice = voice;
@@ -706,6 +722,8 @@
     stopSpeech,
     setSpeechEnabled,
     getSpeechEnabled,
+    setSpeechSpeed,
+    getSpeechSpeed,
     resolveArchetype,
     wrapCronicasSound,
     getState,

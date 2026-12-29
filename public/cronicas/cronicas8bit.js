@@ -1110,6 +1110,26 @@
   const btnChapterContinue = document.getElementById('btn-chapter-continue');
 
   const btnSilentMode = document.getElementById('btn-silent-mode');
+  const btnVoiceSpeed = document.getElementById('btn-voice-speed');
+  if (btnVoiceSpeed) {
+    const SPEEDS = [1.0, 1.25, 1.5, 2.0];
+    let speedIdx = 2; // padrão 1.5x
+    if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.getSpeechSpeed === 'function') {
+      const saved = window.CronicasAudioEngine.getSpeechSpeed();
+      const found = SPEEDS.indexOf(saved);
+      if (found >= 0) speedIdx = found;
+      btnVoiceSpeed.textContent = `${SPEEDS[speedIdx]}×`;
+    }
+    btnVoiceSpeed.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      const mult = SPEEDS[speedIdx];
+      if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.setSpeechSpeed === 'function') {
+        window.CronicasAudioEngine.setSpeechSpeed(mult);
+        window.CronicasAudioEngine.showCaption(`Velocidade da voz: ${mult}×`);
+      }
+      btnVoiceSpeed.textContent = `${mult}×`;
+    });
+  }
   const betaWelcomeOverlay = document.getElementById('beta-welcome-overlay');
   const btnBetaStart = document.getElementById('btn-beta-start');
   const btnBetaFeedback = document.getElementById('btn-beta-feedback');
