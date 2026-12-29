@@ -1077,13 +1077,13 @@ def games_termo_finish(body: TermoFinishRequest, request: Request):
 
 
 @app.get("/api/games/termo/leaderboard")
-def games_termo_leaderboard(day_key: str | None = None):
-    return db.get_termo_leaderboard(day_key)
+def games_termo_leaderboard(day_key: str | None = None, week_key: str | None = None):
+    return db.get_termo_leaderboard(day_key, week_key=week_key)
 
 
 @app.get("/api/games/arcade/leaderboard")
-def games_arcade_leaderboard(day_key: str | None = None):
-    return db.get_arcade_leaderboard(day_key)
+def games_arcade_leaderboard(day_key: str | None = None, week_key: str | None = None):
+    return db.get_arcade_leaderboard(day_key, week_key=week_key)
 
 
 @app.post("/api/games/arcade/start")

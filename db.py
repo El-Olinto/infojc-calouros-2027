@@ -16,6 +16,64 @@ def get_fortaleza_today() -> str:
     """Returns today's date as YYYY-MM-DD in America/Fortaleza (UTC-3)."""
     return datetime.now(FORTALEZA_TZ).strftime("%Y-%m-%d")
 
+
+def get_iso_week_key(day_key: str) -> str:
+    """Returns ISO week key YYYY-Www for a YYYY-MM-DD day_key."""
+    raw = str(day_key or "").strip()
+    try:
+        dt = datetime.strptime(raw, "%Y-%m-%d")
+    except ValueError:
+        dt = datetime.now(FORTALEZA_TZ)
+    iso = dt.isocalendar()
+    return f"{iso[0]}-W{iso[1]:02d}"
+
+
+def get_fortaleza_week_key() -> str:
+    """Returns current ISO week key YYYY-Www in America/Fortaleza (UTC-3)."""
+    return get_iso_week_key(get_fortaleza_today())
+
+
+def _compute_streaks(day_keys: set[str] | list[str], today_key: str | None = None) -> tuple[int, int]:
+    """Computes (current_streak, best_streak) from distinct YYYY-MM-DD day_keys."""
+    parsed = []
+    for dk in set(day_keys):
+        try:
+            parsed.append(datetime.strptime(str(dk).strip(), "%Y-%m-%d").date())
+        except ValueError:
+            continue
+    if not parsed:
+        return 0, 0
+    parsed.sort()
+
+    best_streak = 1
+    run = 1
+    for i in range(1, len(parsed)):
+        if parsed[i] - parsed[i - 1] == timedelta(days=1):
+            run += 1
+            if run > best_streak:
+                best_streak = run
+        else:
+            run = 1
+
+    ref_str = str(today_key or "").strip() or get_fortaleza_today()
+    try:
+        ref_date = datetime.strptime(ref_str, "%Y-%m-%d").date()
+    except ValueError:
+        ref_date = datetime.now(FORTALEZA_TZ).date()
+
+    latest = parsed[-1]
+    if (ref_date - latest).days > 1:
+        current_streak = 0
+    else:
+        current_streak = 1
+        for i in range(len(parsed) - 1, 0, -1):
+            if parsed[i] - parsed[i - 1] == timedelta(days=1):
+                current_streak += 1
+            else:
+                break
+
+    return current_streak, best_streak
+
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 SQLITE_PATH = DATA_DIR / "local.db"
@@ -925,8 +983,13 @@ def submit_termo_score(
         conn.close()
 
 
-def get_termo_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[str, Any]:
+def get_termo_leaderboard(
+    day_key: str | None = None,
+    limit: int = 15,
+    week_key: str | None = None,
+) -> dict[str, Any]:
     target_day = str(day_key or "").strip() or get_fortaleza_today()
+    target_week = str(week_key or "").strip() or get_fortaleza_week_key()
     max_rows = max(1, min(100, int(limit)))
 
     conn = get_conn()
@@ -956,67 +1019,107 @@ def get_termo_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[s
         conn.close()
 
     by_player: dict[str, dict[str, Any]] = {}
+    weekly_by_player: dict[str, dict[str, Any]] = {}
+    days_by_player: dict[str, set[str]] = {}
+
     for row in all_rows:
         pk = row["player_key"]
-        stats = by_player.get(pk)
-        if stats is None:
-            stats = {
-                "player_key": pk,
-                "player_name": row["player_name"],
-                "wins": 0,
-                "games_played": 0,
-                "win_attempts_sum": 0,
-                "all_attempts_sum": 0,
-                "best_attempts": None,
-                "best_time_ms": None,
-            }
-            by_player[pk] = stats
-        stats["player_name"] = row["player_name"]
-        stats["games_played"] += 1
-        stats["all_attempts_sum"] += row["attempts"]
-        if row["won"]:
-            stats["wins"] += 1
-            stats["win_attempts_sum"] += row["attempts"]
-            if stats["best_attempts"] is None or row["attempts"] < stats["best_attempts"]:
-                stats["best_attempts"] = row["attempts"]
-            if stats["best_time_ms"] is None or row["elapsed_ms"] < stats["best_time_ms"]:
-                stats["best_time_ms"] = row["elapsed_ms"]
+        days_by_player.setdefault(pk, set()).add(row["day_key"])
 
-    alltime_list: list[dict[str, Any]] = []
-    for stats in by_player.values():
-        wins = int(stats["wins"])
-        games = int(stats["games_played"])
-        avg_attempts = (
-            round(float(stats["win_attempts_sum"]) / wins, 2)
-            if wins > 0
-            else round(float(stats["all_attempts_sum"]) / games, 2)
-        )
-        alltime_list.append(
-            {
-                "player_key": stats["player_key"],
-                "player_name": stats["player_name"],
-                "wins": wins,
-                "games_played": games,
-                "best_attempts": int(stats["best_attempts"]) if stats["best_attempts"] is not None else None,
-                "avg_attempts": float(avg_attempts),
-                "best_time_ms": int(stats["best_time_ms"]) if stats["best_time_ms"] is not None else None,
-            }
-        )
+        for bucket, active in ((by_player, True), (weekly_by_player, get_iso_week_key(row["day_key"]) == target_week)):
+            if not active:
+                continue
+            stats = bucket.get(pk)
+            if stats is None:
+                stats = {
+                    "player_key": pk,
+                    "player_name": row["player_name"],
+                    "wins": 0,
+                    "games_played": 0,
+                    "win_attempts_sum": 0,
+                    "all_attempts_sum": 0,
+                    "best_attempts": None,
+                    "best_time_ms": None,
+                }
+                bucket[pk] = stats
+            stats["player_name"] = row["player_name"]
+            stats["games_played"] += 1
+            stats["all_attempts_sum"] += row["attempts"]
+            if row["won"]:
+                stats["wins"] += 1
+                stats["win_attempts_sum"] += row["attempts"]
+                if stats["best_attempts"] is None or row["attempts"] < stats["best_attempts"]:
+                    stats["best_attempts"] = row["attempts"]
+                if stats["best_time_ms"] is None or row["elapsed_ms"] < stats["best_time_ms"]:
+                    stats["best_time_ms"] = row["elapsed_ms"]
 
-    alltime_list.sort(
-        key=lambda r: (
-            -r["wins"],
-            r["best_attempts"] if r["best_attempts"] is not None else 999,
-            r["avg_attempts"],
-            r["best_time_ms"] if r["best_time_ms"] is not None else 10**12,
-            r["player_name"].lower(),
+    streaks_by_player = {
+        pk: _compute_streaks(days, target_day)
+        for pk, days in days_by_player.items()
+    }
+
+    def _build_termo_list(bucket: dict[str, dict[str, Any]], is_weekly: bool) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        for stats in bucket.values():
+            pk = stats["player_key"]
+            wins = int(stats["wins"])
+            games = int(stats["games_played"])
+            avg_attempts = (
+                round(float(stats["win_attempts_sum"]) / wins, 2)
+                if wins > 0
+                else round(float(stats["all_attempts_sum"]) / games, 2)
+            )
+            cur_streak, best_streak = streaks_by_player.get(pk, (0, 0))
+            best_att = int(stats["best_attempts"]) if stats["best_attempts"] is not None else None
+            badges: list[str] = []
+            if cur_streak >= 3:
+                badges.append("🔥 Em Chamas")
+            if best_att is not None and best_att <= 3:
+                badges.append("🎯 Sniper")
+            w_stats = weekly_by_player.get(pk)
+            if w_stats and w_stats["games_played"] > 0 and w_stats["wins"] == w_stats["games_played"]:
+                badges.append("🧠 Invicto")
+
+            items.append(
+                {
+                    "player_key": pk,
+                    "player_name": stats["player_name"],
+                    "wins": wins,
+                    "games_played": games,
+                    "best_attempts": best_att,
+                    "avg_attempts": float(avg_attempts),
+                    "best_time_ms": int(stats["best_time_ms"]) if stats["best_time_ms"] is not None else None,
+                    "current_streak": cur_streak,
+                    "best_streak": best_streak,
+                    "badges": badges,
+                }
+            )
+        items.sort(
+            key=lambda r: (
+                -r["wins"],
+                r["best_attempts"] if r["best_attempts"] is not None else 999,
+                r["avg_attempts"],
+                r["best_time_ms"] if r["best_time_ms"] is not None else 10**12,
+                r["player_name"].lower(),
+            )
         )
-    )
+        return items[:max_rows]
+
+    weekly_top = _build_termo_list(weekly_by_player, is_weekly=True)
+    alltime_top = _build_termo_list(by_player, is_weekly=False)
+    if weekly_top:
+        leader_pk = weekly_top[0]["player_key"]
+        weekly_top[0]["badges"].insert(0, "👑 Líder da Semana")
+        for entry in alltime_top:
+            if entry["player_key"] == leader_pk and "👑 Líder da Semana" not in entry["badges"]:
+                entry["badges"].insert(0, "👑 Líder da Semana")
 
     return {
         "day_key": target_day,
+        "week_key": target_week,
         "daily_top": daily_top,
-        "alltime_top": alltime_list[:max_rows],
+        "weekly_top": weekly_top,
+        "alltime_top": alltime_top,
     }
 
 
@@ -1115,8 +1218,13 @@ def submit_arcade_score(
         conn.close()
 
 
-def get_arcade_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[str, Any]:
+def get_arcade_leaderboard(
+    day_key: str | None = None,
+    limit: int = 15,
+    week_key: str | None = None,
+) -> dict[str, Any]:
     target_day = str(day_key or "").strip() or get_fortaleza_today()
+    target_week = str(week_key or "").strip() or get_fortaleza_week_key()
     max_rows = max(1, min(100, int(limit)))
 
     conn = get_conn()
@@ -1134,10 +1242,13 @@ def get_arcade_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[
         conn.close()
 
     daily_best_by_player: dict[str, dict[str, Any]] = {}
+    weekly_by_player: dict[str, dict[str, Any]] = {}
     alltime_by_player: dict[str, dict[str, Any]] = {}
+    days_by_player: dict[str, set[str]] = {}
 
     for row in all_rows:
         pk = row["player_key"]
+        days_by_player.setdefault(pk, set()).add(row["day_key"])
 
         # Track daily best per player for target_day
         if row["day_key"] == target_day:
@@ -1153,43 +1264,83 @@ def get_arcade_leaderboard(day_key: str | None = None, limit: int = 15) -> dict[
             ):
                 daily_best_by_player[pk] = row
 
-        # Track all-time stats per player
-        stats = alltime_by_player.get(pk)
-        if stats is None:
-            alltime_by_player[pk] = {
-                "player_key": pk,
-                "player_name": row["player_name"],
-                "best_score": row["score"],
-                "games_played": 1,
-                "best_combo": row["max_combo"],
-                "best_bugs": row["bugs_squashed"],
-                "last_day_key": row["day_key"],
-            }
-        else:
-            stats["games_played"] += 1
-            stats["player_name"] = row["player_name"]
-            if row["day_key"] >= stats["last_day_key"]:
-                stats["last_day_key"] = row["day_key"]
-            if row["score"] > stats["best_score"]:
-                stats["best_score"] = row["score"]
-            if row["max_combo"] > stats["best_combo"]:
-                stats["best_combo"] = row["max_combo"]
-            if row["bugs_squashed"] > stats["best_bugs"]:
-                stats["best_bugs"] = row["bugs_squashed"]
+        # Track weekly and all-time stats per player
+        for bucket, active in (
+            (alltime_by_player, True),
+            (weekly_by_player, get_iso_week_key(row["day_key"]) == target_week),
+        ):
+            if not active:
+                continue
+            stats = bucket.get(pk)
+            if stats is None:
+                bucket[pk] = {
+                    "player_key": pk,
+                    "player_name": row["player_name"],
+                    "best_score": row["score"],
+                    "games_played": 1,
+                    "best_combo": row["max_combo"],
+                    "best_bugs": row["bugs_squashed"],
+                    "last_day_key": row["day_key"],
+                }
+            else:
+                stats["games_played"] += 1
+                stats["player_name"] = row["player_name"]
+                if row["day_key"] >= stats["last_day_key"]:
+                    stats["last_day_key"] = row["day_key"]
+                if row["score"] > stats["best_score"]:
+                    stats["best_score"] = row["score"]
+                if row["max_combo"] > stats["best_combo"]:
+                    stats["best_combo"] = row["max_combo"]
+                if row["bugs_squashed"] > stats["best_bugs"]:
+                    stats["best_bugs"] = row["bugs_squashed"]
+
+    streaks_by_player = {
+        pk: _compute_streaks(days, target_day)
+        for pk, days in days_by_player.items()
+    }
+
+    def _enrich_arcade_list(bucket: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        for stats in bucket.values():
+            pk = stats["player_key"]
+            cur_streak, best_streak = streaks_by_player.get(pk, (0, 0))
+            badges: list[str] = []
+            if cur_streak >= 3:
+                badges.append("🔥 Em Chamas")
+            if stats["best_score"] >= 500 or stats["best_bugs"] >= 20:
+                badges.append("⚔️ Mata-Boss")
+            items.append(
+                {
+                    **stats,
+                    "current_streak": cur_streak,
+                    "best_streak": best_streak,
+                    "badges": badges,
+                }
+            )
+        items.sort(
+            key=lambda r: (-r["best_score"], -r["best_combo"], -r["best_bugs"], r["player_name"].lower())
+        )
+        return items[:max_rows]
 
     daily_top = sorted(
         daily_best_by_player.values(),
         key=lambda r: (-r["score"], -r["bugs_squashed"], -r["max_combo"], r["created_at"], r["id"]),
     )[:max_rows]
 
-    alltime_top = sorted(
-        alltime_by_player.values(),
-        key=lambda r: (-r["best_score"], -r["best_combo"], -r["best_bugs"], r["player_name"].lower()),
-    )[:max_rows]
+    weekly_top = _enrich_arcade_list(weekly_by_player)
+    alltime_top = _enrich_arcade_list(alltime_by_player)
+    if weekly_top:
+        leader_pk = weekly_top[0]["player_key"]
+        weekly_top[0]["badges"].insert(0, "👑 Líder da Semana")
+        for entry in alltime_top:
+            if entry["player_key"] == leader_pk and "👑 Líder da Semana" not in entry["badges"]:
+                entry["badges"].insert(0, "👑 Líder da Semana")
 
     return {
         "day_key": target_day,
+        "week_key": target_week,
         "daily_top": daily_top,
+        "weekly_top": weekly_top,
         "alltime_top": alltime_top,
     }
 

@@ -2716,3 +2716,176 @@ div[id] {
 }
 
 
+
+/* FASE 3.2: PÓDIO DA SEMANA & DESAFIO SEMANAL */
+.weekly-hub-row {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .weekly-hub-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.weekly-podium-strip,
+.weekly-challenge-card {
+  background: rgba(7, 20, 48, 0.72);
+  border: 2px solid rgba(230, 182, 65, 0.42);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.weekly-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.weekly-podium-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 540px) {
+  .weekly-podium-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.weekly-podium-col {
+  background: rgba(12, 36, 82, 0.68);
+  border: 1px solid rgba(200, 220, 255, 0.18);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weekly-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--gold-light);
+}
+
+.weekly-col-link {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted-light);
+  text-decoration: none;
+}
+
+.weekly-col-link:hover {
+  color: var(--gold-light);
+  text-decoration: underline;
+}
+
+.weekly-podium-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weekly-podium-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(7, 23, 56, 0.55);
+}
+
+.weekly-medal {
+  flex: 0 0 auto;
+  font-size: 0.95rem;
+}
+
+.weekly-player-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--off-white);
+}
+
+.weekly-player-score {
+  flex: 0 0 auto;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--gold-light);
+}
+
+.weekly-podium-empty {
+  font-size: 0.8rem;
+  color: var(--muted-light);
+  opacity: 0.85;
+  padding: 4px 0;
+}
+
+.weekly-challenge-sub {
+  font-size: 0.82rem;
+  color: var(--muted-light);
+  margin-top: -4px;
+}
+
+.weekly-challenge-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weekly-goal-btn {
+  width: 100%;
+  appearance: none;
+  background: rgba(12, 36, 82, 0.68);
+  border: 1px solid rgba(200, 220, 255, 0.2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--off-white);
+  font-family: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.weekly-goal-btn:hover {
+  border-color: rgba(248, 216, 114, 0.55);
+}
+
+.weekly-goal-btn.is-done {
+  background: rgba(22, 101, 52, 0.35);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #dcfce7;
+}
+
+.weekly-goal-check {
+  font-size: 0.95rem;
+  color: var(--gold-light);
+  flex: 0 0 auto;
+}
+
+.weekly-goal-btn.is-done .weekly-goal-check {
+  color: #4ade80;
+}

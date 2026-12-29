@@ -58,6 +58,7 @@
   const btnRight = document.getElementById('btn-right');
 
   const tabDaily = document.getElementById('tab-daily');
+  const tabWeekly = document.getElementById('tab-weekly');
   const tabAlltime = document.getElementById('tab-alltime');
   const refreshRankBtn = document.getElementById('refresh-rank-btn');
   const rankMeta = document.getElementById('rank-meta');
@@ -526,10 +527,26 @@
     submitScore();
   }
 
+  let lastShareContext = { weekPos: -1, streak: 0, badge: '' };
+
   function buildShareMessage(pts, bugs, comboVal) {
+    const extras = [];
+    if (lastShareContext.weekPos === 0) {
+      extras.push('👑 1º da semana!');
+    } else if (lastShareContext.weekPos > 0) {
+      extras.push(`🏆 ${lastShareContext.weekPos + 1}º da semana`);
+    }
+    if (lastShareContext.streak > 0) {
+      extras.push(`🔥 ${lastShareContext.streak}d`);
+    }
+    if (lastShareContext.badge) {
+      extras.push(`🏅 ${lastShareContext.badge}`);
+    }
+    const extraLine = extras.length ? `${extras.join(' • ')}\n` : '';
     return (
       `🐍 Pythos Bug Hunt • INFOJC 2027.1\n` +
       `Fiz ${pts} pts (${bugs} bugs • combo x${comboVal})!\n` +
+      extraLine +
       `Duvido alguém da turma passar: ${SHARE_URL}`
     );
   }
@@ -537,8 +554,32 @@
   function updateShareLinks(pts, bugs, comboVal) {
     const msg = buildShareMessage(pts, bugs, comboVal);
     whatsappShareBtn.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    whatsappShareBtn.dataset.shareText = msg;
     copyShareBtn.dataset.shareText = msg;
   }
+
+  whatsappShareBtn.addEventListener('click', async (e) => {
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    if (!isMobile || typeof navigator.share !== 'function') return;
+    e.preventDefault();
+    const text = whatsappShareBtn.dataset.shareText || buildShareMessage(score, bugsSquashed, maxCombo);
+    try {
+      await navigator.share({
+        title: 'Pythos Bug Hunt • INFOJC 2027.1',
+        text,
+        url: SHARE_URL,
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyFeedback.textContent = 'Placar copiado! É só colar no WhatsApp ✅';
+      } catch (_) {
+        copyFeedback.textContent = 'Não foi possível compartilhar automaticamente.';
+      }
+      copyFeedback.hidden = false;
+    }
+  });
 
   copyShareBtn.addEventListener('click', async () => {
     const text = copyShareBtn.dataset.shareText || buildShareMessage(score, bugsSquashed, maxCombo);
@@ -1133,7 +1174,7 @@
 
   // --- API: Ranking ao vivo ---
   let currentTab = 'daily';
-  let leaderboardData = { day_key: '', daily_top: [], alltime_top: [] };
+  let leaderboardData = { day_key: '', week_key: '', daily_top: [], weekly_top: [], alltime_top: [] };
   let lastSavedEntryKey = null;
 
   function escapeHtml(str) {
@@ -1146,12 +1187,20 @@
   }
 
   function renderLeaderboard() {
-    const list = currentTab === 'daily' ? leaderboardData.daily_top : leaderboardData.alltime_top;
+    const list =
+      currentTab === 'daily'
+        ? leaderboardData.daily_top
+        : currentTab === 'weekly'
+          ? leaderboardData.weekly_top
+          : leaderboardData.alltime_top;
     const dayLabel = leaderboardData.day_key ? ` • ${leaderboardData.day_key}` : '';
+    const weekLabel = leaderboardData.week_key ? ` • ${leaderboardData.week_key}` : '';
     rankMeta.textContent =
       currentTab === 'daily'
         ? `Top jogadores de hoje${dayLabel}`
-        : 'Melhores pontuações de toda a temporada 2027.1';
+        : currentTab === 'weekly'
+          ? `Top jogadores da semana${weekLabel}`
+          : 'Histórico da temporada 2027.1';
 
     if (!Array.isArray(list) || list.length === 0) {
       leaderboardList.innerHTML =
@@ -1169,6 +1218,10 @@
         const bugs = Number(entry.bugs_squashed ?? entry.best_bugs) || 0;
         const cmb = Number(entry.max_combo ?? entry.best_combo) || 1;
         const games = Number(entry.games_played) || 0;
+        const streak = Number(entry.streak ?? entry.current_streak) || 0;
+        const rawBadge = entry.badge || (Array.isArray(entry.badges) && entry.badges[0]) || '';
+        const streakHtml = streak > 0 ? `<span class="rank-streak" title="Sequência de dias">🔥${streak}</span>` : '';
+        const badgeHtml = rawBadge ? `<span class="rank-badge-inline" title="Insígnia">${escapeHtml(rawBadge)}</span>` : '';
         const subText =
           currentTab === 'alltime' && games > 0
             ? `${bugs} bugs • combo ×${cmb} • ${games} ${games === 1 ? 'partida' : 'partidas'}`
@@ -1184,7 +1237,7 @@
           <li class="${classes.join(' ')}">
             <span class="rank-pos">${posLabel}</span>
             <div class="rank-info">
-              <span class="rank-name">${name}</span>
+              <span class="rank-name">${name}${streakHtml}${badgeHtml}</span>
               <span class="rank-sub">${subText}</span>
             </div>
             <div class="rank-pts">${pts}<small>PTS</small></div>
@@ -1195,17 +1248,24 @@
   }
 
   function switchTab(tab) {
-    currentTab = tab === 'alltime' ? 'alltime' : 'daily';
+    currentTab = tab === 'weekly' ? 'weekly' : tab === 'alltime' ? 'alltime' : 'daily';
     const isDaily = currentTab === 'daily';
+    const isWeekly = currentTab === 'weekly';
+    const isAlltime = currentTab === 'alltime';
     tabDaily.classList.toggle('is-active', isDaily);
     tabDaily.setAttribute('aria-selected', String(isDaily));
-    tabAlltime.classList.toggle('is-active', !isDaily);
-    tabAlltime.setAttribute('aria-selected', String(!isDaily));
-    rankPanel.setAttribute('aria-labelledby', isDaily ? 'tab-daily' : 'tab-alltime');
+    if (tabWeekly) {
+      tabWeekly.classList.toggle('is-active', isWeekly);
+      tabWeekly.setAttribute('aria-selected', String(isWeekly));
+    }
+    tabAlltime.classList.toggle('is-active', isAlltime);
+    tabAlltime.setAttribute('aria-selected', String(isAlltime));
+    rankPanel.setAttribute('aria-labelledby', isDaily ? 'tab-daily' : isWeekly ? 'tab-weekly' : 'tab-alltime');
     renderLeaderboard();
   }
 
   tabDaily.addEventListener('click', () => switchTab('daily'));
+  if (tabWeekly) tabWeekly.addEventListener('click', () => switchTab('weekly'));
   tabAlltime.addEventListener('click', () => switchTab('alltime'));
 
   async function fetchLeaderboard() {
@@ -1215,13 +1275,15 @@
       const data = await res.json();
       leaderboardData = {
         day_key: data.day_key || '',
+        week_key: data.week_key || '',
         daily_top: Array.isArray(data.daily_top) ? data.daily_top : [],
+        weekly_top: Array.isArray(data.weekly_top) ? data.weekly_top : [],
         alltime_top: Array.isArray(data.alltime_top) ? data.alltime_top : [],
       };
       renderLeaderboard();
     } catch (_) {
       rankMeta.textContent = 'Ranking temporariamente indisponível';
-      if (!leaderboardData.daily_top.length && !leaderboardData.alltime_top.length) {
+      if (!leaderboardData.daily_top.length && !leaderboardData.weekly_top.length && !leaderboardData.alltime_top.length) {
         leaderboardList.innerHTML =
           `<li class="rank-empty">Não foi possível carregar o placar agora. Tente novamente em instantes.</li>`;
       }
@@ -1255,7 +1317,9 @@
       }
       leaderboardData = {
         day_key: data.day_key || leaderboardData.day_key,
+        week_key: data.week_key || leaderboardData.week_key,
         daily_top: Array.isArray(data.daily_top) ? data.daily_top : leaderboardData.daily_top,
+        weekly_top: Array.isArray(data.weekly_top) ? data.weekly_top : leaderboardData.weekly_top,
         alltime_top: Array.isArray(data.alltime_top) ? data.alltime_top : leaderboardData.alltime_top,
       };
       renderLeaderboard();
@@ -1275,27 +1339,43 @@
         });
       };
 
+      const weekPos = findRank(leaderboardData.weekly_top);
       const allPos = findRank(leaderboardData.alltime_top);
       const dayPos = findRank(leaderboardData.daily_top);
+      const playerStreak = Number(data.streak ?? (data.entry && data.entry.streak)) || 0;
+      const playerBadge = data.badge || (Array.isArray(data.badges) && data.badges[0]) || (data.entry && data.entry.badge) || '';
 
+      lastShareContext = { weekPos, streak: playerStreak, badge: playerBadge };
+      updateShareLinks(score, bugsSquashed, maxCombo);
+
+      if (weekPos === 0 || data.is_weekly_best) {
+        badges.push('<span class="record-badge is-alltime">👑 1º da semana!</span>');
+      } else if (weekPos > 0 && weekPos < 3) {
+        const medals = ['🥇', '🥈', '🥉'];
+        badges.push(`<span class="record-badge is-alltime">${medals[weekPos]} ${weekPos + 1}º lugar na semana!</span>`);
+      } else if (weekPos >= 3) {
+        badges.push(`<span class="record-badge">🏆 ${weekPos + 1}º lugar na semana!</span>`);
+      }
       if (data.is_alltime_best) {
-        badges.push('<span class="record-badge is-alltime">👑 VOCÊ BATEU O RECORDE GERAL!</span>');
+        badges.push('<span class="record-badge is-alltime">👑 RECORDE HISTÓRICO!</span>');
+      } else if (allPos >= 0 && allPos < 3) {
+        const medals = ['🥇', '🥈', '🥉'];
+        badges.push(`<span class="record-badge">${medals[allPos]} ${allPos + 1}º no histórico!</span>`);
       }
       if (data.is_daily_best) {
         badges.push('<span class="record-badge">🔥 VOCÊ BATEU SEU RECORDE DIÁRIO!</span>');
-      }
-      if (allPos >= 0 && allPos < 3) {
-        const medals = ['🥇', '🥈', '🥉'];
-        badges.push(`<span class="record-badge is-alltime">${medals[allPos]} ${allPos + 1}º lugar no pódio geral!</span>`);
-      } else if (allPos >= 3) {
-        badges.push(`<span class="record-badge">🏆 ${allPos + 1}º lugar no ranking geral!</span>`);
-      }
-      if (dayPos >= 0 && dayPos < 3 && !data.is_daily_best) {
+      } else if (dayPos >= 0 && dayPos < 3) {
         badges.push(`<span class="record-badge">⚡ ${dayPos + 1}º lugar no ranking diário!</span>`);
+      }
+      if (playerStreak > 0) {
+        badges.push(`<span class="record-badge">🔥 ${playerStreak} ${playerStreak === 1 ? 'dia seguido' : 'dias seguidos'}</span>`);
+      }
+      if (playerBadge) {
+        badges.push(`<span class="record-badge">🏅 ${escapeHtml(playerBadge)}</span>`);
       }
       if (badges.length) {
         recordBadges.innerHTML = badges.join('');
-        if (data.is_alltime_best || data.is_daily_best) sfx.record();
+        if (weekPos === 0 || data.is_weekly_best || data.is_alltime_best || data.is_daily_best) sfx.record();
       }
     } catch (_) {
       saveStatusEl.textContent = 'Offline';

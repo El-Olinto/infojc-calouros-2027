@@ -786,7 +786,7 @@ html[data-season="anonovo"] {
 
 .termo-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr auto;
   gap: 6px;
   padding: 4px;
   border-radius: 12px;
@@ -810,6 +810,50 @@ html[data-season="anonovo"] {
 .termo-tab.is-active {
   background: var(--termo-accent);
   color: #091a3d;
+}
+
+.termo-tab-discreet {
+  font-size: 0.78rem;
+  padding: 8px 10px;
+  opacity: 0.75;
+}
+
+.termo-tab-discreet.is-active {
+  opacity: 1;
+}
+
+.termo-week-label {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  color: var(--termo-muted);
+  text-align: right;
+}
+
+.termo-streak-badge,
+.termo-player-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--termo-accent);
+  vertical-align: middle;
+}
+
+.termo-weekly-crown {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 215, 0, 0.16);
+  border: 1px solid rgba(255, 215, 0, 0.45);
+  color: #ffd700;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 .termo-tab-panel[hidden] {

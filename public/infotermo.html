@@ -195,13 +195,24 @@
           <button
             type="button"
             role="tab"
-            id="tab-btn-alltime"
+            id="tab-btn-weekly"
             class="termo-tab"
+            aria-selected="false"
+            aria-controls="tab-panel-weekly"
+            data-rank-tab="weekly"
+          >
+            Semana
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-btn-alltime"
+            class="termo-tab termo-tab-discreet"
             aria-selected="false"
             aria-controls="tab-panel-alltime"
             data-rank-tab="alltime"
           >
-            Geral
+            Histórico
           </button>
         </div>
 
@@ -211,9 +222,16 @@
           </ul>
         </div>
 
+        <div id="tab-panel-weekly" role="tabpanel" aria-labelledby="tab-btn-weekly" class="termo-tab-panel" hidden>
+          <p class="termo-week-label" id="termo-week-label" hidden></p>
+          <ul class="termo-rank-list" id="termo-rank-weekly">
+            <li class="termo-rank-empty">Carregando ranking da semana...</li>
+          </ul>
+        </div>
+
         <div id="tab-panel-alltime" role="tabpanel" aria-labelledby="tab-btn-alltime" class="termo-tab-panel" hidden>
           <ul class="termo-rank-list" id="termo-rank-alltime">
-            <li class="termo-rank-empty">Carregando ranking geral...</li>
+            <li class="termo-rank-empty">Carregando histórico...</li>
           </ul>
         </div>
       </aside>

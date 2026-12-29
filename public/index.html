@@ -214,6 +214,64 @@
         </button>
       </div>
     </section>
+
+    <!-- FASE 3.2: PÓDIO DA SEMANA + DESAFIO SEMANAL -->
+    <section class="weekly-hub-row" aria-label="Destaques da Semana">
+      <div class="weekly-podium-strip" id="weekly-podium-strip">
+        <div class="weekly-strip-head">
+          <span class="pixel-tag tag-gold-small">🏆 PÓDIO DA SEMANA</span>
+          <span class="mono-mini" id="weekly-podium-week">CARREGANDO...</span>
+        </div>
+        <div class="weekly-podium-cols">
+          <div class="weekly-podium-col">
+            <div class="weekly-col-head">
+              <strong>🟩 InfoTermo</strong>
+              <a href="/infotermo" class="weekly-col-link">Jogar →</a>
+            </div>
+            <ol class="weekly-podium-list" id="weekly-termo-top">
+              <li class="weekly-podium-empty">Carregando pódio...</li>
+            </ol>
+          </div>
+          <div class="weekly-podium-col">
+            <div class="weekly-col-head">
+              <strong>👾 Arcade</strong>
+              <a href="/arcade" class="weekly-col-link">Jogar →</a>
+            </div>
+            <ol class="weekly-podium-list" id="weekly-arcade-top">
+              <li class="weekly-podium-empty">Carregando pódio...</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <aside class="weekly-challenge-card" id="weekly-challenge-card" aria-label="Desafio Semanal">
+        <div class="weekly-strip-head">
+          <span class="pixel-tag tag-gold-small">⚡ DESAFIO SEMANAL</span>
+          <span class="mono-mini" id="weekly-challenge-progress">0/3</span>
+        </div>
+        <p class="weekly-challenge-sub" id="weekly-challenge-week">Metas da semana</p>
+        <ul class="weekly-challenge-list" id="weekly-challenge-list">
+          <li>
+            <button type="button" class="weekly-goal-btn" data-goal-id="termo3" aria-pressed="false">
+              <span class="weekly-goal-check" aria-hidden="true">☐</span>
+              <span>3 palavras acertadas no InfoTermo</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="weekly-goal-btn" data-goal-id="arcade500" aria-pressed="false">
+              <span class="weekly-goal-check" aria-hidden="true">☐</span>
+              <span>500 pts no Pythos Bug Hunt</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="weekly-goal-btn" data-goal-id="streak2" aria-pressed="false">
+              <span class="weekly-goal-check" aria-hidden="true">☐</span>
+              <span>2 dias seguidos jogando</span>
+            </button>
+          </li>
+        </ul>
+      </aside>
+    </section>
     </div>
 
     <!-- BARRA DE RETORNO QUANDO UMA SEÇÃO ESTÁ ABERTA -->
@@ -486,6 +544,108 @@
       fetchRelease();
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden && !isReleased) fetchRelease();
+      });
+    })();
+
+    (function initWeeklyHub() {
+      var termoList = document.getElementById('weekly-termo-top');
+      var arcadeList = document.getElementById('weekly-arcade-top');
+      var weekLabel = document.getElementById('weekly-podium-week');
+      var challengeWeekEl = document.getElementById('weekly-challenge-week');
+      var challengeProgressEl = document.getElementById('weekly-challenge-progress');
+      var goalBtns = document.querySelectorAll('.weekly-goal-btn');
+      if (!termoList || !arcadeList) return;
+
+      var medals = ['🥇', '🥈', '🥉'];
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatMetric(entry, kind) {
+        if (kind === 'arcade') {
+          return entry.score != null ? entry.score + ' pts' : '';
+        }
+        if (entry.score != null) return entry.score + ' pts';
+        if (entry.wins != null) return entry.wins + ' vit.';
+        if (entry.attempts != null) return entry.attempts + ' tent.';
+        return '';
+      }
+
+      function renderPodium(listEl, rows, kind) {
+        var top3 = Array.isArray(rows) ? rows.slice(0, 3) : [];
+        if (!top3.length) {
+          listEl.innerHTML = '<li class="weekly-podium-empty">Sem registros esta semana — seja o 1º!</li>';
+          return;
+        }
+        listEl.innerHTML = top3.map(function (entry, idx) {
+          var name = esc(entry.player_name || entry.name || 'Calouro');
+          var metric = esc(formatMetric(entry, kind));
+          return '<li class="weekly-podium-item">' +
+            '<span class="weekly-medal" aria-hidden="true">' + (medals[idx] || (idx + 1) + 'º') + '</span>' +
+            '<span class="weekly-player-name">' + name + '</span>' +
+            (metric ? '<span class="weekly-player-score">' + metric + '</span>' : '') +
+          '</li>';
+        }).join('');
+      }
+
+      function setupChallenge(weekKey) {
+        var key = 'infojc_weekly_challenge_' + (weekKey || 'current');
+        if (challengeWeekEl && weekKey) {
+          challengeWeekEl.textContent = 'Metas • ' + weekKey;
+        }
+        var state = {};
+        try {
+          state = JSON.parse(localStorage.getItem(key) || '{}') || {};
+        } catch (_) {
+          state = {};
+        }
+
+        function syncUI() {
+          var done = 0;
+          goalBtns.forEach(function (btn) {
+            var id = btn.getAttribute('data-goal-id');
+            var checked = Boolean(state[id]);
+            if (checked) done++;
+            btn.classList.toggle('is-done', checked);
+            btn.setAttribute('aria-pressed', String(checked));
+            var box = btn.querySelector('.weekly-goal-check');
+            if (box) box.textContent = checked ? '☑' : '☐';
+          });
+          if (challengeProgressEl) {
+            challengeProgressEl.textContent = done + '/' + goalBtns.length;
+          }
+        }
+
+        goalBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-goal-id');
+            state[id] = !state[id];
+            try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) {}
+            syncUI();
+          });
+        });
+
+        syncUI();
+      }
+
+      Promise.all([
+        fetch('/api/games/termo/leaderboard', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+        fetch('/api/games/arcade/leaderboard', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      ]).then(function (results) {
+        var termoData = results[0] || {};
+        var arcadeData = results[1] || {};
+        var weekKey = termoData.week_key || arcadeData.week_key || '';
+        if (weekLabel) {
+          weekLabel.textContent = weekKey ? ('SEMANA ' + weekKey) : 'SEMANA ATUAL';
+        }
+        renderPodium(termoList, termoData.weekly_top, 'termo');
+        renderPodium(arcadeList, arcadeData.weekly_top, 'arcade');
+        setupChallenge(weekKey);
       });
     })();
   </script>

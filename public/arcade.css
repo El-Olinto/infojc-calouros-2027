@@ -675,7 +675,7 @@ html[data-season="anonovo"] .overlay-box {
 
 .rank-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr auto;
   gap: 6px;
   padding: 4px;
   border-radius: 12px;
@@ -694,6 +694,28 @@ html[data-season="anonovo"] .overlay-box {
   border-radius: 9px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
+}
+
+.rank-tab-discreet {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  opacity: 0.78;
+}
+
+.rank-tab-discreet.is-active {
+  opacity: 1;
+}
+
+.rank-streak,
+.rank-badge-inline {
+  display: inline-block;
+  margin-left: 5px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  vertical-align: middle;
 }
 
 .rank-tab.is-active {

@@ -46,11 +46,15 @@
     waLink: document.getElementById('termo-wa-link'),
     refreshRanking: document.getElementById('termo-refresh-ranking'),
     tabDaily: document.getElementById('tab-btn-daily'),
+    tabWeekly: document.getElementById('tab-btn-weekly'),
     tabAlltime: document.getElementById('tab-btn-alltime'),
     panelDaily: document.getElementById('tab-panel-daily'),
+    panelWeekly: document.getElementById('tab-panel-weekly'),
     panelAlltime: document.getElementById('tab-panel-alltime'),
     rankDaily: document.getElementById('termo-rank-daily'),
-    rankAlltime: document.getElementById('termo-rank-alltime')
+    rankWeekly: document.getElementById('termo-rank-weekly'),
+    rankAlltime: document.getElementById('termo-rank-alltime'),
+    weekLabel: document.getElementById('termo-week-label')
   };
 
   let game = {
@@ -82,6 +86,7 @@
   let tiles = [];
   let rowEls = [];
   let keyButtons = {};
+  let latestRankings = { daily_top: [], weekly_top: [], alltime_top: [], week_key: '' };
 
   function normalizeLetter(raw) {
     if (!raw || typeof raw !== 'string') return '';
@@ -369,14 +374,43 @@
     });
   }
 
+  function getPlayerWeeklyStatus(playerName) {
+    const target = String(playerName || '').trim().toLowerCase();
+    if (!target) return { position: null, isFirst: false, streak: 0, badge: '' };
+    const idx = latestRankings.weekly_top.findIndex(
+      (e) => String(e.player_name || '').trim().toLowerCase() === target
+    );
+    const weeklyEntry = idx >= 0 ? latestRankings.weekly_top[idx] : null;
+    const fallbackEntry =
+      weeklyEntry ||
+      latestRankings.daily_top.find((e) => String(e.player_name || '').trim().toLowerCase() === target) ||
+      latestRankings.alltime_top.find((e) => String(e.player_name || '').trim().toLowerCase() === target);
+    const streak = Number((fallbackEntry && (fallbackEntry.streak ?? fallbackEntry.current_streak)) || 0);
+    const badge = (fallbackEntry && fallbackEntry.badge) ? String(fallbackEntry.badge) : '';
+    return {
+      position: idx >= 0 ? idx + 1 : null,
+      isFirst: idx === 0,
+      streak,
+      badge
+    };
+  }
+
   function buildShareText() {
     const numStr = String(game.puzzleNumber || 1).padStart(2, '0');
     const scoreStr = game.won ? game.guesses.length + '/' + game.maxAttempts : 'X/' + game.maxAttempts;
     const lines = game.statesList.map((row) =>
       row.map((st) => EMOJI_MAP[st] || '⬛').join('')
     );
+    const status = getPlayerWeeklyStatus((el.playerName && el.playerName.value) || loadPlayerName());
+    const extras = [];
+    if (status.isFirst) extras.push('👑 1º da semana!');
+    else if (status.position) extras.push('#' + status.position + ' da semana');
+    if (status.streak > 0) extras.push('🔥 ' + status.streak);
+    if (status.badge) extras.push(status.badge);
+    const extraLine = extras.length ? extras.join(' • ') + '\n' : '';
     return (
       '🐍 INFOJC Termo #' + numStr + ' • ' + scoreStr + '\n' +
+      extraLine +
       lines.join('\n') + '\n' +
       'Jogue agora e tente bater meu tempo: ' + SHARE_URL
     );
@@ -386,15 +420,23 @@
     el.resultCard.hidden = false;
     const timeStr = formatTime(game.elapsedMs);
     const attemptStr = game.won ? game.guesses.length + '/' + game.maxAttempts : 'X/' + game.maxAttempts;
+    const status = getPlayerWeeklyStatus((el.playerName && el.playerName.value) || loadPlayerName());
 
     if (game.won) {
-      el.resultIcon.textContent = '🎉';
-      el.resultTitle.textContent = 'Mandou bem demais!';
+      el.resultIcon.textContent = status.isFirst ? '👑' : '🎉';
+      el.resultTitle.textContent = status.isFirst ? '👑 1º da semana!' : 'Mandou bem demais!';
       el.resultMeta.textContent = 'Acertou em ' + attemptStr + ' • Tempo ' + timeStr;
     } else {
       el.resultIcon.textContent = '🧩';
       el.resultTitle.textContent = 'Foi por pouco!';
       el.resultMeta.textContent = 'Tentativas ' + attemptStr + ' • Tempo ' + timeStr;
+    }
+
+    if (status.streak > 0 || status.badge) {
+      const parts = [];
+      if (status.streak > 0) parts.push('🔥 ' + status.streak + (status.streak === 1 ? ' dia seguido' : ' dias seguidos'));
+      if (status.badge) parts.push(status.badge);
+      el.resultMeta.textContent += ' • ' + parts.join(' • ');
     }
 
     if (game.secretWord) {
@@ -612,8 +654,14 @@
       saveGameState();
       renderResultCard();
 
-      if (Array.isArray(data.daily_top) || Array.isArray(data.alltime_top)) {
-        renderRankings(data.daily_top || [], data.alltime_top || []);
+      if (Array.isArray(data.daily_top) || Array.isArray(data.weekly_top) || Array.isArray(data.alltime_top)) {
+        renderRankings(
+          data.daily_top || [],
+          data.weekly_top || [],
+          data.alltime_top || [],
+          data.week_key || ''
+        );
+        renderResultCard();
       } else {
         refreshLeaderboard();
       }
@@ -627,6 +675,14 @@
 
   function copyShareText() {
     const text = buildShareText();
+    const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    if (isMobile && navigator.share) {
+      navigator.share({ title: 'INFOJC Termo', text }).catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        fallbackCopy(text);
+      });
+      return;
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
         showToast('Resultado copiado! Cole no WhatsApp.', 'success', 2400);
@@ -687,6 +743,7 @@
       const name = document.createElement('div');
       name.className = 'termo-rank-name';
       name.textContent = entry.player_name || 'Anônimo';
+      appendPlayerBadges(name, entry);
 
       const sub = document.createElement('div');
       sub.className = 'termo-rank-sub';
@@ -740,6 +797,7 @@
       const name = document.createElement('div');
       name.className = 'termo-rank-name';
       name.textContent = entry.player_name || 'Anônimo';
+      appendPlayerBadges(name, entry);
 
       const wins = Number(entry.wins || 0);
       const games = Number(entry.games_played || entry.games || 0);
@@ -772,9 +830,97 @@
     });
   }
 
-  function renderRankings(dailyTop, alltimeTop) {
-    renderDailyRanking(dailyTop);
-    renderAlltimeRanking(alltimeTop);
+  function appendPlayerBadges(nameEl, entry) {
+    const streak = Number(entry.streak ?? entry.current_streak ?? 0);
+    if (streak > 0) {
+      const s = document.createElement('span');
+      s.className = 'termo-streak-badge';
+      s.textContent = '🔥 ' + streak;
+      nameEl.appendChild(s);
+    }
+    if (entry.badge) {
+      const b = document.createElement('span');
+      b.className = 'termo-player-badge';
+      b.textContent = String(entry.badge);
+      nameEl.appendChild(b);
+    }
+  }
+
+  function renderWeeklyRanking(list, weekKey) {
+    if (el.weekLabel) {
+      if (weekKey) {
+        el.weekLabel.textContent = 'Semana ' + weekKey;
+        el.weekLabel.hidden = false;
+      } else {
+        el.weekLabel.hidden = true;
+      }
+    }
+    el.rankWeekly.innerHTML = '';
+    if (!Array.isArray(list) || list.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'termo-rank-empty';
+      li.textContent = 'Sem pontuação nesta semana ainda. Seja o 1º!';
+      el.rankWeekly.appendChild(li);
+      return;
+    }
+
+    list.forEach((entry, idx) => {
+      const li = document.createElement('li');
+      li.className = 'termo-rank-item' + (idx < 3 ? ' is-top' + (idx + 1) : '');
+
+      const pos = document.createElement('span');
+      pos.className = 'termo-rank-pos';
+      pos.textContent = medalFor(idx);
+
+      const info = document.createElement('div');
+      info.style.minWidth = '0';
+
+      const name = document.createElement('div');
+      name.className = 'termo-rank-name';
+      name.textContent = entry.player_name || 'Anônimo';
+      appendPlayerBadges(name, entry);
+
+      const wins = Number(entry.wins || 0);
+      const games = Number(entry.games_played || entry.games || 0);
+      const sub = document.createElement('div');
+      sub.className = 'termo-rank-sub';
+      sub.textContent = wins + (wins === 1 ? ' vitória' : ' vitórias') + ' • ' + games + (games === 1 ? ' partida' : ' partidas');
+
+      info.appendChild(name);
+      info.appendChild(sub);
+
+      const stats = document.createElement('div');
+      stats.className = 'termo-rank-stats';
+
+      const score = document.createElement('span');
+      score.className = 'termo-rank-score';
+      const bestAtt = entry.best_attempts ?? entry.best_attempt;
+      score.textContent = bestAtt ? 'Melhor ' + bestAtt + '/' + game.maxAttempts : '—';
+
+      const time = document.createElement('span');
+      time.className = 'termo-rank-time';
+      time.textContent = entry.best_time_ms ? formatTime(entry.best_time_ms) : '';
+
+      stats.appendChild(score);
+      if (time.textContent) stats.appendChild(time);
+
+      li.appendChild(pos);
+      li.appendChild(info);
+      li.appendChild(stats);
+      el.rankWeekly.appendChild(li);
+    });
+  }
+
+  function renderRankings(dailyTop, weeklyTop, alltimeTop, weekKey) {
+    latestRankings = {
+      daily_top: Array.isArray(dailyTop) ? dailyTop : [],
+      weekly_top: Array.isArray(weeklyTop) ? weeklyTop : [],
+      alltime_top: Array.isArray(alltimeTop) ? alltimeTop : [],
+      week_key: weekKey || ''
+    };
+    renderDailyRanking(latestRankings.daily_top);
+    renderWeeklyRanking(latestRankings.weekly_top, latestRankings.week_key);
+    renderAlltimeRanking(latestRankings.alltime_top);
   }
 
   async function refreshLeaderboard() {
@@ -782,21 +928,32 @@
       const res = await fetch('/api/games/termo/leaderboard');
       if (!res.ok) return;
       const data = await res.json();
-      renderRankings(data.daily_top || [], data.alltime_top || []);
+      renderRankings(
+        data.daily_top || [],
+        data.weekly_top || [],
+        data.alltime_top || [],
+        data.week_key || ''
+      );
+      if (game.finished) renderResultCard();
     } catch (_) {
       // mantém estado atual silenciosamente
     }
   }
 
   function switchRankTab(tab) {
-    const isDaily = tab === 'daily';
-    el.tabDaily.classList.toggle('is-active', isDaily);
-    el.tabDaily.setAttribute('aria-selected', String(isDaily));
-    el.panelDaily.hidden = !isDaily;
-
-    el.tabAlltime.classList.toggle('is-active', !isDaily);
-    el.tabAlltime.setAttribute('aria-selected', String(!isDaily));
-    el.panelAlltime.hidden = isDaily;
+    const tabs = [
+      { id: 'daily', btn: el.tabDaily, panel: el.panelDaily },
+      { id: 'weekly', btn: el.tabWeekly, panel: el.panelWeekly },
+      { id: 'alltime', btn: el.tabAlltime, panel: el.panelAlltime }
+    ];
+    tabs.forEach((t) => {
+      const active = t.id === tab;
+      if (t.btn) {
+        t.btn.classList.toggle('is-active', active);
+        t.btn.setAttribute('aria-selected', String(active));
+      }
+      if (t.panel) t.panel.hidden = !active;
+    });
   }
 
   function getWrongAttemptCount() {
@@ -905,7 +1062,12 @@
       el.puzzleBadge.textContent = 'DESAFIO #' + String(game.puzzleNumber).padStart(2, '0');
       el.dateBadge.textContent = formatDayKey(game.dayKey);
 
-      renderRankings(data.daily_top || [], data.alltime_top || []);
+      renderRankings(
+        data.daily_top || [],
+        data.weekly_top || [],
+        data.alltime_top || [],
+        data.week_key || ''
+      );
 
       const saved = loadGameState(game.dayKey);
       if (saved) {
@@ -969,6 +1131,7 @@
     el.refreshRanking.addEventListener('click', refreshLeaderboard);
 
     el.tabDaily.addEventListener('click', () => switchRankTab('daily'));
+    el.tabWeekly.addEventListener('click', () => switchRankTab('weekly'));
     el.tabAlltime.addEventListener('click', () => switchRankTab('alltime'));
 
     document.addEventListener('keydown', handlePhysicalKey);
