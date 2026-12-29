@@ -53,12 +53,27 @@ def _admin_pass_ok(pw: str) -> bool:
 
 _LOGIN_FAILS: dict = {}
 _GUESS_COUNT: dict = {}
+_ARCADE_RATE: dict = {}
 _GAME_SECRET_CACHE: list = []
 
 
 def _client_ip(request) -> str:
     fwd = request.headers.get("x-forwarded-for", "")
     return (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+
+
+def _check_arcade_rate(request: Request, action: str, limit: int, window_sec: int = 60) -> None:
+    """Enforce a per-IP sliding-window rate limit for arcade endpoints."""
+    ip = _client_ip(request)
+    key = (action, ip)
+    now = time.time()
+    if len(_ARCADE_RATE) > 5000:
+        _ARCADE_RATE.clear()
+    hits = [t for t in _ARCADE_RATE.get(key, []) if now - t < window_sec]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Muitas requisições. Aguarde um momento.")
+    hits.append(now)
+    _ARCADE_RATE[key] = hits
 
 
 def _game_secret() -> bytes:
@@ -1087,13 +1102,15 @@ def games_arcade_leaderboard(day_key: str | None = None, week_key: str | None = 
 
 
 @app.post("/api/games/arcade/start")
-def games_arcade_start():
+def games_arcade_start(request: Request):
+    _check_arcade_rate(request, "start", 15)
     import time as _t, secrets as _s
     return {"ok": True, "session_token": _gsign({"g": "arcade", "nid": _s.token_hex(8), "t0": _t.time()})}
 
 
 @app.post("/api/games/arcade/score")
-def games_arcade_score(body: ArcadeScoreRequest):
+def games_arcade_score(body: ArcadeScoreRequest, request: Request):
+    _check_arcade_rate(request, "score", 10)
     import time as _t
     tk = _gverify(body.session_token)
     if not tk or tk.get("g") != "arcade":
@@ -1651,6 +1668,16 @@ async def _gate_and_headers(request: Request, call_next):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'self'",
+    )
     return resp
 
 

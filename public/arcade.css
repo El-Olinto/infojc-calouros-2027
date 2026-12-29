@@ -603,6 +603,7 @@ html[data-season="anonovo"] .overlay-box {
   gap: 10px;
   margin: 12px auto 0;
   max-width: 520px;
+  touch-action: none;
 }
 
 .dpad-btn {
@@ -615,7 +616,7 @@ html[data-season="anonovo"] .overlay-box {
   font-size: 1.15rem;
   font-weight: 700;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }

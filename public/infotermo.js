@@ -284,6 +284,28 @@
     }
   }
 
+  const TILE_STATE_LABELS = {
+    correct: 'correta',
+    present: 'presente',
+    absent: 'ausente',
+  };
+
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function setTileAriaLabel(tile, rowIdx, colIdx, ch, state) {
+    if (!tile) return;
+    if (ch && state && TILE_STATE_LABELS[state]) {
+      tile.setAttribute('aria-label', ch + ', ' + TILE_STATE_LABELS[state]);
+    } else if (ch) {
+      tile.setAttribute('aria-label', ch);
+    } else {
+      tile.setAttribute('aria-label', 'Linha ' + (rowIdx + 1) + ', coluna ' + (colIdx + 1));
+    }
+  }
+
   function renderCurrentRow(animateIndex) {
     const rowIdx = game.guesses.length;
     if (rowIdx >= game.maxAttempts) return;
@@ -294,7 +316,8 @@
       const ch = game.currentGuess[c] || '';
       tile.textContent = ch;
       tile.classList.toggle('is-filled', Boolean(ch));
-      if (c === animateIndex && ch) {
+      setTileAriaLabel(tile, rowIdx, c, ch, null);
+      if (c === animateIndex && ch && !prefersReducedMotion()) {
         tile.classList.remove('is-pop');
         void tile.offsetWidth;
         tile.classList.add('is-pop');
@@ -318,6 +341,7 @@
         tile.textContent = ch;
         tile.classList.remove('is-filled', 'state-correct', 'state-present', 'state-absent');
         tile.classList.add('state-' + st);
+        setTileAriaLabel(tile, r, c, ch, st);
         applyKeyState(ch, st);
       }
     }
@@ -325,6 +349,7 @@
   }
 
   function shakeRow(rowIdx) {
+    if (prefersReducedMotion()) return;
     const rowEl = rowEls[rowIdx];
     if (!rowEl) return;
     rowEl.classList.remove('is-shake');
@@ -335,6 +360,23 @@
   function revealRow(rowIdx, guess, states, onDone) {
     game.revealing = true;
     const rowTiles = tiles[rowIdx];
+
+    if (prefersReducedMotion()) {
+      for (let c = 0; c < game.wordLength; c++) {
+        const tile = rowTiles[c];
+        const ch = guess[c] || '';
+        const st = states[c] || 'absent';
+        tile.textContent = ch;
+        tile.classList.remove('is-filled', 'state-correct', 'state-present', 'state-absent');
+        tile.classList.add('state-' + st);
+        setTileAriaLabel(tile, rowIdx, c, ch, st);
+        applyKeyState(ch, st);
+      }
+      game.revealing = false;
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+
     const stepMs = 170;
 
     for (let c = 0; c < game.wordLength; c++) {
@@ -348,6 +390,7 @@
           tile.textContent = ch;
           tile.classList.remove('is-filled', 'state-correct', 'state-present', 'state-absent');
           tile.classList.add('state-' + st);
+          setTileAriaLabel(tile, rowIdx, c, ch, st);
         }, 250);
       }, c * stepMs);
     }
@@ -363,6 +406,7 @@
   }
 
   function bounceRow(rowIdx) {
+    if (prefersReducedMotion()) return;
     const rowTiles = tiles[rowIdx];
     if (!rowTiles) return;
     rowTiles.forEach((tile, idx) => {
@@ -492,9 +536,11 @@
     // ou salvar automaticamente? Pedir confirmação no card limpo garante nome correto.
     // Porém, se perdeu e ainda não sabemos a palavra secreta, podemos buscar após salvar
     // (ou deixar o formulário focado).
+    const isTouch = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+      || ('ontouchstart' in window);
     if (!game.savedToDb && el.playerName.value.trim()) {
       el.saveBtn.focus();
-    } else if (!game.savedToDb) {
+    } else if (!game.savedToDb && !isTouch) {
       el.playerName.focus();
     }
   }

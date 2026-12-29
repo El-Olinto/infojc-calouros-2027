@@ -305,6 +305,7 @@
     if (!btn) return;
     const on = (e) => {
       e.preventDefault();
+      navigator.vibrate?.(15);
       keys[dir] = true;
       player.targetX = null;
     };

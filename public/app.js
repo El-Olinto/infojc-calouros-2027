@@ -109,12 +109,12 @@ function renderQuotaFilters() {
 
   const order = ['AC', 'AC_PCD', 'LI_EP', 'LI_PPI', 'LB_EP', 'LB_PPI'];
   const pills = [
-    `<button type="button" class="quota-tab ${state.activeQuota === 'ALL' ? 'active' : ''}" data-quota="ALL">TODOS (${state.approvedStudents.length})</button>`,
+    `<button type="button" class="quota-tab ${state.activeQuota === 'ALL' ? 'active' : ''}" role="tab" aria-selected="${state.activeQuota === 'ALL' ? 'true' : 'false'}" data-quota="ALL">TODOS (${state.approvedStudents.length})</button>`,
   ];
   for (const q of order) {
     if (state.quotaCounts[q]) {
       pills.push(
-        `<button type="button" class="quota-tab ${state.activeQuota === q ? 'active' : ''}" data-quota="${q}" title="${escapeHtml(state.quotaLabels[q] || q)}">${q} (${state.quotaCounts[q]})</button>`
+        `<button type="button" class="quota-tab ${state.activeQuota === q ? 'active' : ''}" role="tab" aria-selected="${state.activeQuota === q ? 'true' : 'false'}" data-quota="${q}" title="${escapeHtml(state.quotaLabels[q] || q)}">${q} (${state.quotaCounts[q]})</button>`
       );
     }
   }
@@ -522,8 +522,12 @@ document.getElementById('search-approved')?.addEventListener('input', (e) => {
 
 document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
     renderCourseYear(Number(btn.getAttribute('data-year')));
   });
 });
@@ -753,6 +757,13 @@ navLinks?.querySelectorAll('a').forEach((link) => {
     navLinks.classList.remove('open');
     navToggle?.setAttribute('aria-expanded', 'false');
   });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && navLinks?.classList.contains('open')) {
+    navLinks.classList.remove('open');
+    navToggle?.setAttribute('aria-expanded', 'false');
+    navToggle?.focus();
+  }
 });
 
 // Toggle carrossel / grade da Comissão
