@@ -443,6 +443,78 @@ html, body {
   text-align: center;
 }
 
+/* Botão contextual "INVESTIGAR / USAR" (estilo Among Us, mobile-first) */
+.btn-use-context {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 14;
+  min-height: 44px;
+  min-width: 148px;
+  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(180deg, #ffe285 0%, var(--gold) 58%, #d99b18 100%);
+  border: 2px solid #fff3c4;
+  box-shadow:
+    0 4px 0 var(--gold-shadow),
+    0 0 0 2px var(--ink-dark),
+    0 8px 20px rgba(0, 0, 0, 0.58),
+    0 0 18px rgba(248, 216, 114, 0.48);
+  color: var(--ink-dark);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.12s ease;
+  animation: use-ctx-pulse 1.6s ease-in-out infinite;
+}
+
+.btn-use-context.hidden {
+  display: none !important;
+}
+
+.btn-use-context:hover {
+  filter: brightness(1.06);
+}
+
+.btn-use-context:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 var(--gold-shadow),
+    0 0 0 2px var(--ink-dark),
+    0 4px 12px rgba(0, 0, 0, 0.55);
+  animation: none;
+}
+
+.btn-use-context:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+@keyframes use-ctx-pulse {
+  0%, 100% {
+    box-shadow:
+      0 4px 0 var(--gold-shadow),
+      0 0 0 2px var(--ink-dark),
+      0 8px 20px rgba(0, 0, 0, 0.58),
+      0 0 14px rgba(248, 216, 114, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 4px 0 var(--gold-shadow),
+      0 0 0 2px var(--ink-dark),
+      0 8px 22px rgba(0, 0, 0, 0.62),
+      0 0 26px rgba(255, 230, 128, 0.8);
+  }
+}
+
 /* Barra Inferior do Gabinete: Objetivo + Inventário 5 slots */
 .cabinet-bottom {
   flex: 0 0 auto;
@@ -475,7 +547,33 @@ html, body {
   margin-right: 6px;
 }
 
-/* Inventário 8-bit compacto (5 slots) */
+/* Indicador de item equipado */
+.selected-item-badge {
+  flex: 0 1 auto;
+  max-width: 240px;
+  min-width: 0;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, rgba(23, 68, 142, 0.92) 0%, rgba(9, 26, 61, 0.95) 100%);
+  border: 1.5px solid var(--gold);
+  box-shadow:
+    0 2px 0 rgba(4, 10, 24, 0.85),
+    0 0 10px rgba(96, 165, 250, 0.28);
+  color: var(--gold-light);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selected-item-badge.hidden,
+.selected-item-badge:empty {
+  display: none !important;
+}
+
+/* Inventário 8-bit compacto (5 slots interativos) */
 .inventory-bar {
   flex: 0 0 auto;
   display: flex;
@@ -488,24 +586,56 @@ html, body {
 }
 
 .inv-slot {
+  appearance: none;
   width: 34px;
   height: 34px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(4, 12, 30, 0.88);
   border: 1.5px solid rgba(200, 220, 255, 0.2);
   box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.55);
+  font-family: inherit;
   font-size: 16px;
+  line-height: 1;
   color: var(--muted-light);
   position: relative;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.inv-slot:hover {
+  border-color: rgba(248, 216, 114, 0.6);
+}
+
+.inv-slot:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
 }
 
 .inv-slot.filled {
   border-color: var(--gold);
   background: rgba(23, 68, 142, 0.55);
   box-shadow: inset 0 0 0 1px rgba(248, 216, 114, 0.28);
+}
+
+.inv-slot.filled:hover {
+  background: rgba(37, 99, 235, 0.45);
+  border-color: var(--gold-light);
+  transform: translateY(-1px);
+}
+
+.inv-slot.is-selected {
+  border-color: var(--accent-cyan);
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.34) 0%, rgba(23, 68, 142, 0.92) 100%);
+  box-shadow:
+    0 0 0 1.5px var(--gold-light),
+    0 0 12px rgba(96, 165, 250, 0.72),
+    0 0 20px rgba(248, 216, 114, 0.48),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transform: translateY(-2px);
 }
 
 /* Fullscreen polish */
@@ -1756,6 +1886,108 @@ html, body {
   user-select: text;
 }
 
+/* ── Overlay de Inspeção de Item do Inventário ── */
+#item-inspect-overlay {
+  z-index: 55;
+}
+
+.item-inspect-card {
+  width: min(440px, 100%);
+  padding: 0 20px 20px;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.item-inspect-card .brand-accent-bar {
+  margin: 0 -20px;
+}
+
+.inspect-header {
+  padding-top: 2px;
+}
+
+.inspect-close-btn {
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.inspect-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.inspect-icon-frame {
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(96, 165, 250, 0.24) 0%, rgba(7, 23, 56, 0.96) 72%);
+  border: 2px solid var(--gold);
+  box-shadow:
+    0 0 0 2px var(--grid-blue-dark),
+    0 0 22px rgba(96, 165, 250, 0.35),
+    inset 0 0 12px rgba(248, 216, 114, 0.16);
+}
+
+.inspect-icon {
+  font-size: 52px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+}
+
+.inspect-icon img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.inspect-desc {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  background: rgba(7, 23, 56, 0.92);
+  border: 1.5px dashed rgba(230, 182, 65, 0.6);
+  border-left: 4px solid var(--accent-cyan);
+  color: var(--off-white);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.inspect-actions {
+  display: flex;
+  width: 100%;
+}
+
+.btn-inspect-equip {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  touch-action: manipulation;
+}
+
+.btn-inspect-equip.is-equipped {
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.32) 0%, rgba(12, 36, 82, 0.95) 100%);
+  border-color: var(--accent-cyan);
+  box-shadow: 0 3px 0 #1e3a8a;
+  color: var(--off-white);
+}
+
 /* ── Desktop: Esconder FAB mobile do Dossiê ── */
 @media (min-width: 769px) {
   #btn-dossier-mobile {
@@ -1807,12 +2039,56 @@ html, body {
     gap: 6px;
   }
 
+  .selected-item-badge {
+    align-self: center;
+    max-width: 100%;
+    text-align: center;
+  }
+
   .inventory-bar {
     justify-content: center;
   }
 
+  .inv-slot {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  .frame-dossier-fab {
+    top: 10px;
+    right: 10px;
+    bottom: auto;
+  }
+
   .frame-dossier-fab .fab-label {
     display: none;
+  }
+
+  .sfx-caption {
+    max-width: calc(100% - 110px);
+  }
+
+  .btn-use-context {
+    right: 10px;
+    bottom: 10px;
+    min-height: 46px;
+    min-width: 140px;
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  .item-inspect-card {
+    padding: 0 16px 16px;
+  }
+
+  .item-inspect-card .brand-accent-bar {
+    margin: 0 -16px;
+  }
+
+  .inspect-close-btn {
+    width: 40px;
+    height: 40px;
   }
 
   .char-select-card,

@@ -504,6 +504,308 @@
     pxRect(ctx, x + 1, y + h - 5, w - 2, 4, '#334155');
   }
 
+  // Helper reutilizável: Totem / Terminal CRT Verde (100% visível sem hover)
+  function drawGreenTerminal(ctx, x, y, w, h, time, options) {
+    const t = time || 0;
+    const opts = options || {};
+    const pulse = (Math.sin(t * 3.4) + 1) * 0.5;
+    const ix = ri(x);
+    const iy = ri(y);
+    const iw = Math.max(18, ri(w));
+    const ih = Math.max(20, ri(h));
+    const isLocked = Boolean(opts.locked);
+    const screenDark = isLocked ? '#3b0a12' : '#063d2d';
+    const screenMain = isLocked ? '#be123c' : PAL.emerald;
+    const screenHi = isLocked ? PAL.rose : PAL.emeraldBright;
+    const glowRgb = isLocked ? '251,113,133' : '16,185,129';
+
+    // Glow radial emanando da tela CRT
+    const gcx = ix + iw / 2;
+    const gcy = iy + ih * 0.42;
+    const glow = ctx.createRadialGradient(gcx, gcy, 2, gcx, gcy + 14, iw * 1.45);
+    glow.addColorStop(0, `rgba(${glowRgb},${0.26 + pulse * 0.14})`);
+    glow.addColorStop(0.5, `rgba(${glowRgb},${0.1 + pulse * 0.06})`);
+    glow.addColorStop(1, `rgba(${glowRgb},0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(gcx, gcy + 8, iw * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sombra no piso
+    pxRect(ctx, ix + 1, iy + ih - 1, iw, 4, 'rgba(0,0,0,0.45)');
+
+    // Corpo / gabinete metálico 2.5D
+    drawPixelBorderRect(ctx, ix, iy, iw, ih, '#1e293b', PAL.ink, '#475569');
+    // Faixa lateral escura
+    pxRect(ctx, ix + 1, iy + ih - 6, iw - 2, 5, '#0f172a');
+
+    // Moldura CRT
+    const sx = ix + 3;
+    const sy = iy + 3;
+    const sw = iw - 6;
+    const sh = Math.max(9, ih - 13);
+    pxRect(ctx, sx - 1, sy - 1, sw + 2, sh + 2, '#09101a');
+    pxRect(ctx, sx, sy, sw, sh, screenDark);
+
+    // Linhas de código/sinal no monitor
+    const lineA = isLocked ? '#fda4af' : '#6ee7b7';
+    pxRect(ctx, sx + 2, sy + 2, Math.max(4, sw - 7), 1, screenHi);
+    pxRect(ctx, sx + 2, sy + 4, Math.max(3, sw - 10), 1, screenMain);
+    if (sh >= 10) {
+      pxRect(ctx, sx + 2, sy + 6, Math.max(4, sw - 6), 1, lineA);
+    }
+
+    // Cursor piscando
+    if (Math.floor(t * 4) % 2 === 0) {
+      pxRect(ctx, sx + sw - 4, sy + sh - 3, 2, 2, PAL.white);
+    }
+
+    // Barra scanline animada descendo pela tela
+    const scanY = sy + ri(((t * 14) % Math.max(2, sh - 1)));
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    pxRect(ctx, sx, scanY, sw, 1, PAL.white);
+    ctx.restore();
+
+    // Brilho sutil do vidro
+    pxRect(ctx, sx + 1, sy + 1, 2, 1, 'rgba(255,255,255,0.4)');
+
+    // LEDs de status (piscante)
+    const ledOn = Math.floor(t * 3.2) % 2 === 0;
+    pxRect(ctx, ix + 3, iy + sh + 5, 2, 2, isLocked ? PAL.rose : (ledOn ? PAL.emeraldBright : '#065f46'));
+    pxRect(ctx, ix + 6, iy + sh + 5, 2, 2, ledOn ? PAL.amber : '#78350f');
+
+    // Prateleira / teclado inclinado
+    const ky = iy + ih - 5;
+    pxRect(ctx, ix + 2, ky, iw - 4, 4, '#334155');
+    pxRect(ctx, ix + 3, ky, iw - 6, 1, '#64748b');
+    for (let kx = ix + 4; kx < ix + iw - 5; kx += 3) {
+      pxRect(ctx, kx, ky + 1, 2, 1, '#cbd5e1');
+      pxRect(ctx, kx, ky + 2, 2, 1, '#94a3b8');
+    }
+  }
+
+  // Helper: banco de armários metálicos IFJC na parede
+  function drawLockerBank(ctx, x, y, count, lockerW, lockerH) {
+    const lw = lockerW || 12;
+    const lh = lockerH || 21;
+    for (let i = 0; i < count; i++) {
+      const lx = ri(x + i * (lw + 1));
+      const ly = ri(y);
+      const body = i % 2 === 0 ? '#1e3a5f' : '#23436b';
+      drawPixelBorderRect(ctx, lx, ly, lw, lh, body, PAL.ink, '#38bdf8');
+      pxRect(ctx, lx + 2, ly + 4, lw - 4, 1, '#0b1424');
+      pxRect(ctx, lx + 2, ly + 6, lw - 4, 1, '#0b1424');
+      pxRect(ctx, lx + 2, ly + lh - 5, lw - 4, 1, '#0b1424');
+      // Puxador / detalhe âmbar
+      pxRect(ctx, lx + lw - 3, ly + 10, 1, 3, PAL.amber);
+      // Sombra de contato no piso
+      pxRect(ctx, lx, ly + lh, lw, 2, 'rgba(0,0,0,0.28)');
+    }
+  }
+
+  // Helper: placa pixelada fixa de nome da porta
+  function getDoorSignText(obj) {
+    const id = String((obj && obj.id) || '').toLowerCase();
+    const lbl = String((obj && obj.label) || '').toLowerCase();
+    if (id.includes('lab') || lbl.includes('lab')) return 'LAB 01';
+    if (id.includes('server') || lbl.includes('servidor')) return 'SERVIDORES';
+    if (id.includes('gallery') || lbl.includes('galeria')) return 'GALERIA';
+    if (id.includes('vault') || lbl.includes('abóbada') || lbl.includes('abobada')) return 'ABÓBADA';
+    if (id.includes('rooftop') || lbl.includes('terraço') || lbl.includes('terraco')) return 'TERRAÇO';
+    if (id.includes('campus') || lbl.includes('pátio') || lbl.includes('patio')) return 'PÁTIO';
+    if (id.includes('corridor') || lbl.includes('corredor')) return 'CORREDOR';
+    return String((obj && obj.label) || 'PORTA').toUpperCase().slice(0, 10);
+  }
+
+  function drawDoorNameplate(ctx, cx, bottomY, text, isLocked) {
+    ctx.save();
+    ctx.font = 'bold 5.5px monospace';
+    const label = String(text || 'PORTA').toUpperCase();
+    const tw = Math.ceil(ctx.measureText(label).width);
+    const pw = Math.max(24, tw + 8);
+    const ph = 9;
+    const x = Math.max(4, Math.min(DEFAULT_W - pw - 4, ri(cx - pw / 2)));
+    const y = Math.max(3, ri(bottomY - ph));
+    const border = isLocked ? '#fb7185' : '#34d399';
+    const bg = '#07101f';
+
+    pxRect(ctx, x + 1, y + 1, pw, ph, 'rgba(0,0,0,0.65)');
+    pxRect(ctx, x, y, pw, ph, border);
+    pxRect(ctx, x + 1, y + 1, pw - 2, ph - 2, bg);
+    pxRect(ctx, x + 1, y + 1, pw - 2, 1, isLocked ? 'rgba(251,113,133,0.35)' : 'rgba(52,211,153,0.35)');
+
+    ctx.fillStyle = isLocked ? '#fecdd3' : '#d1fae5';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + pw / 2, y + ph / 2 + 0.4);
+    ctx.restore();
+  }
+
+  function drawPadlockIcon(ctx, cx, cy) {
+    const ix = ri(cx);
+    const iy = ri(cy);
+    // Arco metálico
+    pxRect(ctx, ix - 2, iy - 5, 5, 1, '#e2e8f0');
+    pxRect(ctx, ix - 2, iy - 4, 1, 3, '#cbd5e1');
+    pxRect(ctx, ix + 2, iy - 4, 1, 3, '#cbd5e1');
+    // Corpo do cadeado
+    pxRect(ctx, ix - 4, iy - 2, 9, 7, PAL.ink);
+    pxRect(ctx, ix - 3, iy - 1, 7, 5, PAL.rose);
+    pxRect(ctx, ix - 3, iy - 1, 7, 1, '#fecdd3');
+    // Fechadura
+    pxRect(ctx, ix, iy + 1, 1, 2, PAL.ink);
+  }
+
+  // Helper: porta física estilo campus/Among Us com placa, LED e luz de piso
+  function drawPhysicalDoor(ctx, obj, time) {
+    const t = time || 0;
+    const x = ri(obj.x);
+    const y = ri(obj.y);
+    const w = ri(obj.w || 36);
+    const h = ri(obj.h || 20);
+    const isLocked = Boolean(obj.locked);
+    const pulse = (Math.sin(t * 3.6) + 1) * 0.5;
+    const ledColor = isLocked ? PAL.rose : PAL.emeraldBright;
+    const signText = getDoorSignText(obj);
+    const isVertical = h > w;
+    const isWest = isVertical && x < 120;
+    const isEast = isVertical && x >= 120;
+    const isSouth = !isVertical && y > 180;
+
+    ctx.save();
+
+    if (isVertical) {
+      // Faixa de luz quente no piso (porta destrancada)
+      if (!isLocked) {
+        const fx = isWest ? x + w : x - 20;
+        const grad = ctx.createLinearGradient(
+          isWest ? fx : fx + 20, y,
+          isWest ? fx + 20 : fx, y
+        );
+        grad.addColorStop(0, `rgba(251, 191, 36, ${0.24 + pulse * 0.1})`);
+        grad.addColorStop(0.55, `rgba(52, 211, 153, ${0.12 + pulse * 0.05})`);
+        grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(fx, y + 2, 20, h - 4);
+      }
+
+      // Batente físico lateral
+      drawPixelBorderRect(ctx, x, y - 2, w, h + 4, '#24324a', PAL.ink, '#64748b');
+      // Folha dupla metálica
+      pxRect(ctx, x + 2, y + 2, w - 4, h - 4, isLocked ? '#331c24' : '#1b3540');
+      pxRect(ctx, x + 2, y + ri(h / 2) - 1, w - 4, 2, PAL.ink);
+      // Visor / janela estreita
+      const winX = isWest ? x + w - 6 : x + 3;
+      pxRect(ctx, winX, y + 5, 3, h - 10, isLocked ? '#7f1d1d' : '#34d399');
+      // LED de status
+      const ledX = isWest ? x + w - 5 : x + 2;
+      pxRect(ctx, ledX, y + 1, 3, 2, ledColor);
+
+      if (isLocked) {
+        drawPadlockIcon(ctx, x + w / 2, y + h / 2 + 1);
+      } else {
+        // Maçaneta dourada / trava aberta
+        pxRect(ctx, isWest ? x + w - 6 : x + 4, y + ri(h / 2) - 3, 2, 2, PAL.amber);
+      }
+
+      // Placa de nome acima da porta
+      drawDoorNameplate(ctx, isWest ? x + w / 2 + 10 : x + w / 2 - 10, y - 4, signText, isLocked);
+    } else if (isSouth) {
+      // Porta no limite sul (escada / passagem para baixo)
+      if (!isLocked) {
+        const grad = ctx.createLinearGradient(x, y, x, y - 22);
+        grad.addColorStop(0, `rgba(251, 191, 36, ${0.28 + pulse * 0.1})`);
+        grad.addColorStop(0.6, `rgba(52, 211, 153, ${0.12 + pulse * 0.05})`);
+        grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x + 2, y - 22, w - 4, 22);
+      }
+
+      // Soleira metálica + porta dupla
+      drawPixelBorderRect(ctx, x - 2, y, w + 4, h + 2, '#24324a', PAL.ink, '#64748b');
+      pxRect(ctx, x + 2, y + 2, w - 4, h - 3, isLocked ? '#331c24' : '#1b3842');
+      pxRect(ctx, x + ri(w / 2) - 1, y + 2, 2, h - 3, PAL.ink);
+      // Soleira / faixa luminosa inferior
+      pxRect(ctx, x + 3, y + 2, w - 6, 2, isLocked ? PAL.rose : PAL.amberSoft);
+      // LED duplo no topo
+      pxRect(ctx, x + 4, y + 5, 3, 2, ledColor);
+      pxRect(ctx, x + w - 7, y + 5, 3, 2, ledColor);
+      if (isLocked) {
+        drawPadlockIcon(ctx, x + w / 2, y + h / 2 + 1);
+      } else {
+        // Setinha de descida discreta
+        pxRect(ctx, x + w / 2 - 2, y + h - 7, 5, 1, PAL.emeraldBright);
+        pxRect(ctx, x + w / 2 - 1, y + h - 6, 3, 1, PAL.emeraldBright);
+        pxRect(ctx, x + w / 2, y + h - 5, 1, 1, PAL.white);
+      }
+
+      drawDoorNameplate(ctx, x + w / 2, y - 2, signText, isLocked);
+    } else {
+      // Porta física na parede norte (estilo Among Us — embutida na parede)
+      const doorTop = y - 16;
+      const doorH = h + 16;
+
+      // Faixa de luz quente escorrendo no piso quando destrancada
+      if (!isLocked) {
+        const grad = ctx.createLinearGradient(x, y + h - 10, x, y + h + 24);
+        grad.addColorStop(0, `rgba(251, 191, 36, ${0.32 + pulse * 0.1})`);
+        grad.addColorStop(0.45, `rgba(52, 211, 153, ${0.14 + pulse * 0.06})`);
+        grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x + 1, y + h - 12, w - 2, 34);
+        // Filete quente sob a soleira
+        pxRect(ctx, x + 3, y + h - 11, w - 6, 2, PAL.amberSoft);
+      }
+
+      // Moldura / batente externo de aço
+      drawPixelBorderRect(ctx, x - 2, doorTop, w + 4, doorH - 9, '#2b3954', PAL.ink, '#64748b');
+
+      // Duas folhas da porta
+      const innerW = w - 4;
+      const halfW = ri(innerW / 2);
+      const leafFill = isLocked ? '#331c24' : '#1b3847';
+      const leafHi = isLocked ? '#4c2633' : '#265063';
+      pxRect(ctx, x + 2, doorTop + 3, halfW - 1, doorH - 14, leafFill);
+      pxRect(ctx, x + 2 + halfW + 1, doorTop + 3, innerW - halfW - 1, doorH - 14, leafFill);
+      pxRect(ctx, x + 2, doorTop + 3, halfW - 1, 2, leafHi);
+      pxRect(ctx, x + 2 + halfW + 1, doorTop + 3, innerW - halfW - 1, 2, leafHi);
+      // Fenda central
+      pxRect(ctx, x + 2 + halfW - 1, doorTop + 3, 2, doorH - 14, PAL.ink);
+
+      // Visores estreitos nas folhas
+      const winCol = isLocked ? '#7f1d1d' : '#34d399';
+      pxRect(ctx, x + 5, doorTop + 7, Math.max(4, halfW - 7), 6, PAL.ink);
+      pxRect(ctx, x + 6, doorTop + 8, Math.max(2, halfW - 9), 4, winCol);
+      pxRect(ctx, x + 4 + halfW + 1, doorTop + 7, Math.max(4, innerW - halfW - 7), 6, PAL.ink);
+      pxRect(ctx, x + 5 + halfW + 1, doorTop + 8, Math.max(2, innerW - halfW - 9), 4, winCol);
+
+      // Maçanetas / painel lateral
+      pxRect(ctx, x + halfW - 1, doorTop + 15, 1, 3, PAL.amber);
+      pxRect(ctx, x + halfW + 4, doorTop + 15, 1, 3, PAL.amber);
+
+      // LED indicador de status no batente superior
+      const ledAlpha = isLocked ? (0.75 + pulse * 0.25) : 1;
+      ctx.globalAlpha = ledAlpha;
+      pxRect(ctx, x + w - 6, doorTop + 1, 4, 2, ledColor);
+      pxRect(ctx, x + 2, doorTop + 1, 4, 2, ledColor);
+      ctx.globalAlpha = 1;
+
+      // Cadeado vermelho visível quando trancada
+      if (isLocked) {
+        drawPadlockIcon(ctx, x + w / 2, doorTop + 15);
+      }
+
+      // Soleira metálica
+      pxRect(ctx, x - 1, y + h - 13, w + 2, 3, '#475569');
+
+      // Placa de nome pixelada acima do batente
+      drawDoorNameplate(ctx, x + w / 2, doorTop - 1, signText, isLocked);
+    }
+
+    ctx.restore();
+  }
+
   function drawRoomCampus(ctx, room, W, H, time) {
     const w = room.walkable;
     // Céu chuvoso noturno de fundo
@@ -548,29 +850,17 @@
     pxRect(ctx, w.x + 12, 140, w.w - 24, 2, 'rgba(56,189,248,0.22)');
     pxRect(ctx, w.x + 12, 172, w.w - 24, 2, 'rgba(56,189,248,0.18)');
 
-    // Canteiros verdes com arbustos e árvores decorativas nas bordas
-    pxRect(ctx, w.x + 8, w.y + 6, 70, 20, '#0f2926');
-    pxRect(ctx, w.x + 8, w.y + 6, 70, 2, '#047857');
-    pxRect(ctx, w.x + 8, w.y + w.h - 24, 78, 18, '#0f2926');
-    pxRect(ctx, w.x + 8, w.y + w.h - 24, 78, 2, '#047857');
-    drawTreePixel(ctx, 62, 86, time);
-    drawTreePixel(ctx, 66, 212, time);
-    drawTreePixel(ctx, 300, 86, time);
+    // Canteiros decorativos de borda (longe dos obstáculos Y-sorted)
+    pxRect(ctx, w.x + 8, w.y + 6, 56, 16, '#0f2926');
+    pxRect(ctx, w.x + 8, w.y + 6, 56, 2, '#047857');
+    pxRect(ctx, w.x + 8, w.y + w.h - 20, 62, 14, '#0f2926');
+    pxRect(ctx, w.x + 8, w.y + w.h - 20, 62, 2, '#047857');
 
     // Poças d'água reflexivas (clima chuvoso)
     const ripple = (time * 16) % 10;
     drawPixelEllipse(ctx, 175, 198, 24, 8, 'rgba(56,189,248,0.12)');
     drawPixelEllipse(ctx, 175, 198, 10 + ripple, 3 + ripple * 0.28, 'rgba(186,230,253,0.12)');
     drawPixelEllipse(ctx, 310, 194, 18, 6, 'rgba(56,189,248,0.10)');
-
-    // Banco e Totem estilizados sob as posições dos obstáculos
-    drawBenchPixel(ctx, 95, 110, 34, 24);
-    // Totem IFJC
-    drawPixelBorderRect(ctx, 340, 116, 38, 30, '#0f172a', '#10b981', '#1e293b');
-    pxRect(ctx, 346, 122, 26, 14, '#082f49');
-    pxRect(ctx, 350, 125, 6, 3, PAL.emeraldBright);
-    pxRect(ctx, 358, 125, 10, 3, PAL.cyanBright);
-    pxRect(ctx, 350, 130, 18, 2, PAL.amber);
 
     // Postes com halos quentes de luz
     const lamps = [{ x: 156, y: 82 }, { x: 382, y: 82 }];
@@ -589,6 +879,7 @@
 
   function drawRoomCorridor(ctx, room, W, H, time) {
     const w = room.walkable;
+    const t = time || 0;
     drawWallFrame(ctx, w, {
       wall: '#243054',
       top: '#32416e',
@@ -597,28 +888,24 @@
       side: '#1c2440',
       sideInner: '#2e3a63',
       led: 'rgba(56,189,248,0.45)',
-    }, time);
-
-    // Armários (lockers) ao longo da parede superior, entre as portas
-    const lockerSpans = [
-      { x: 52, count: 4 },
-      { x: 158, count: 4 },
-      { x: 268, count: 4 },
-      { x: 378, count: 4 },
-    ];
-    lockerSpans.forEach((span) => {
-      for (let i = 0; i < span.count; i++) {
-        const lx = span.x + i * 13;
-        const ly = w.y - 21;
-        drawPixelBorderRect(ctx, lx, ly, 12, 20, i % 2 === 0 ? '#1e3a5f' : '#23436b', '#0f172a', '#38bdf8');
-        pxRect(ctx, lx + 2, ly + 4, 8, 1, '#0f172a');
-        pxRect(ctx, lx + 2, ly + 6, 8, 1, '#0f172a');
-        pxRect(ctx, lx + 9, ly + 11, 1, 3, PAL.amber);
-      }
-    });
+    }, t);
 
     // Piso quadriculado polido de corredor escolar
     drawTiledFloor(ctx, w, '#141b30', '#1b2440', 'rgba(7,11,20,0.55)', 16);
+
+    // Arquitetura da parede norte (alternando claramente sem depender de hover):
+    // [Armários 52-98] — [Porta LAB 01 112-148] — [Totem Verde 164-196] — [Armários 210-252] — [Porta SERVIDORES 268-304] — [Porta GALERIA 332-368] — [Café 392-422]
+    pxRect(ctx, 48, w.y - 22, 54, 22, 'rgba(15,23,42,0.45)');
+    pxRect(ctx, 108, w.y - 20, 44, 20, 'rgba(52,211,153,0.08)');
+    pxRect(ctx, 160, w.y - 22, 40, 22, 'rgba(16,185,129,0.1)');
+    pxRect(ctx, 206, w.y - 22, 50, 22, 'rgba(15,23,42,0.45)');
+    pxRect(ctx, 264, w.y - 20, 44, 20, 'rgba(56,189,248,0.08)');
+    pxRect(ctx, 329, w.y - 20, 42, 20, 'rgba(192,132,252,0.08)');
+    pxRect(ctx, 390, w.y - 22, 34, 22, '#18223d');
+
+    // Molduras decorativas sutis nas extremidades
+    drawLockerBank(ctx, 36, w.y - 22, 1, 10, 20);
+    drawLockerBank(ctx, 429, w.y - 22, 1, 12, 20);
 
     // Faixa-guia central conectando Pátio → Terraço
     pxRect(ctx, w.x + 2, 148, w.w - 4, 10, '#16294a');
@@ -626,15 +913,16 @@
       pxRect(ctx, dx, 152, 8, 2, 'rgba(56,189,248,0.35)');
     }
 
-    // Faixas verticais discretas apontando para as portas
-    [128, 238, 348].forEach((px) => {
-      pxRect(ctx, px - 12, w.y + 4, 24, 58, 'rgba(56,189,248,0.06)');
+    // Faixas verticais discretas apontando para as portas norte e sul
+    [130, 286, 350].forEach((px) => {
+      pxRect(ctx, px - 12, w.y + 4, 24, 52, 'rgba(56,189,248,0.06)');
     });
+    pxRect(ctx, 338, 174, 24, 38, 'rgba(251,113,133,0.05)');
 
     // Reflexos de luz fria no piso
     [95, 240, 385].forEach((lx) => {
       const g = ctx.createRadialGradient(lx, 120, 4, lx, 120, 58);
-      g.addColorStop(0, 'rgba(56,189,248,0.12)');
+      g.addColorStop(0, 'rgba(56,189,248,0.11)');
       g.addColorStop(1, 'rgba(56,189,248,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -642,10 +930,13 @@
       ctx.fill();
     });
 
-    // Pilar central polido
-    drawPixelBorderRect(ctx, 224, 134, 32, 30, '#334155', '#0f172a', '#64748b');
-    pxRect(ctx, 228, 141, 24, 2, PAL.cyan);
-    pxRect(ctx, 230, 147, 20, 8, '#1e293b');
+    // Rótulo sutil "CORREDOR" embutido no tapete central
+    ctx.save();
+    ctx.fillStyle = 'rgba(125,211,252,0.18)';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('BLOCO PRINCIPAL • INFOJC', 240, 178);
+    ctx.restore();
   }
 
   function drawRoomLab01(ctx, room, W, H, time) {
@@ -680,27 +971,9 @@
     });
 
     // Cabos no piso conectando terminais às bancadas
-    pxRect(ctx, 108, 104, 3, 20, '#0284c7');
-    pxRect(ctx, 238, 104, 3, 24, '#b45309');
-    pxRect(ctx, 368, 104, 3, 20, '#047857');
-
-    // Bancadas tecnológicas detalhadas (sobre obstáculos)
-    [
-      { x: 110, y: 120, w: 68, h: 22 },
-      { x: 300, y: 120, w: 68, h: 22 },
-    ].forEach((b, idx) => {
-      pxRect(ctx, b.x + 2, b.y + 4, b.w, b.h, 'rgba(0,0,0,0.38)');
-      drawPixelBorderRect(ctx, b.x, b.y, b.w, b.h, '#1e293b', '#0b1220', '#475569');
-      // Monitores / osciloscópios
-      pxRect(ctx, b.x + 6, b.y + 4, 16, 10, '#091521');
-      pxRect(ctx, b.x + 8, b.y + 6, 12, 6, idx === 0 ? '#0ea5e9' : '#10b981');
-      pxRect(ctx, b.x + 28, b.y + 4, 16, 10, '#091521');
-      pxRect(ctx, b.x + 30, b.y + 6, 12, 6, '#38bdf8');
-      pxRect(ctx, b.x + 50, b.y + 6, 12, 6, idx === 0 ? PAL.amber : PAL.cyanBright);
-      // Teclados
-      pxRect(ctx, b.x + 8, b.y + 16, 12, 3, '#64748b');
-      pxRect(ctx, b.x + 30, b.y + 16, 12, 3, '#64748b');
-    });
+    pxRect(ctx, 108, 104, 3, 24, '#0284c7');
+    pxRect(ctx, 238, 104, 3, 48, '#b45309');
+    pxRect(ctx, 368, 104, 3, 24, '#047857');
 
     // Aura sutil de laboratório
     const g = ctx.createRadialGradient(240, 118, 12, 240, 130, 175);
@@ -726,42 +999,11 @@
     // Piso elevado de datacenter (grelha metálica fria)
     drawTiledFloor(ctx, w, '#0e1021', '#14172e', 'rgba(56,189,248,0.08)', 16);
 
-    // Dutos de fibra óptica no chão
-    pxRect(ctx, 184, 108, 4, 100, 'rgba(56,189,248,0.22)');
-    pxRect(ctx, 294, 108, 4, 100, 'rgba(167,139,250,0.22)');
-    pxRect(ctx, 184, 168, 114, 4, 'rgba(16,185,129,0.2)');
-
-    // Racks de servidor nas laterais (corredor frio) com LEDs piscando
-    const racks = [
-      { x: 100, y: 118, w: 32, h: 64 },
-      { x: 348, y: 118, w: 32, h: 64 },
-    ];
-    racks.forEach((rk, riIdx) => {
-      pxRect(ctx, rk.x + 3, rk.y + 4, rk.w, rk.h, 'rgba(0,0,0,0.5)');
-      drawPixelBorderRect(ctx, rk.x, rk.y, rk.w, rk.h, '#0f172a', '#334155', '#475569');
-      // 7 unidades de servidor (blades)
-      for (let u = 0; u < 7; u++) {
-        const uy = rk.y + 6 + u * 8;
-        pxRect(ctx, rk.x + 3, uy, rk.w - 6, 6, '#1e293b');
-        const blinkA = hash(u * 13 + riIdx * 7 + Math.floor(t * (3 + u * 0.4))) > 0.42;
-        const blinkB = hash(u * 19 + riIdx * 5 + Math.floor(t * (4 + u * 0.3))) > 0.55;
-        pxRect(ctx, rk.x + 5, uy + 2, 2, 2, blinkA ? PAL.emeraldBright : '#064e3b');
-        pxRect(ctx, rk.x + 9, uy + 2, 2, 2, blinkB ? PAL.cyanBright : '#0c4a6e');
-        if (u === 2 || u === 5) {
-          pxRect(ctx, rk.x + 13, uy + 2, 2, 2, Math.sin(t * 6 + u) > 0.2 ? PAL.amber : '#78350f');
-        }
-        // Grelha de ventilação
-        pxRect(ctx, rk.x + 18, uy + 2, 8, 2, '#0f172a');
-      }
-      // Halo frio do rack
-      const rg = ctx.createRadialGradient(rk.x + rk.w / 2, rk.y + rk.h / 2, 6, rk.x + rk.w / 2, rk.y + rk.h / 2, 52);
-      rg.addColorStop(0, 'rgba(56,189,248,0.12)');
-      rg.addColorStop(1, 'rgba(56,189,248,0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.arc(rk.x + rk.w / 2, rk.y + rk.h / 2, 52, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    // Dutos de fibra óptica no chão conectando os 4 corredores de racks
+    pxRect(ctx, 150, 102, 4, 104, 'rgba(56,189,248,0.22)');
+    pxRect(ctx, 238, 102, 4, 104, 'rgba(16,185,129,0.22)');
+    pxRect(ctx, 326, 102, 4, 104, 'rgba(167,139,250,0.22)');
+    pxRect(ctx, 110, 186, 260, 4, 'rgba(56,189,248,0.16)');
 
     // Barra de resfriamento luminosa no centro superior
     pxRect(ctx, 212, w.y - 20, 56, 12, '#090d1f');
@@ -829,20 +1071,6 @@
       }
     }
     ctx.restore();
-
-    // Prisma central (sobre obstáculo 220,132,40,32)
-    const pg = ctx.createRadialGradient(240, 148, 4, 240, 148, 48);
-    pg.addColorStop(0, 'rgba(244,114,182,0.26)');
-    pg.addColorStop(0.5, 'rgba(56,189,248,0.14)');
-    pg.addColorStop(1, 'rgba(56,189,248,0)');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.arc(240, 148, 48, 0, Math.PI * 2);
-    ctx.fill();
-
-    drawPixelBorderRect(ctx, 222, 132, 36, 30, '#2e1a47', '#f472b6', '#bae6fd');
-    pxRect(ctx, 232, 140, 16, 12, '#38bdf8');
-    pxRect(ctx, 236, 143, 8, 6, PAL.white);
   }
 
   function drawRoomVault(ctx, room, W, H, time) {
@@ -1025,7 +1253,581 @@
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  // 5. DESTAQUES INTERATIVOS (Glow, cantoneiras & badge flutuante)
+  // 4B. OBSTÁCULOS 2.5D (Para Y-Sorting dinâmico em cronicas8bit.js)
+  // ───────────────────────────────────────────────────────────────────────────
+  function drawObstacle(ctx, roomId, obs, time) {
+    if (!obs) return;
+    const t = time || 0;
+    const x = ri(obs.x);
+    const y = ri(obs.y);
+    const w = ri(obs.w || 28);
+    const h = ri(obs.h || 20);
+    const kind = String(obs.kind || obs.type || '').toLowerCase();
+    const label = String(obs.label || '').toLowerCase();
+
+    ctx.save();
+
+    if (kind === 'planter') {
+      // Canteiro elevado de pedra com arbustos e árvore subindo acima da base
+      pxRect(ctx, x + 2, y + 3, w, h, 'rgba(0,0,0,0.4)');
+      drawPixelBorderRect(ctx, x, y, w, h, '#14532d', '#334155', '#64748b');
+      pxRect(ctx, x + 3, y + 3, w - 6, h - 6, '#3f2e21');
+      // Arbustos
+      drawPixelEllipse(ctx, x + 14, y + 16, 10, 6, '#065f46');
+      drawPixelEllipse(ctx, x + w - 14, y + h - 12, 10, 6, '#047857');
+      drawPixelEllipse(ctx, x + w - 16, y + h - 14, 5, 3, '#10b981');
+      // Árvore central para efeito atrás/frente no Y-sort
+      drawTreePixel(ctx, x + w / 2, y + 4, t);
+    } else if (kind === 'fountain') {
+      // Chafariz monumental do Pátio
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.42)');
+      drawPixelBorderRect(ctx, x, y, w, h, '#334155', PAL.ink, '#94a3b8');
+      drawPixelBorderRect(ctx, x + 4, y + 4, w - 8, h - 8, '#0c4a6e', '#1e293b', '#38bdf8');
+      const rPulse = ((t * 14) % 10);
+      drawPixelEllipse(ctx, cx, cy, 12 + rPulse, 5 + rPulse * 0.35, 'rgba(125,211,252,0.28)');
+      // Bico central & jato animado
+      drawPixelBorderRect(ctx, cx - 7, cy - 10, 14, 14, '#475569', PAL.ink, '#cbd5e1');
+      const jet = Math.round(Math.sin(t * 9) * 2);
+      pxRect(ctx, cx - 2, cy - 15 - Math.abs(jet), 4, 6 + Math.abs(jet), PAL.cyanSoft);
+      pxRect(ctx, cx - 5, cy - 12 + jet, 2, 2, PAL.cyanBright);
+      pxRect(ctx, cx + 4, cy - 13 - jet, 2, 2, PAL.cyanBright);
+    } else if (kind === 'bench') {
+      // Banco 2.5D de pátio/corredor
+      drawBenchPixel(ctx, x, y, w, h);
+    } else if (kind === 'pillar') {
+      // Pilar polido do Corredor (altura visual extra para o jogador passar atrás)
+      const topY = y - 18;
+      const fullH = h + 18;
+      pxRect(ctx, x + 3, y + 5, w, h, 'rgba(0,0,0,0.46)');
+      drawPixelBorderRect(ctx, x, topY, w, fullH, '#334155', PAL.ink, '#94a3b8');
+      // Sombra lateral & face frontal
+      pxRect(ctx, x + 2, topY + 2, 5, fullH - 4, '#475569');
+      pxRect(ctx, x + 2, y + h - 8, w - 4, 6, '#1e293b');
+      // Faixa luminosa ciano
+      pxRect(ctx, x + 3, topY + 12, w - 6, 3, PAL.cyan);
+      pxRect(ctx, x + 3, topY + 13, w - 6, 1, PAL.white);
+      // Placa institucional no pilar
+      pxRect(ctx, x + 6, topY + 20, w - 12, 10, '#0f172a');
+      pxRect(ctx, x + 8, topY + 23, w - 16, 2, PAL.emeraldBright);
+      pxRect(ctx, x + 10, topY + 26, w - 20, 1, PAL.cyanSoft);
+    } else if (kind === 'desk') {
+      // Bancada de laboratório com monitores erguidos acima da base
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.42)');
+      // Corpo frontal / gaveteiros
+      drawPixelBorderRect(ctx, x, y, w, h, '#1e293b', PAL.ink, '#475569');
+      pxRect(ctx, x + 2, y + h - 7, w - 4, 5, '#0f172a');
+      // Monitores sobre a bancada
+      const count = w >= 72 ? 3 : 2;
+      const step = Math.floor((w - 10) / count);
+      for (let i = 0; i < count; i++) {
+        const mx = x + 6 + i * step;
+        const my = y - 6;
+        // Base e haste
+        pxRect(ctx, mx + 6, y + 4, 4, 3, '#64748b');
+        // Moldura
+        drawPixelBorderRect(ctx, mx, my, 16, 11, '#091521', PAL.ink, '#334155');
+        const col = i === 0 ? PAL.cyan : (i === 1 ? PAL.emeraldBright : PAL.amber);
+        pxRect(ctx, mx + 2, my + 2, 12, 7, '#062030');
+        pxRect(ctx, mx + 3, my + 3, 9, 2, col);
+        pxRect(ctx, mx + 3, my + 6, 6, 1, PAL.white);
+        // Teclado na bancada
+        pxRect(ctx, mx + 1, y + 9, 14, 3, '#64748b');
+        pxRect(ctx, mx + 2, y + 10, 12, 1, '#cbd5e1');
+      }
+    } else if (kind === 'rack') {
+      // Rack alto de datacenter (servidor) com LEDs animados
+      const topY = y - 14;
+      const fullH = h + 14;
+      const seed = x * 0.13 + y * 0.07;
+      pxRect(ctx, x + 3, y + 5, w, h, 'rgba(0,0,0,0.52)');
+      drawPixelBorderRect(ctx, x, topY, w, fullH, '#0f172a', PAL.ink, '#475569');
+      // Tampa superior com grade
+      pxRect(ctx, x + 2, topY + 2, w - 4, 6, '#1e293b');
+      pxRect(ctx, x + 4, topY + 4, w - 8, 2, '#0284c7');
+      // Unidades (blades)
+      const blades = Math.max(5, Math.floor((fullH - 16) / 9));
+      for (let u = 0; u < blades; u++) {
+        const uy = topY + 11 + u * 9;
+        pxRect(ctx, x + 3, uy, w - 6, 7, '#1e293b');
+        const blinkA = hash(u * 13 + seed + Math.floor(t * (3 + u * 0.4))) > 0.42;
+        const blinkB = hash(u * 19 + seed + Math.floor(t * (4 + u * 0.3))) > 0.55;
+        pxRect(ctx, x + 5, uy + 2, 2, 2, blinkA ? PAL.emeraldBright : '#064e3b');
+        pxRect(ctx, x + 9, uy + 2, 2, 2, blinkB ? PAL.cyanBright : '#0c4a6e');
+        if (u % 3 === 1) {
+          pxRect(ctx, x + 13, uy + 2, 2, 2, Math.sin(t * 6 + u) > 0.2 ? PAL.amber : '#78350f');
+        }
+        pxRect(ctx, x + 18, uy + 2, Math.max(3, w - 23), 2, '#090d1a');
+      }
+      // Halo frio
+      const rg = ctx.createRadialGradient(x + w / 2, y + h / 2, 5, x + w / 2, y + h / 2, 42);
+      rg.addColorStop(0, 'rgba(56,189,248,0.12)');
+      rg.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, 42, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'mirror') {
+      // Espelho óptico da Galeria
+      const pulse = (Math.sin(t * 3.1 + x) + 1) * 0.5;
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.42)');
+      drawPixelBorderRect(ctx, x, y + 6, w, h - 6, '#332452', PAL.ink, '#a78bfa');
+      // Placa espelhada inclinada acima da base
+      drawPixelBorderRect(ctx, x + 2, y - 10, w - 4, 24, '#0c1f38', PAL.magenta, '#bae6fd');
+      // Reflexo diagonal
+      ctx.globalAlpha = 0.55 + pulse * 0.3;
+      pxRect(ctx, x + 6, y - 6, 4, 14, PAL.cyanBright);
+      pxRect(ctx, x + 10, y - 3, 4, 10, PAL.white);
+      pxRect(ctx, x + 16, y - 4, 3, 12, PAL.magenta);
+      ctx.globalAlpha = 1;
+    } else if (kind === 'pedestal') {
+      const isPrisma = label.includes('prisma') || w >= 34;
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.42)');
+      drawPixelBorderRect(ctx, x, y, w, h, '#2e1a47', PAL.ink, '#c084fc');
+      if (isPrisma) {
+        const pulse = (Math.sin(t * 3.4) + 1) * 0.5;
+        const bob = Math.sin(t * 2.8) * 2;
+        const pg = ctx.createRadialGradient(x + w / 2, y - 2, 3, x + w / 2, y + 4, 38);
+        pg.addColorStop(0, `rgba(244,114,182,${0.32 + pulse * 0.14})`);
+        pg.addColorStop(0.55, 'rgba(56,189,248,0.14)');
+        pg.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + 4, 38, 0, Math.PI * 2);
+        ctx.fill();
+        // Cristal flutuante
+        const cx = x + w / 2;
+        const cy = y - 4 + bob;
+        pxRect(ctx, cx - 7, cy - 6, 14, 14, PAL.ink);
+        pxRect(ctx, cx - 6, cy - 5, 12, 12, PAL.cyan);
+        pxRect(ctx, cx - 4, cy - 3, 8, 8, PAL.magenta);
+        pxRect(ctx, cx - 2, cy - 2, 4, 4, PAL.white);
+      } else {
+        pxRect(ctx, x + 6, y + 6, w - 12, h - 12, '#1e1330');
+        pxRect(ctx, x + 8, y + 8, w - 16, 3, PAL.cyanBright);
+      }
+    } else if (kind === 'monolith') {
+      // Monólito central da Abóbada Zero
+      const pulse = (Math.sin(t * 2.8) + 1) * 0.5;
+      const topY = y - 20;
+      const fullH = h + 20;
+      pxRect(ctx, x + 3, y + 5, w, h, 'rgba(0,0,0,0.55)');
+      const mg = ctx.createRadialGradient(x + w / 2, y + 4, 6, x + w / 2, y + 6, 52);
+      mg.addColorStop(0, `rgba(251,113,133,${0.28 + pulse * 0.14})`);
+      mg.addColorStop(1, 'rgba(251,113,133,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + 6, 52, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawPixelBorderRect(ctx, x, topY, w, fullH, '#261124', PAL.ink, '#fb7185');
+      pxRect(ctx, x + 4, topY + 4, w - 8, fullH - 8, '#140914');
+      // Núcleo pulsante rubi/dourado
+      pxRect(ctx, x + w / 2 - 8, topY + 12, 16, 22, '#4c0519');
+      pxRect(ctx, x + w / 2 - 6, topY + 14, 12, 18, PAL.rose);
+      pxRect(ctx, x + w / 2 - 3, topY + 18, 6, 10, pulse > 0.5 ? PAL.amber : PAL.white);
+      // Moldura dourada
+      pxRect(ctx, x + 6, y + h - 8, w - 12, 2, PAL.amber);
+    } else if (kind === 'pylon') {
+      // Duto criogênico da Abóbada Zero
+      const pulse = (Math.sin(t * 3.5 + x) + 1) * 0.5;
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.45)');
+      drawPixelBorderRect(ctx, x, y - 10, w, h + 10, '#2e1c36', PAL.ink, '#fb7185');
+      pxRect(ctx, x + 4, y - 6, w - 8, h, '#190f20');
+      pxRect(ctx, x + 6, y - 2, w - 12, 4, pulse > 0.5 ? PAL.cyanBright : PAL.cyan);
+      pxRect(ctx, x + 6, y + 6, w - 12, 4, PAL.rose);
+    } else if (kind === 'parapet') {
+      // Mureta / parapeito do Terraço
+      pxRect(ctx, x + 2, y + 3, w, h, 'rgba(0,0,0,0.4)');
+      drawPixelBorderRect(ctx, x, y, w, h, '#1e2f4f', PAL.ink, '#64748b');
+      pxRect(ctx, x + 2, y + 2, w - 4, 2, PAL.cyan);
+      for (let bx = x + 8; bx < x + w - 8; bx += 18) {
+        pxRect(ctx, bx, y + 5, 2, h - 7, '#0f172a');
+      }
+    } else if (kind === 'antenna') {
+      // Base da antena + torre com luz de aviação piscante
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.45)');
+      drawPixelBorderRect(ctx, x, y, w, h, '#243554', PAL.ink, '#64748b');
+      // Caixa técnica
+      pxRect(ctx, x + 5, y + 6, 12, 16, '#0f172a');
+      pxRect(ctx, x + 7, y + 9, 3, 2, PAL.emeraldBright);
+      pxRect(ctx, x + 7, y + 13, 3, 2, PAL.cyanBright);
+      // Torre metálica subindo acima do obstáculo
+      const mx = x + w - 12;
+      pxRect(ctx, mx - 3, y - 24, 2, 34, '#94a3b8');
+      pxRect(ctx, mx + 3, y - 24, 2, 34, '#94a3b8');
+      for (let ty = y - 20; ty < y + 8; ty += 6) {
+        pxRect(ctx, mx - 2, ty, 6, 1, '#64748b');
+      }
+      // Antena parabólica pequena
+      pxRect(ctx, mx - 8, y - 14, 6, 8, '#cbd5e1');
+      // Farol âmbar/vermelho no topo
+      const beacon = Math.sin(t * 5) > 0;
+      pxRect(ctx, mx - 1, y - 28, 4, 4, beacon ? PAL.amber : PAL.rose);
+      if (beacon) {
+        const bg = ctx.createRadialGradient(mx + 1, y - 26, 1, mx + 1, y - 26, 14);
+        bg.addColorStop(0, 'rgba(251,191,36,0.45)');
+        bg.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(mx + 1, y - 26, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Fallback genérico 2.5D
+      pxRect(ctx, x + 2, y + 4, w, h, 'rgba(0,0,0,0.38)');
+      drawPixelBorderRect(ctx, x, y, w, h, obs.color || '#334155', PAL.ink, '#64748b');
+    }
+
+    ctx.restore();
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // 4C. SPRITES PERMANENTES DE TODOS OS OBJETOS INTERATIVOS (ZERO hover req.)
+  // ───────────────────────────────────────────────────────────────────────────
+  function drawObjectSprite(ctx, obj, time) {
+    if (!obj) return;
+    const t = time || 0;
+    const id = String(obj.id || '').toLowerCase();
+    const type = String(obj.type || '').toLowerCase();
+    const x = ri(obj.x);
+    const y = ri(obj.y);
+    const w = ri(obj.w || 28);
+    const h = ri(obj.h || 24);
+    const cx = ri(x + w / 2);
+    const cy = ri(y + h / 2);
+    const pulse = (Math.sin(t * 3.8 + x * 0.1) + 1) * 0.5;
+    const isLocked = Boolean(obj.locked);
+
+    // Pythos já é desenhado por drawPythos() em cronicas8bit.js
+    if (type === 'npc' && id.includes('pythos')) return;
+
+    // 1. PORTAS FÍSICAS com placa de nome, LED e cadeado / luz no piso
+    if (type === 'door') {
+      drawPhysicalDoor(ctx, obj, t);
+      return;
+    }
+
+    ctx.save();
+
+    // Sombra suave padrão no chão sob o objeto
+    drawPixelEllipse(ctx, cx, y + h - 1, Math.max(8, w * 0.44), 3, 'rgba(0,0,0,0.38)');
+
+    // 2. ARMADILHAS (sempre claramente visíveis com aviso sutil)
+    if (type === 'trap') {
+      if (id.includes('fio') || id.includes('patio')) {
+        // Caixa de energia úmida com faíscas
+        drawPixelBorderRect(ctx, x + 2, y, w - 4, h, '#334155', PAL.ink, '#fbbf24');
+        pxRect(ctx, x + 4, y + 3, w - 8, 3, '#0f172a');
+        pxRect(ctx, x + 5, y + 3, 3, 3, PAL.amber);
+        pxRect(ctx, x + 11, y + 3, 3, 3, PAL.amber);
+        pxRect(ctx, cx - 2, y + 9, 4, 7, isLocked ? PAL.slate : PAL.cyanBright);
+        if (Math.sin(t * 14) > 0.35) {
+          pxRect(ctx, x + 2, y - 3, 3, 2, PAL.cyanSoft);
+          pxRect(ctx, x + w - 5, y + 6, 3, 2, PAL.amber);
+        }
+      } else if (id.includes('armario')) {
+        // Armário nº 13 com cadeado frouxo
+        drawPixelBorderRect(ctx, x + 2, y - 6, w - 4, h + 6, '#3b242c', PAL.ink, '#fb7185');
+        pxRect(ctx, x + 5, y - 2, w - 10, 1, PAL.ink);
+        pxRect(ctx, x + 5, y, w - 10, 1, PAL.ink);
+        drawPadlockIcon(ctx, cx, y + 11);
+      } else if (id.includes('pendrive')) {
+        // Pendrive suspeito "NAO_ABRIR"
+        pxRect(ctx, x + 4, y + 8, 6, 7, '#cbd5e1');
+        drawPixelBorderRect(ctx, x + 9, y + 6, 12, 11, '#7f1d1d', PAL.ink, '#fb7185');
+        pxRect(ctx, x + 13, y + 10, 4, 3, Math.sin(t * 8) > 0 ? PAL.amber : PAL.white);
+      } else if (id.includes('server') || id.includes('rack')) {
+        // Botão vermelho "RESET GERAL"
+        drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#1e293b', PAL.ink, '#64748b');
+        drawPixelEllipse(ctx, cx, cy, 7, 5, '#7f1d1d');
+        drawPixelEllipse(ctx, cx, cy - 1, 6, 4, Math.sin(t * 6) > 0 ? '#ef4444' : '#f43f5e');
+        pxRect(ctx, cx - 2, cy - 3, 3, 2, '#fecaca');
+      } else if (id.includes('laser') || id.includes('gallery')) {
+        // Emissor óptico instável com feixe vermelho piscante
+        drawPixelBorderRect(ctx, x + 4, y + 4, w - 8, h - 4, '#2e1026', PAL.ink, '#fb7185');
+        pxRect(ctx, cx - 2, y - 2, 4, 6, Math.sin(t * 10) > 0 ? PAL.rose : PAL.amber);
+        ctx.globalAlpha = 0.5 + pulse * 0.45;
+        pxRect(ctx, cx - 1, y - 16, 2, 14, PAL.rose);
+        ctx.globalAlpha = 1;
+      } else {
+        drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#450a0a', PAL.ink, PAL.rose);
+        pxRect(ctx, cx - 1, y + 6, 2, 6, PAL.amber);
+        pxRect(ctx, cx - 1, y + 14, 2, 2, PAL.amber);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // 3. OBJETOS ESPECÍFICOS DAS 7 SALAS
+    // ── Campus ──
+    if (id === 'campus_plaque') {
+      drawPixelBorderRect(ctx, x, y - 12, w, h, '#78350f', PAL.ink, '#fde68a');
+      pxRect(ctx, x + 2, y - 10, w - 4, h - 4, '#b45309');
+      pxRect(ctx, x + 4, y - 6, w - 8, 2, '#fef3c7');
+      pxRect(ctx, x + 4, y - 2, w - 12, 2, '#fde68a');
+      pxRect(ctx, x + 2, y - 10, 2, 2, PAL.ink);
+      pxRect(ctx, x + w - 4, y - 10, 2, 2, PAL.ink);
+    } else if (id === 'lost_notebook') {
+      // Caderno aberto molhado
+      drawPixelBorderRect(ctx, x + 2, y + 4, w - 4, h - 6, '#1e293b', PAL.ink, '#38bdf8');
+      pxRect(ctx, x + 4, y + 6, 9, h - 10, '#e2e8f0');
+      pxRect(ctx, x + 15, y + 6, 9, h - 10, '#f8fafc');
+      pxRect(ctx, x + 14, y + 6, 1, h - 10, '#64748b');
+      pxRect(ctx, x + 6, y + 9, 5, 1, '#0284c7');
+      pxRect(ctx, x + 6, y + 12, 6, 1, '#0284c7');
+      pxRect(ctx, x + 17, y + 9, 5, 2, '#2563eb');
+    } else if (id === 'campus_fountain_prop') {
+      drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#1e3a5f', PAL.ink, '#7dd3fc');
+      pxRect(ctx, x + 6, y + 7, w - 12, 2, PAL.cyanSoft);
+      pxRect(ctx, x + 8, y + 11, w - 16, 2, PAL.cyanBright);
+    } else if (id === 'campus_wet_umbrella') {
+      // Guarda-chuva virado
+      pxRect(ctx, x + 4, y + 9, 18, 6, '#334155');
+      pxRect(ctx, x + 6, y + 7, 14, 4, '#475569');
+      pxRect(ctx, x + 12, y + 3, 2, 14, '#78350f');
+      pxRect(ctx, x + 12, y + 16, 5, 2, '#b45309');
+    } else if (id === 'campus_egg_sticker') {
+      // Adesivo holográfico brilhante
+      drawPixelBorderRect(ctx, x + 4, y + 4, w - 8, h - 6, '#4a1942', PAL.magenta, PAL.cyanBright);
+      pxRect(ctx, x + 9, y + 8, 8, 6, PAL.amberSoft);
+      pxRect(ctx, x + 17, y + 9, 2, 4, PAL.amber);
+      pxRect(ctx, x + 10, y + 6, 1, 2, PAL.white);
+      pxRect(ctx, x + 13, y + 5, 1, 3, PAL.white);
+    }
+    // ── Corridor ──
+    else if (id === 'corridor_totem') {
+      // Totem / Computador Verde — 100% PERMANENTEMENTE VISÍVEL (sem hover!)
+      drawGreenTerminal(ctx, x, y - 22, w, h + 20, t, { locked: false });
+    } else if (id === 'corridor_lockers') {
+      // Armários (Esq.) com porta nº 27 entreaberta / cadeado visível
+      const ly = y > 150 ? y - 4 : y - 20;
+      const lh = y > 150 ? h + 4 : h + 16;
+      const count = w >= 42 ? 4 : 3;
+      const lw = Math.floor((w - (count - 1)) / count);
+      drawLockerBank(ctx, x, ly, count, lw, lh);
+      // Porta nº 27 destaque sutil
+      const doorX = x + (lw + 1);
+      if (isLocked) {
+        drawPadlockIcon(ctx, doorX + lw / 2, ly + lh / 2 + 2);
+      } else {
+        pxRect(ctx, doorX + 1, ly + 4, Math.max(4, lw - 2), lh - 8, '#0b1424');
+        pxRect(ctx, doorX + 2, ly + 10, Math.max(4, lw - 4), 5, PAL.amberSoft);
+        pxRect(ctx, doorX + 3, ly + 12, Math.max(2, lw - 6), 1, PAL.amberDeep);
+      }
+    } else if (id === 'corridor_lockers_east') {
+      // Armários (Dir.) lacrados entre Computador Verde e Porta SERVIDORES
+      const ly = y > 150 ? y - 4 : y - 20;
+      const lh = y > 150 ? h + 4 : h + 16;
+      const count = w >= 40 ? 3 : 2;
+      const lw = Math.floor((w - (count - 1)) / count);
+      drawLockerBank(ctx, x, ly, count, lw, lh);
+    } else if (id === 'corridor_mural') {
+      // Mural de cortiça dos 13 arquétipos (se posicionado no norte sobe na parede, no sul fica em cavalete!)
+      const my = y > 150 ? y - 4 : y - 20;
+      const mh = y > 150 ? h + 2 : h;
+      if (y > 150) {
+        // Pés do cavalete no piso sul
+        pxRect(ctx, x + 4, my + mh - 1, 3, 5, '#475569');
+        pxRect(ctx, x + w - 7, my + mh - 1, 3, 5, '#475569');
+      }
+      drawPixelBorderRect(ctx, x, my, w, mh, '#78350f', PAL.ink, '#b45309');
+      pxRect(ctx, x + 2, my + 2, w - 4, mh - 4, '#92400e');
+      const cardCols = [PAL.cyanBright, PAL.amberSoft, PAL.emeraldBright, PAL.magenta, PAL.white, PAL.rose];
+      for (let i = 0; i < 6; i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        pxRect(ctx, x + 4 + col * 9, my + 4 + row * 8, 6, 6, cardCols[i]);
+        pxRect(ctx, x + 6 + col * 9, my + 3 + row * 8, 2, 1, PAL.rose);
+      }
+    } else if (id === 'corridor_clock') {
+      // Relógio analógico travado em 03:17 (pedestal quando no sul, parede quando no norte)
+      const ccy = y > 150 ? cy : y - 10;
+      if (y > 150) {
+        drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#1e293b', PAL.ink, '#475569');
+      }
+      drawPixelEllipse(ctx, cx, ccy, 9, 9, PAL.ink);
+      drawPixelEllipse(ctx, cx, ccy, 7, 7, '#e2e8f0');
+      drawPixelEllipse(ctx, cx, ccy, 6, 6, '#f8fafc');
+      // Ponteiros (03:17)
+      pxRect(ctx, cx, ccy, 5, 1, PAL.ink);
+      pxRect(ctx, cx, ccy, 2, 4, PAL.ink);
+      pxRect(ctx, cx - 1, ccy - 1, 2, 2, PAL.rose);
+      // Halo azulado sutil
+      pxRect(ctx, cx - 1, ccy - 8, 2, 2, PAL.cyanBright);
+    } else if (id === 'corridor_egg_mural') {
+      // Post-it neon dobrado no piso
+      pxRect(ctx, x + 6, y + 5, 16, 13, PAL.ink);
+      pxRect(ctx, x + 7, y + 6, 14, 11, '#f472b6');
+      pxRect(ctx, x + 7, y + 6, 14, 3, '#fbcfe8');
+      pxRect(ctx, x + 9, y + 11, 8, 1, '#831843');
+      pxRect(ctx, x + 9, y + 14, 6, 1, '#831843');
+    } else if (id === 'corridor_vending') {
+      // Máquina de café
+      drawPixelBorderRect(ctx, x + 2, y - 16, w - 4, h + 10, '#334155', PAL.ink, '#94a3b8');
+      pxRect(ctx, x + 5, y - 13, w - 10, 12, '#0f172a');
+      pxRect(ctx, x + 7, y - 10, w - 14, 3, Math.sin(t * 3) > 0 ? PAL.rose : '#7f1d1d');
+      pxRect(ctx, x + 6, y + 3, w - 12, 8, '#0b1220');
+      pxRect(ctx, x + 10, y + 5, 8, 5, '#475569');
+    } else if (id === 'corridor_notice_wifi') {
+      // Placa plastificada do Wi-Fi
+      drawPixelBorderRect(ctx, x + 4, y + 2, w - 8, h - 4, '#0f172a', '#64748b', PAL.cyanSoft);
+      pxRect(ctx, cx - 5, y + 8, 10, 2, PAL.cyanBright);
+      pxRect(ctx, cx - 3, y + 11, 6, 2, PAL.cyan);
+      pxRect(ctx, cx - 1, y + 14, 2, 2, PAL.white);
+    }
+    // ── Lab 01 ──
+    else if (id === 'lab_monitor') {
+      drawGreenTerminal(ctx, x, y - 6, w, h + 6, t, { locked: false });
+      // Post-it amarelo no canto do monitor
+      pxRect(ctx, x + w - 7, y - 2, 7, 7, PAL.amber);
+      // 4 LEDs 8•4•2•1 (ON • ON • OFF • ON)
+      pxRect(ctx, x + 4, y - 10, 3, 3, PAL.emeraldBright);
+      pxRect(ctx, x + 9, y - 10, 3, 3, PAL.emeraldBright);
+      pxRect(ctx, x + 14, y - 10, 3, 3, '#1e293b');
+      pxRect(ctx, x + 19, y - 10, 3, 3, PAL.emeraldBright);
+    } else if (id === 'lab_leds_panel') {
+      drawPixelBorderRect(ctx, x + 2, y - 8, w - 4, h + 8, '#1e293b', PAL.ink, isLocked ? PAL.rose : PAL.cyanBright);
+      pxRect(ctx, x + 6, y - 4, w - 12, 8, '#082f49');
+      pxRect(ctx, x + 8, y - 1, w - 16, 2, isLocked ? PAL.rose : PAL.cyanBright);
+      // Teclado numérico 3x2
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          pxRect(ctx, x + 7 + c * 7, y + 7 + r * 5, 5, 3, '#94a3b8');
+        }
+      }
+    } else if (id === 'lab_rotor_desk') {
+      drawPixelBorderRect(ctx, x + 2, y - 4, w - 4, h + 4, '#292524', PAL.ink, PAL.amber);
+      drawPixelEllipse(ctx, cx, y + 8, 9, 9, '#78350f');
+      drawPixelEllipse(ctx, cx, y + 8, 7, 7, PAL.amber);
+      drawPixelEllipse(ctx, cx, y + 8, 3, 3, PAL.ink);
+      pxRect(ctx, cx + ri(Math.cos(t * 2) * 5), y + 8 + ri(Math.sin(t * 2) * 5), 2, 2, PAL.white);
+    } else if (id === 'lab_relays') {
+      // Quadro de relés A / B / G
+      drawPixelBorderRect(ctx, x, y - 8, w, h + 8, '#1e293b', PAL.ink, '#34d399');
+      const swCols = [PAL.cyanBright, PAL.amber, PAL.emeraldBright];
+      for (let i = 0; i < 3; i++) {
+        const sx = x + 6 + i * 9;
+        pxRect(ctx, sx, y - 3, 6, 14, '#0f172a');
+        pxRect(ctx, sx + 1, y - 1 + (i === 1 ? 6 : 1), 4, 5, swCols[i]);
+        pxRect(ctx, sx + 1, y + 14, 4, 2, isLocked ? PAL.rose : PAL.emeraldBright);
+      }
+    } else if (id === 'lab_coffee_mug') {
+      drawPixelBorderRect(ctx, x + 6, y + 6, 12, 12, '#e2e8f0', PAL.ink, '#f8fafc');
+      pxRect(ctx, x + 18, y + 9, 3, 6, '#cbd5e1');
+      pxRect(ctx, x + 8, y + 8, 8, 3, '#451a03');
+    } else if (id === 'lab_cables_box') {
+      drawPixelBorderRect(ctx, x + 2, y + 4, w - 4, h - 4, '#334155', PAL.ink, '#64748b');
+      pxRect(ctx, x + 5, y + 2, 6, 4, PAL.cyan);
+      pxRect(ctx, x + 12, y, 5, 6, PAL.amber);
+      pxRect(ctx, x + 18, y + 3, 5, 4, PAL.rose);
+    } else if (id === 'lab_egg_terminal') {
+      drawGreenTerminal(ctx, x, y - 4, w, h + 4, t, { locked: false });
+    }
+    // ── Server ──
+    else if (id === 'srv_log_tape') {
+      drawPixelBorderRect(ctx, x + 2, y + 3, w - 4, h - 4, '#1e293b', PAL.ink, PAL.cyan);
+      drawPixelEllipse(ctx, x + 9, cy, 4, 4, PAL.white);
+      drawPixelEllipse(ctx, x + w - 9, cy, 4, 4, PAL.white);
+      pxRect(ctx, x + 9, cy - 1, 2, 2, PAL.ink);
+      pxRect(ctx, x + w - 10, cy - 1, 2, 2, PAL.ink);
+      pxRect(ctx, x + 6, y + 5, w - 12, 3, PAL.cyanBright);
+    } else if (id === 'srv_seq_terminal' || id === 'srv_loopback_terminal') {
+      drawGreenTerminal(ctx, x, y - 6, w, h + 6, t, { locked: isLocked });
+    } else if (id === 'srv_route_trace') {
+      drawPixelBorderRect(ctx, x + 4, y + 6, w - 8, h - 6, '#1e293b', PAL.ink, '#38bdf8');
+      pxRect(ctx, cx - 1, y - 8, 2, 14, '#cbd5e1');
+      pxRect(ctx, cx - 2, y - 10, 4, 3, Math.sin(t * 5) > 0 ? PAL.cyanBright : PAL.cyanDeep);
+      // Ondas pulsantes
+      if (pulse > 0.35) {
+        pxRect(ctx, cx - 6, y - 9, 2, 4, 'rgba(125,211,252,0.75)');
+        pxRect(ctx, cx + 4, y - 9, 2, 4, 'rgba(125,211,252,0.75)');
+      }
+    } else if (id === 'egg_comissao_4') {
+      // Disquete 3.5"
+      drawPixelBorderRect(ctx, x + 4, y + 2, 16, 18, '#4a1942', PAL.ink, PAL.magenta);
+      pxRect(ctx, x + 7, y + 3, 10, 6, '#cbd5e1');
+      pxRect(ctx, x + 13, y + 4, 2, 4, '#0f172a');
+      pxRect(ctx, x + 6, y + 12, 12, 6, PAL.amberSoft);
+    }
+    // ── Gallery ──
+    else if (id === 'gal_plaque') {
+      drawPixelBorderRect(ctx, x + 1, y, w - 2, h, '#1e1330', PAL.magenta, PAL.cyanSoft);
+      // Mini matriz 3x3 diagonal acesa
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          pxRect(ctx, x + 7 + c * 5, y + 6 + r * 5, 4, 4, r === c ? PAL.cyanBright : '#3b2452');
+        }
+      }
+    } else if (id === 'gal_matrix_console') {
+      drawGreenTerminal(ctx, x, y - 6, w, h + 6, t, { locked: isLocked });
+    } else if (id === 'gal_prism') {
+      const bob = Math.sin(t * 3) * 2;
+      drawPixelBorderRect(ctx, x + 4, y + 12, w - 8, h - 10, '#2e1a47', PAL.ink, '#c084fc');
+      pxRect(ctx, cx - 7, y - 2 + bob, 14, 14, PAL.ink);
+      pxRect(ctx, cx - 6, y - 1 + bob, 12, 12, PAL.cyanBright);
+      pxRect(ctx, cx - 4, y + 1 + bob, 8, 8, PAL.magenta);
+      pxRect(ctx, cx - 2, y + 3 + bob, 4, 4, PAL.white);
+    }
+    // ── Vault ──
+    else if (id === 'vault_cheatcard') {
+      drawPixelBorderRect(ctx, x + 2, y + 4, w - 4, h - 4, '#fef3c7', PAL.ink, PAL.amber);
+      pxRect(ctx, x + 5, y + 8, w - 10, 2, '#92400e');
+      pxRect(ctx, x + 5, y + 12, w - 10, 2, '#b45309');
+      pxRect(ctx, x + 5, y + 16, w - 14, 2, '#78350f');
+    } else if (id === 'vault_cipher_terminal') {
+      drawGreenTerminal(ctx, x, y - 6, w, h + 6, t, { locked: isLocked });
+    } else if (id === 'vault_archive') {
+      // Balança / Dilema (Liberdade vs Futuro)
+      drawPixelBorderRect(ctx, x + 4, y + 10, w - 8, h - 10, '#2e1429', PAL.ink, PAL.amber);
+      pxRect(ctx, cx - 1, y - 4, 2, 14, PAL.amber);
+      pxRect(ctx, cx - 10, y - 2, 20, 2, PAL.amberSoft);
+      pxRect(ctx, cx - 11, y + 1, 5, 5, PAL.cyanBright);
+      pxRect(ctx, cx + 6, y + 1, 5, 5, PAL.amber);
+    }
+    // ── Rooftop ──
+    else if (id === 'roof_telescope') {
+      // Tripé
+      pxRect(ctx, cx - 6, y + 16, 2, 10, '#64748b');
+      pxRect(ctx, cx + 4, y + 16, 2, 10, '#64748b');
+      pxRect(ctx, cx - 1, y + 14, 2, 12, '#475569');
+      // Tubo óptico apontando para o horizonte
+      pxRect(ctx, x + 5, y + 7, 18, 7, PAL.ink);
+      pxRect(ctx, x + 6, y + 8, 16, 5, PAL.cyan);
+      pxRect(ctx, x + 18, y + 5, 6, 6, PAL.amber);
+      pxRect(ctx, x + 22, y + 6, 2, 4, PAL.white);
+    } else if (id === 'roof_capsule') {
+      drawPixelBorderRect(ctx, x + 2, y + 4, w - 4, h - 4, '#b45309', PAL.ink, PAL.amberSoft);
+      pxRect(ctx, x + 4, y + 12, w - 8, 3, PAL.cyanBright);
+      pxRect(ctx, cx - 3, y + 10, 6, 7, PAL.amberSoft);
+      pxRect(ctx, cx - 1, y + 12, 2, 3, PAL.ink);
+    } else if (id === 'egg_comissao_5') {
+      drawPixelBorderRect(ctx, x + 2, y + 4, w - 4, h - 4, '#1e293b', PAL.amberSoft, PAL.cyanBright);
+      pxRect(ctx, cx - 1, y + 8, 2, 6, PAL.amberSoft);
+      pxRect(ctx, cx - 3, y + 10, 6, 2, PAL.amberSoft);
+      if (pulse > 0.4) pxRect(ctx, cx + 4, y + 6, 2, 2, PAL.white);
+    }
+    // ── Fallback genérico por tipo (nenhum objeto jamais invisível!) ──
+    else if (type === 'terminal' || type === 'enigma') {
+      drawGreenTerminal(ctx, x, y - 4, w, h + 4, t, { locked: isLocked });
+    } else if (type === 'clue') {
+      drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#1e293b', PAL.ink, PAL.amber);
+      pxRect(ctx, x + 6, y + 7, w - 12, 2, PAL.amberSoft);
+      pxRect(ctx, x + 6, y + 11, w - 16, 2, PAL.white);
+    } else if (type === 'lore' || type === 'choice') {
+      drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#2e1a47', PAL.ink, PAL.magenta);
+      pxRect(ctx, cx - 3, y + 8, 6, 6, PAL.cyanBright);
+    } else {
+      drawPixelBorderRect(ctx, x + 2, y + 2, w - 4, h - 2, '#1e293b', PAL.ink, '#94a3b8');
+      pxRect(ctx, cx - 2, cy - 2, 4, 4, PAL.cyanSoft);
+    }
+
+    ctx.restore();
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // 5. DESTAQUES INTERATIVOS (Sprite permanente + Outline & Badge no hover/near)
   // ───────────────────────────────────────────────────────────────────────────
   function drawInteractiveHighlight(ctx, obj, isHovered, isNextStep, time) {
     if (!obj) return;
@@ -1036,19 +1838,23 @@
     const w = ri(obj.w || 24);
     const h = ri(obj.h || 24);
 
-    // Determina estado e cor
+    // 1) Desenha o sprite físico do objeto 100% PERMANENTEMENTE (ZERO hover dependency!)
+    drawObjectSprite(ctx, obj, t);
+
+    // Determina estado e cor do destaque
     const isLocked = Boolean(obj.locked);
     const isSolved = Boolean(obj.solved);
 
-    let accent = PAL.cyan;
+    let accent = PAL.cyanBright;
     if (isLocked) accent = PAL.rose;
     else if (isSolved) accent = PAL.emeraldBright;
     else if (isNextStep) accent = PAL.amber;
     else if (obj.type === 'door') accent = PAL.emeraldBright;
     else if (obj.type === 'npc') accent = PAL.emeraldBright;
+    else if (obj.type === 'trap') accent = PAL.amber;
 
-    // Só desenha anel completo se hover, próximo passo, trancado ou terminal ativo
-    const showRing = isHovered || isNextStep || obj.type !== 'door' || isLocked;
+    // 2) Outline pulsante nítido & badge apenas quando hovered/near (ou próximo passo / trancado)
+    const showRing = isHovered || isNextStep || isLocked;
     if (!showRing) return;
 
     ctx.save();
@@ -1057,9 +1863,12 @@
     if (isHovered || isNextStep) {
       const cx = x + w / 2;
       const cy = y + h / 2;
-      const rad = Math.max(w, h) * 0.85 + pulse * 6;
+      const rad = Math.max(w, h) * 0.85 + pulse * 5;
       const rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad);
-      rg.addColorStop(0, isNextStep ? `rgba(251,191,36,${0.26 + pulse * 0.14})` : `rgba(56,189,248,${0.24 + pulse * 0.12})`);
+      const glowColor = isLocked
+        ? `rgba(251,113,133,${0.2 + pulse * 0.12})`
+        : (isNextStep ? `rgba(251,191,36,${0.24 + pulse * 0.14})` : `rgba(56,189,248,${0.22 + pulse * 0.12})`);
+      rg.addColorStop(0, glowColor);
       rg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = rg;
       ctx.beginPath();
@@ -1067,11 +1876,18 @@
       ctx.fill();
     }
 
-    // Cantoneiras pixeladas (estilo HUD tático)
-    const pad = isHovered ? 3 + Math.round(pulse * 1.5) : 2;
+    // Contorno completo fino pulsante quando hovered/near
+    const pad = isHovered ? 2 + Math.round(pulse) : 2;
+    if (isHovered) {
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.55 + pulse * 0.35;
+      ctx.strokeRect(x - pad + 0.5, y - pad + 0.5, w + pad * 2 - 1, h + pad * 2 - 1);
+    }
+
+    // Cantoneiras pixeladas (estilo HUD tático Among Us)
     const len = Math.min(6, Math.max(4, ri(Math.min(w, h) * 0.28)));
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = isHovered ? 0.98 : (isNextStep ? 0.72 + pulse * 0.28 : 0.45 + pulse * 0.22);
+    ctx.globalAlpha = isHovered ? 0.98 : (isNextStep ? 0.72 + pulse * 0.28 : 0.48 + pulse * 0.22);
 
     // Top-left
     pxRect(ctx, x - pad, y - pad, len, 2, accent);
@@ -1086,43 +1902,42 @@
     pxRect(ctx, x + w + pad - len, y + h + pad - 2, len, 2, accent);
     pxRect(ctx, x + w + pad - 2, y + h + pad - len, 2, len, accent);
 
-    // Faíscas em torno do próximo passo
+    // Faíscas em torno do próximo passo / hover
     if (isNextStep || isHovered) {
       for (let i = 0; i < 2; i++) {
         const ang = t * 3 + i * Math.PI;
-        const sx = ri(x + w / 2 + Math.cos(ang) * (w / 2 + 6));
-        const sy = ri(y + h / 2 + Math.sin(ang) * (h / 2 + 4));
+        const sx = ri(x + w / 2 + Math.cos(ang) * (w / 2 + 5));
+        const sy = ri(y + h / 2 + Math.sin(ang) * (h / 2 + 3));
         pxRect(ctx, sx, sy, 2, 2, i === 0 ? PAL.amberSoft : PAL.white);
       }
     }
 
     ctx.globalAlpha = 1;
 
-    // Ícone badge flutuante ('?', '!', '🔑', '🔒')
-    let badge = obj.badge || obj.icon || '';
-    if (!badge) {
-      if (isLocked) badge = '🔒';
-      else if (isNextStep) badge = '!';
-      else if (obj.type === 'terminal' && !isSolved) badge = '?';
-      else if (obj.type === 'door' && isHovered) badge = '🔑';
-      else if (obj.type === 'npc' && isHovered) badge = '!';
-    }
+    // Badge flutuante sutil ('?' quando hovered/near em objetos interativos, '!' próximo passo, '🔒' trancado)
+    let badge = '';
+    if (isLocked) badge = '🔒';
+    else if (isHovered && obj.type === 'door') badge = '🔑';
+    else if (isHovered && obj.type === 'trap') badge = '!';
+    else if (isHovered && !isSolved) badge = '?';
+    else if (isNextStep) badge = '!';
 
     if (badge) {
-      const floatY = Math.sin(t * 5 + x * 0.1) * 2;
+      const floatY = Math.sin(t * 5 + x * 0.1) * 1.8;
       const bx = ri(x + w / 2);
-      const by = ri(y - 10 + floatY);
-      const isKeyOrLock = badge === '🔑' || badge === '🔒';
+      const isNorthDoor = obj.type === 'door' && h <= w && y <= 180;
+      const by = ri((isNorthDoor ? y - 28 : y - 10) + floatY);
+      const isEmoji = badge === '🔑' || badge === '🔒';
 
-      pxRect(ctx, bx - 6, by - 6, 12, 12, PAL.ink);
-      pxRect(ctx, bx - 5, by - 5, 10, 10, isLocked ? '#7f1d1d' : (isNextStep ? '#78350f' : '#0f172a'));
-      pxRect(ctx, bx - 5, by - 5, 10, 1, accent);
+      pxRect(ctx, bx - 5, by - 5, 11, 11, PAL.ink);
+      pxRect(ctx, bx - 4, by - 4, 9, 9, isLocked ? '#7f1d1d' : (isNextStep ? '#78350f' : '#0f172a'));
+      pxRect(ctx, bx - 4, by - 4, 9, 1, accent);
 
-      ctx.font = isKeyOrLock ? '8px sans-serif' : 'bold 8px monospace';
+      ctx.font = isEmoji ? '7px sans-serif' : 'bold 7px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = isLocked ? '#fecaca' : (isNextStep ? PAL.amberSoft : PAL.white);
-      ctx.fillText(badge, bx, by + 0.5);
+      ctx.fillText(badge, bx + 0.5, by + 0.8);
     }
 
     ctx.restore();
@@ -1276,6 +2091,8 @@
     drawCharPreview,
     drawPythos,
     drawRoomBackground,
+    drawObstacle,
+    drawObjectSprite,
     drawInteractiveHighlight,
     drawTargetMarker,
     drawParticles,

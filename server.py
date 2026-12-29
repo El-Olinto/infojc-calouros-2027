@@ -40,15 +40,17 @@ _load_dotenv()
 
 ADMIN_USER = os.getenv("ADMIN_USER", "comissao2027")
 ADMIN_PASS = os.getenv("ADMIN_PASS", "")
+ADMIN_PASS_HASH = os.getenv("ADMIN_PASS_HASH", "").strip()
 _ADMIN_SALT = b"infojc-admin-v1"
-_ADMIN_DEFAULT_HASH = "75220233fcb06bd94974e705078397952eea3c159998efcc81a0fdb244df86ed"
+_ADMIN_DEFAULT_HASH = "8a3876cc503fee2b04b94fe6ab41a46941af6d63abb70a73ff733492507ef0db"
 
 
 def _admin_pass_ok(pw: str) -> bool:
     if ADMIN_PASS:
         return hmac.compare_digest(pw, ADMIN_PASS)
     dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), _ADMIN_SALT, 200000).hex()
-    return hmac.compare_digest(dk, _ADMIN_DEFAULT_HASH)
+    target_hash = ADMIN_PASS_HASH or _ADMIN_DEFAULT_HASH
+    return hmac.compare_digest(dk, target_hash)
 
 
 _LOGIN_FAILS: dict = {}

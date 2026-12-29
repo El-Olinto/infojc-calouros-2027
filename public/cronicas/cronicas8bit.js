@@ -377,19 +377,31 @@
     if (hudPlayerName) {
       hudPlayerName.textContent = state.playerName || (state.playerGender === 'female' ? 'Caloura' : 'Calouro');
     }
-    // Renderiza 5 slots do inventário 8-bit
+  // Renderiza 5 slots interativos do inventário 8-bit + item equipado
     invSlots.forEach((slot, idx) => {
       const item = state.inventory[idx];
       if (item) {
         slot.textContent = item.icon || '📦';
-        slot.title = `${item.name}: ${item.desc || ''}`;
+        slot.title = `${item.name} (clique para inspecionar/equipar)`;
         slot.classList.add('has-item');
+        slot.classList.toggle('is-selected', state.selectedItemId === item.id);
       } else {
         slot.textContent = '';
         slot.title = 'Slot vazio';
-        slot.classList.remove('has-item');
+        slot.classList.remove('has-item', 'is-selected');
       }
     });
+    const selBadge = document.getElementById('selected-item-badge');
+    if (selBadge) {
+      const eq = state.inventory.find(i => i.id === state.selectedItemId);
+      if (eq) {
+        selBadge.textContent = `Equipado: ${eq.icon || ''} ${eq.name}`;
+        setHidden(selBadge, false);
+      } else {
+        selBadge.textContent = '';
+        setHidden(selBadge, true);
+      }
+    }
   }
 
   function clientToLogical(clientX, clientY) {
@@ -656,9 +668,36 @@
     }
   }
 
+  function checkItemGate(obj) {
+    if (!obj || !obj.requiresItem) return true;
+    state.unlockedByItem = state.unlockedByItem || [];
+    if (state.unlockedByItem.includes(obj.id)) return true;
+    if (state.selectedItemId === obj.requiresItem) {
+      state.unlockedByItem.push(obj.id);
+      playSfx('unlock');
+      if (window.CronicasAudioEngine) window.CronicasAudioEngine.showCaption('[Item utilizado!]');
+      saveProgress();
+      return true;
+    }
+    const ownsIt = state.inventory.some(i => i.id === obj.requiresItem);
+    const msg = obj.missingItemText || 'Preciso equipar o item correto para usar isto.';
+    const fullMsg = ownsIt ? `${msg} (Selecione-o na barra de inventário abaixo!)` : msg;
+    state.activeDlg = { obj, lines: [{ speaker: 'Narrador', text: fullMsg }], idx: 0 };
+    setHidden(dlgOverlay, false);
+    setHidden(dlgEnigma, true);
+    setHidden(dlgChoices, true);
+    if (dlgNext) dlgNext.hidden = false;
+    showLine('Narrador', fullMsg, 'ITEM NECESSÁRIO');
+    playSfx('doorLocked');
+    triggerShake(0.24, 4);
+    return false;
+  }
+
   function openObjectDialogue(obj) {
     if (!obj) return;
     unlockAudio();
+
+    if (obj.requiresItem && !checkItemGate(obj)) return;
 
     if (obj.type === 'door' && !isDoorUnlocked(obj)) {
       const reqText = obj.pythosHint || 'Porta trancada. Investigue outras pistas antes de continuar.';
@@ -1116,6 +1155,32 @@
       if (previewMale) window.CronicasArt.drawCharPreview(previewMale, 'male', state.time);
       if (previewFemale) window.CronicasArt.drawCharPreview(previewFemale, 'female', state.time);
     }
+
+    // Botão contextual "INVESTIGAR / USAR" (Among Us mobile-first)
+    const btnUseCtx = document.getElementById('btn-use-context');
+    if (btnUseCtx) {
+      const canShow = !state.activeDlg && isHidden(dossierOverlay) && isHidden(charOverlay) && isHidden(completionOverlay) && isHidden(document.getElementById('item-inspect-overlay'));
+      let best = null;
+      let bestDist = 62;
+      if (canShow) {
+        const objs = currentRoom().objects || [];
+        for (const o of objs) {
+          const d = Math.hypot(state.player.x - (o.x + o.w / 2), state.player.y - (o.y + o.h / 2));
+          if (d < bestDist) {
+            bestDist = d;
+            best = o;
+          }
+        }
+      }
+      state.nearbyObj = best;
+      if (best) {
+        const verb = (best.type === 'door' || best.type === 'enigma') ? 'USAR' : 'INVESTIGAR';
+        btnUseCtx.textContent = `${verb}: ${best.label || 'Objeto'}`;
+        setHidden(btnUseCtx, false);
+      } else {
+        setHidden(btnUseCtx, true);
+      }
+    }
   }
 
   function render() {
@@ -1144,43 +1209,73 @@
       window.CronicasArt.drawTargetMarker(ctx, state.targetMarker, state.time);
     }
 
+    // Y-Sorting dinâmico (estilo Among Us 2.5D): ordena jogador, obstáculos e objetos pelo eixo Y dos pés
     const nextObj = computeNextStepObject(room);
-    if (Array.isArray(room.objects)) {
-      for (const obj of room.objects) {
-        if (obj.type === 'npc' && String(obj.id).includes('pythos')) {
-          const px = obj.x + obj.w / 2;
-          const py = obj.y + obj.h / 2;
-          if (window.CronicasArt && window.CronicasArt.drawPythos) {
-            window.CronicasArt.drawPythos(ctx, pythosImg, pythosImgLoaded, px, py, state.time, '');
-          }
-        }
-        const isHovered = state.hoveredObjId === obj.id;
-        const isNext = nextObj && nextObj.id === obj.id;
-        const near = Math.hypot(state.player.x - (obj.x + obj.w / 2), state.player.y - (obj.y + obj.h / 2)) < 58;
-        if (window.CronicasArt && window.CronicasArt.drawInteractiveHighlight) {
-          const unlocked = obj.type === 'door' ? isDoorUnlocked(obj) : isObjectUnlocked(obj);
-          window.CronicasArt.drawInteractiveHighlight(
-            ctx,
-            Object.assign({}, obj, { locked: !unlocked }),
-            isHovered || near,
-            isNext,
-            state.time
-          );
-        }
+    const drawList = [];
+
+    if (Array.isArray(room.obstacles)) {
+      for (const obs of room.obstacles) {
+        drawList.push({
+          sortY: obs.y + obs.h,
+          draw: () => {
+            if (window.CronicasArt && window.CronicasArt.drawObstacle) {
+              window.CronicasArt.drawObstacle(ctx, room.id || state.room, obs, state.time);
+            }
+          },
+        });
       }
     }
 
-    if (window.CronicasArt && window.CronicasArt.drawPlayer) {
-      window.CronicasArt.drawPlayer(
-        ctx,
-        state.player.x,
-        state.player.y,
-        state.playerGender,
-        state.player.facing,
-        state.player.walkPhase,
-        state.player.isMoving
-      );
+    if (Array.isArray(room.objects)) {
+      for (const obj of room.objects) {
+        const isWallBack = obj.type === 'door' || obj.y < 105;
+        drawList.push({
+          sortY: isWallBack ? obj.y : (obj.y + obj.h),
+          draw: () => {
+            if (obj.type === 'npc' && String(obj.id).includes('pythos')) {
+              const px = obj.x + obj.w / 2;
+              const py = obj.y + obj.h / 2;
+              if (window.CronicasArt && window.CronicasArt.drawPythos) {
+                window.CronicasArt.drawPythos(ctx, pythosImg, pythosImgLoaded, px, py, state.time, '');
+              }
+            }
+            const isHovered = state.hoveredObjId === obj.id;
+            const isNext = nextObj && nextObj.id === obj.id;
+            const near = state.nearbyObj && state.nearbyObj.id === obj.id;
+            if (window.CronicasArt && window.CronicasArt.drawInteractiveHighlight) {
+              const unlocked = obj.type === 'door' ? isDoorUnlocked(obj) : isObjectUnlocked(obj);
+              window.CronicasArt.drawInteractiveHighlight(
+                ctx,
+                Object.assign({}, obj, { locked: !unlocked }),
+                isHovered || near,
+                isNext,
+                state.time
+              );
+            }
+          },
+        });
+      }
     }
+
+    drawList.push({
+      sortY: state.player.y + 4,
+      draw: () => {
+        if (window.CronicasArt && window.CronicasArt.drawPlayer) {
+          window.CronicasArt.drawPlayer(
+            ctx,
+            state.player.x,
+            state.player.y,
+            state.playerGender,
+            state.player.facing,
+            state.player.walkPhase,
+            state.player.isMoving
+          );
+        }
+      },
+    });
+
+    drawList.sort((a, b) => a.sortY - b.sortY);
+    for (const entry of drawList) entry.draw();
 
     if (window.CronicasArt && window.CronicasArt.drawParticles) {
       window.CronicasArt.drawParticles(ctx, room.id || state.room, W, H, state.time);
@@ -1485,6 +1580,55 @@
       setHidden(betaWelcomeOverlay, true);
       saveProgress();
       if (!state.charSelected) openCharSelect();
+    });
+  }
+
+  // ── Inventário Funcional: Inspecionar / Equipar / Usar ──
+  const itemInspectOverlay = document.getElementById('item-inspect-overlay');
+  const inspectIcon = document.getElementById('inspect-icon');
+  const inspectName = document.getElementById('inspect-name');
+  const inspectDesc = document.getElementById('inspect-desc');
+  const btnInspectEquip = document.getElementById('btn-inspect-equip');
+  const inspectClose = document.getElementById('inspect-close');
+  const btnUseContext = document.getElementById('btn-use-context');
+  let inspectedItemId = null;
+
+  function openItemInspect(item) {
+    if (!item || !itemInspectOverlay) return;
+    inspectedItemId = item.id;
+    if (inspectIcon) inspectIcon.textContent = item.icon || '📦';
+    if (inspectName) inspectName.textContent = item.name || item.id;
+    if (inspectDesc) inspectDesc.textContent = item.desc || 'Nenhuma inscrição visível.';
+    if (btnInspectEquip) {
+      const equipped = state.selectedItemId === item.id;
+      btnInspectEquip.textContent = equipped ? 'DESEQUIPAR' : 'EQUIPAR / USAR NO CENÁRIO';
+      btnInspectEquip.classList.toggle('is-equipped', equipped);
+    }
+    setHidden(itemInspectOverlay, false);
+    playSfx('click');
+  }
+
+  invSlots.forEach((slot, idx) => {
+    slot.addEventListener('click', () => {
+      const item = state.inventory[idx];
+      if (item) openItemInspect(item);
+    });
+  });
+
+  if (btnInspectEquip) {
+    btnInspectEquip.addEventListener('click', () => {
+      if (!inspectedItemId) return;
+      state.selectedItemId = state.selectedItemId === inspectedItemId ? null : inspectedItemId;
+      updateHud();
+      setHidden(itemInspectOverlay, true);
+      playSfx('item');
+    });
+  }
+  if (inspectClose) inspectClose.addEventListener('click', () => setHidden(itemInspectOverlay, true));
+
+  if (btnUseContext) {
+    btnUseContext.addEventListener('click', () => {
+      if (state.nearbyObj) openObjectDialogue(state.nearbyObj);
     });
   }
 

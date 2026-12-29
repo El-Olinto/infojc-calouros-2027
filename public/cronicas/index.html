@@ -74,6 +74,11 @@
             <span class="fab-label">Dossiê</span>
             <span id="mobile-clue-count" class="fab-badge">0</span>
           </button>
+
+          <!-- Botão contextual estilo Among Us (mobile-first) -->
+          <button id="btn-use-context" class="btn-use-context hidden" type="button" hidden aria-label="Investigar ou usar objeto próximo">
+            INVESTIGAR / USAR
+          </button>
         </div>
 
         <!-- Barra Inferior do Gabinete -->
@@ -83,12 +88,14 @@
             <span id="hud-objective-text">Clique no chão para andar e fale com Pythos.</span>
           </div>
 
+          <div id="selected-item-badge" class="selected-item-badge hidden" hidden role="status" aria-live="polite"></div>
+
           <div id="inventory-bar" class="inventory-bar" aria-label="Inventário do agente (5 espaços)">
-            <div class="inv-slot" data-slot="0" title="Espaço vazio"></div>
-            <div class="inv-slot" data-slot="1" title="Espaço vazio"></div>
-            <div class="inv-slot" data-slot="2" title="Espaço vazio"></div>
-            <div class="inv-slot" data-slot="3" title="Espaço vazio"></div>
-            <div class="inv-slot" data-slot="4" title="Espaço vazio"></div>
+            <button type="button" class="inv-slot" data-slot="0" title="Espaço vazio" aria-label="Espaço 1 do inventário"></button>
+            <button type="button" class="inv-slot" data-slot="1" title="Espaço vazio" aria-label="Espaço 2 do inventário"></button>
+            <button type="button" class="inv-slot" data-slot="2" title="Espaço vazio" aria-label="Espaço 3 do inventário"></button>
+            <button type="button" class="inv-slot" data-slot="3" title="Espaço vazio" aria-label="Espaço 4 do inventário"></button>
+            <button type="button" class="inv-slot" data-slot="4" title="Espaço vazio" aria-label="Espaço 5 do inventário"></button>
           </div>
         </div>
       </section>
@@ -438,6 +445,38 @@
           </button>
           <button id="btn-chapter-continue" class="pixel-btn" type="button">
             Continuar Investigação ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay de Inspeção de Item do Inventário -->
+    <div id="item-inspect-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-name">
+      <div class="pixel-modal item-inspect-card">
+        <div class="brand-accent-bar" aria-hidden="true">
+          <span class="stripe-main"></span>
+          <span class="stripe-slash"></span>
+          <span class="stripe-slash"></span>
+        </div>
+
+        <div class="dialogue-header inspect-header">
+          <div class="dialogue-speaker-wrap">
+            <span class="dlg-tag">EVIDÊNCIA</span>
+            <h2 id="inspect-name" class="dlg-speaker">Item</h2>
+          </div>
+          <button id="inspect-close" class="pixel-close-btn inspect-close-btn" type="button" title="Fechar (Esc)" aria-label="Fechar inspeção do item">✕</button>
+        </div>
+
+        <div class="inspect-body">
+          <div class="inspect-icon-frame" aria-hidden="true">
+            <span id="inspect-icon" class="inspect-icon">🔎</span>
+          </div>
+          <div id="inspect-desc" class="inspect-desc"></div>
+        </div>
+
+        <div class="inspect-actions">
+          <button id="btn-inspect-equip" class="pixel-btn pixel-btn-primary btn-inspect-equip" type="button">
+            EQUIPAR / USAR NO CENÁRIO
           </button>
         </div>
       </div>

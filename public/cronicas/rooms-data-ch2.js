@@ -81,12 +81,6 @@
           label: 'Fita de Log',
           icon: '📼',
           requires: null,
-          givesItem: {
-            id: 'item_fita_log',
-            name: 'Fita de Log',
-            icon: '📼',
-            desc: 'Registro magnético dos setores ativos: 03 → 07 → 15 → 31 → 63 → [ ? ]. Carimbo gasto no verso: "+ turma humana".'
-          },
           pythosHint: 'Compare a distância entre cada número vizinho — ou imagine potências de dois um passo antes de virar.',
           clue: {
             id: 'c2_setores',
@@ -118,6 +112,8 @@
           label: 'Terminal de Partições',
           icon: '🔢',
           requires: ['srv_log_tape'],
+          requiresItem: 'cabo_rede',
+          missingItemText: 'Terminal sem link físico. Preciso equipar um cabo de rede (patch) para ativar.',
           pythosHint: 'O salto anterior foi de +32. Se o ritmo continuar dobrando, qual número completa a fita antes de somar a turma?',
           clue: {
             id: 'c2_cofre_aberto',
@@ -279,7 +275,7 @@
           enigma: null,
           dialogue: null,
           targetRoom: 'corridor',
-          spawnX: 238,
+          spawnX: 286,
           spawnY: 110
         }
       ]
@@ -387,6 +383,12 @@
           label: 'Console Matriz 3×3',
           icon: '🔆',
           requires: ['gal_plaque'],
+          givesItem: {
+            id: 'cartao_hex',
+            name: 'Cartão de Referência',
+            icon: '🗂️',
+            desc: 'Tabela hexadecimal → ASCII: 45=E | 48=H | 4C=L | 4F=O | 50=P | 53=S | 54=T | 59=Y.'
+          },
           pythosHint: 'Se cada linha tem uma cota de luzes, somar todas as linhas dá o mesmo total que somar todas as colunas.',
           clue: {
             id: 'c2_matriz_ok',
@@ -417,7 +419,7 @@
             },
             {
               speaker: 'Perfeccionista Silencioso',
-              text: 'A Abóbada Zero está aberta no Corredor Principal. Leve a Régua de Prata Pixelar com você!'
+              text: 'O console ejetou um Cartão de Referência com uma tabela hexadecimal — leve para a Abóbada Zero e use a Régua de Prata Pixelar com você!'
             }
           ],
           targetRoom: null,
@@ -541,12 +543,6 @@
           label: 'Cartão-Colinha ASCII',
           icon: '🗂️',
           requires: null,
-          givesItem: {
-            id: 'item_cartao_ascii',
-            name: 'Cartão ASCII',
-            icon: '🗂️',
-            desc: 'Tabela hexadecimal de bolso: 45=E | 48=H | 4C=L | 4F=O | 50=P | 53=S | 54=T | 59=Y.'
-          },
           pythosHint: 'Substitua cada par hexadecimal na ordem exata em que aparece na trava ou na assinatura.',
           clue: {
             id: 'c2_tabela_ascii',
@@ -786,12 +782,6 @@
           icon: '⏳',
           requires: null,
           isFinale: true,
-          givesItem: {
-            id: 'item_chave_2030',
-            name: 'Chave 2030',
-            icon: '🗝️',
-            desc: 'Selo dourado retirado da Cápsula INFOJC 2027.1 — destinada a abrir o reencontro em 18/12/2030.'
-          },
           pythosHint: 'Essa cápsula guarda uma promessa da turma caloura para a formatura em 2030.',
           clue: {
             id: 'c2_capsula_2027',
