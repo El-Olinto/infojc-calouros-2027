@@ -2668,6 +2668,60 @@
     } catch (_) {}
   }
 
+  function playReveal() {
+    try {
+      if (!sfxEnabled) return;
+      var audioCtx = ensureContext();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      var t = audioCtx.currentTime;
+      var notes = [NOTE.E4, NOTE.B4, NOTE.E5, NOTE.Gs5, NOTE.B5];
+      for (var i = 0; i < notes.length; i++) {
+        playTone({
+          dest: sfxBus,
+          time: t + i * 0.065,
+          wave: i % 2 === 0 ? 'sine' : 'triangle',
+          freq: notes[i],
+          duration: 0.65 - i * 0.04,
+          attack: 0.015,
+          gain: 0.11 - i * 0.012
+        });
+      }
+      playNoiseBurst({
+        dest: sfxBus,
+        time: t + 0.02,
+        duration: 0.35,
+        attack: 0.05,
+        filterType: 'highpass',
+        filterFreq: 1800,
+        filterEndFreq: 3400,
+        gain: 0.04
+      });
+    } catch (_) {}
+  }
+
+  var SFX_DISPATCH = {
+    artifact: playArtifact,
+    door: playDoorOpen,
+    door_open: playDoorOpen,
+    reveal: playReveal,
+    clue: playClue,
+    glitch: playGlitch,
+    enigma: playEnigmaSolved,
+    enigma_solved: playEnigmaSolved,
+    click: playClick,
+    choice: playChoice,
+    success: playSuccess,
+    error: playError,
+    achievement: playAchievement,
+    chapter_complete: playChapterComplete
+  };
+
+  function playSfx(name) {
+    if (!sfxEnabled || !name) return;
+    var fn = SFX_DISPATCH[String(name).trim().toLowerCase()];
+    if (typeof fn === 'function') fn();
+  }
+
   // =========================================================================
   // CONTROLES PERSISTENTES
   // =========================================================================
@@ -2771,6 +2825,8 @@
     playAchievement: playAchievement,
     playChapterComplete: playChapterComplete,
     playDoorOpen: playDoorOpen,
+    playReveal: playReveal,
+    playSfx: playSfx,
     // Controles persistentes
     setMusicEnabled: setMusicEnabled,
     setSfxEnabled: setSfxEnabled,

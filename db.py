@@ -838,7 +838,7 @@ def submit_termo_score(
 
     clean_puzzle = int(puzzle_number)
     clean_won = bool(won)
-    clean_attempts = max(1, min(6, int(attempts))) if clean_won else 7
+    clean_attempts = max(1, min(7, int(attempts))) if clean_won else 7
     clean_elapsed = max(0, int(elapsed_ms))
     db_won = clean_won if USE_POSTGRES else (1 if clean_won else 0)
 

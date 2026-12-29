@@ -1114,7 +1114,7 @@ def games_arcade_score(body: ArcadeScoreRequest):
 
     if not (0 <= body.score <= 15000):
         raise HTTPException(status_code=400, detail="Pontuação fora do limite permitido.")
-    if not (0 <= body.bugs_squashed <= 250):
+    if not (0 <= body.bugs_squashed <= 400):
         raise HTTPException(status_code=400, detail="Quantidade de bugs inválida.")
     if not (0 <= body.max_combo <= 250):
         raise HTTPException(status_code=400, detail="Combo máximo inválido.")
@@ -1600,7 +1600,7 @@ def story_release(preview: str = ""):
     key = os.environ.get("STORY_PREVIEW_KEY", "")
     now = datetime.now(timezone.utc)
     left = max(0, int((STORY_RELEASE_AT - now).total_seconds()))
-    released = left == 0 or bool(key and preview == key)
+    released = left == 0 or bool(key and hmac.compare_digest(preview, key))
     return {"release_at": STORY_RELEASE_AT.isoformat(), "released": released, "seconds_left": left}
 
 

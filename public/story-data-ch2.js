@@ -156,7 +156,7 @@ window.StoryChapters.ch2 = {
       speaker: 'mente_analitica',
       speakerName: 'Mente Analítica',
       emotion: 'serious',
-      text: 'Não toque nesse painel sem critério. Estou há vinte minutos decompondo os dumps desta antecâmara... e o sistema está tentando me sabotar com a minha própria voz nos alto-falantes, repetindo que "colegas emotivos são erros de arredondamento". Quase acreditei. Mas os números reais não mentem: gravei no seu Dossiê a progressão exata das partições ativas.',
+      text: 'Não toque nesse painel sem critério. Estou há vinte minutos analisando os registros desta antecâmara... e o sistema está tentando me sabotar com a minha própria voz nos alto-falantes, repetindo que "colegas emotivos são erros de arredondamento". Quase acreditei. Mas os números reais não mentem: gravei no seu Dossiê a progressão exata das partições ativas.',
       objective: 'Registre a progressão das partições no Dossiê',
       xp: 40,
       clue: {
@@ -231,7 +231,7 @@ window.StoryChapters.ch2 = {
       speaker: 'mente_analitica',
       speakerName: 'Mente Analítica',
       emotion: 'proud',
-      text: 'Chega de deixar esse daemon brincar com a nossa cabeça. Segure o Prisma Lógico: ele filtra distrações e separa premissas falsas da estrutura real. Agora abra o Dossiê, combine a progressão dos setores com o deslocamento humano da turma e destranque o cofre.',
+      text: 'Chega de deixar esse programa oculto brincar com a nossa cabeça. Segure o Prisma Lógico: ele filtra distrações e separa premissas falsas da estrutura real. Agora abra o Dossiê, combine a progressão dos setores com o deslocamento humano da turma e destranque o cofre.',
       objective: 'Receba o Prisma Lógico para enfrentar o Cofre de Partições',
       xp: 55,
       artifact: 'prisma_logico',
@@ -245,7 +245,7 @@ window.StoryChapters.ch2 = {
       speaker: 'estrategista',
       speakerName: 'Estrategista do Grupo',
       emotion: 'focused',
-      text: 'O teclado numérico do cofre está armado. Três erros seguidos não vão te parar, mas cada palpite cego alimenta a latência do subsolo. Calcule o próximo setor após 63 e some a constante dos arquétipos humanos da INFOJC!',
+      text: 'O teclado numérico do cofre está armado. Três erros seguidos não vão te parar, mas cada palpite cego aumenta a demora do sistema. Calcule o próximo setor após 63 e some a constante dos arquétipos humanos da INFOJC!',
       objective: 'Enigma 01: Desbloqueie o Cofre de Partições do Subsolo',
       xp: 45,
       enigma: {
@@ -287,13 +287,13 @@ window.StoryChapters.ch2 = {
       speaker: 'mente_analitica',
       speakerName: 'Mente Analítica',
       emotion: 'alert',
-      text: 'Cuidado! O processo oculto respondeu à abertura do cofre inundando o barramento de 5 bits com sobretensão binária! Se não estabilizarmos os registradores agora, a comporta da Galeria Óptica vai soldar por dentro!',
-      objective: 'Estabilize o barramento binário sob contra-ataque',
+      text: 'Cuidado! O processo oculto respondeu à abertura do cofre inundando o painel de 5 luzes com sinais de energia! Se não estabilizarmos os circuitos agora, a comporta da Galeria Óptica vai soldar por dentro!',
+      objective: 'Estabilize o painel de 5 luzes sob contra-ataque',
       xp: 40,
       minigame: {
         type: 'binary',
         bits: 5,
-        title: 'Barramento de 5 Bits em Sobrecarga',
+        title: 'Painel de 5 Luzes em Sobrecarga',
         instruction:
           'Decodifique os pulsos binários rapidamente para estabilizar a tensão e manter a comporta aberta.',
         subtitle: 'Converta os sinais binários para conter o contra-ataque do subsolo.',
@@ -315,8 +315,8 @@ window.StoryChapters.ch2 = {
       speaker: 'narrator',
       speakerName: 'Narrador',
       emotion: 'mysterious',
-      text: 'A comporta blindada desliza com um sibilo pneumático. À frente se estende a Galeria Subpixel: um túnel revestido por prismas de fibra onde feixes dourados tremem fora de alinhamento. No centro da passarela, ajoelhado diante de uma grade óptica 3×3 apagada, um calouro segura a respiração como se o menor movimento pudesse quebrar o universo.',
-      objective: 'Aproxime-se da matriz óptica na Galeria Subpixel',
+      text: 'A comporta blindada desliza com um sibilo pneumático. À frente se estende a Galeria Subpixel: um túnel de luzes revestido por prismas de fibra onde feixes dourados tremem fora de alinhamento. No centro da passarela, ajoelhado diante de uma grade óptica 3×3 apagada, um calouro segura a respiração como se o menor movimento pudesse quebrar o universo.',
+      objective: 'Aproxime-se do túnel de luzes na Galeria Subpixel',
       xp: 30,
       next: 'ch2_10',
       ending: false
@@ -355,7 +355,7 @@ window.StoryChapters.ch2 = {
       speaker: 'perfeccionista',
       speakerName: 'Perfeccionista Silencioso',
       emotion: 'neutral',
-      text: '...Você tem razão. O medo do defeito quase cegou minha técnica. Ouça com precisão milimétrica: além dos contadores de paridade nas bordas da grade 3×3, o cristal gravou uma condição estrutural na diagonal. Anotei cada palavra no seu Dossiê.',
+      text: '...Você tem razão. O medo do defeito quase cegou minha técnica. Ouça com precisão milimétrica: além dos números da soma de luzes por linha e coluna nas bordas da grade 3×3, o cristal gravou uma condição estrutural na diagonal. Anotei cada palavra no seu Dossiê.',
       objective: 'Consulte a Regra de Ouro do Perfeccionista no Dossiê',
       xp: 40,
       clue: {
@@ -373,16 +373,16 @@ window.StoryChapters.ch2 = {
       speaker: 'perfeccionista',
       speakerName: 'Perfeccionista Silencioso',
       emotion: 'focused',
-      text: 'As linhas exigem exatamente [2, 1, 2] nós acesos de cima para baixo. As colunas exigem [1, 3, 1] da esquerda para a direita. Aplique a regra da diagonal principal e do canto inferior-esquerdo: só existe uma geometria perfeita capaz de conduzir o feixe.',
-      objective: 'Enigma 02: Alinhe o Circuito de Paridade Subpixel 3×3',
+      text: 'A soma de luzes por linha exige exatamente [2, 1, 2] pontos acesos de cima para baixo. A soma de luzes por coluna exige [1, 3, 1] da esquerda para a direita. Aplique a regra da diagonal principal e do canto inferior-esquerdo: só existe uma geometria perfeita capaz de conduzir o feixe.',
+      objective: 'Enigma 02: Alinhe o Túnel de Luzes 3×3',
       xp: 45,
       enigma: {
         id: 'ch2_matriz_subpixel',
         type: 'matrix_grid',
         music: 'enigma',
-        title: 'Circuito de Paridade Subpixel 3×3',
+        title: 'Túnel de Luzes 3×3 (Soma por Linha e Coluna)',
         prompt:
-          'Ative os nós luminosos da matriz 3×3 respeitando as metas das linhas [2, 1, 2], das colunas [1, 3, 1] e a Regra de Ouro do Perfeccionista no Dossiê.',
+          'Ative os pontos do túnel de luzes 3×3 respeitando a soma de luzes por linha [2, 1, 2], por coluna [1, 3, 1] e a Regra de Ouro do Perfeccionista no Dossiê.',
         hint: 'Acenda primeiro os 3 nós da diagonal principal, mantenha o canto inferior-esquerdo desligado e deduza os demais pelas somas [2, 1, 2] e [1, 3, 1].',
         rows: 3,
         cols: 3,
@@ -440,7 +440,7 @@ window.StoryChapters.ch2 = {
       clue: {
         id: 'c2_traceroute',
         title: 'Captura de Pacotes da Antena',
-        text: 'Cabeçalho interceptado pelo Comunicador: TTL=64 (zero perda de saltos), latência = 0.00 ms, interface = lo, cabo de fibra externo desconectado fisicamente.'
+        text: 'Cabeçalho interceptado pelo Comunicador: TTL=64 (0 saltos = sem passar por roteador), latência = 0.00 ms (resposta instantânea), interface = lo (caminho interno da própria máquina), cabo de fibra externo desconectado fisicamente.'
       },
       next: 'ch2_16',
       ending: false
@@ -632,7 +632,7 @@ window.StoryChapters.ch2 = {
       clue: {
         id: 'c2_tabela_ascii',
         title: 'Cartão Perfurado ASCII Hexadecimal',
-        text: 'Cola técnica achada pelo Espírito Livre na gaveta do rack (Hex → Letra): 41=A | 45=E | 46=F | 48=H | 49=I | 4C=L | 4F=O | 50=P | 52=R | 53=S | 54=T.'
+        text: 'Cola técnica achada pelo Espírito Livre na gaveta do rack — cada par de código representa uma letra (Código → Letra): 41=A | 45=E | 46=F | 48=H | 49=I | 4C=L | 4F=O | 50=P | 52=R | 53=S | 54=T.'
       },
       next: 'ch2_25',
       ending: false
@@ -662,7 +662,7 @@ window.StoryChapters.ch2 = {
       speaker: 'narrator',
       speakerName: 'Terminal da Abóbada Zero',
       emotion: 'dramatic',
-      text: 'O cursor do monólito aguarda a palavra-chave de sete letras que dá nome ao arquivo matriz do subsolo. Abra o Dossiê, traduza byte a byte a assinatura hexadecimal usando o Cartão Perfurado ASCII e revele a verdadeira natureza da anomalia.',
+      text: 'O cursor do monólito aguarda a palavra-chave de sete letras que dá nome ao arquivo matriz do subsolo. Abra o Dossiê, traduza cada par de código (cada par representa uma letra) usando o Cartão Perfurado ASCII e revele a verdadeira natureza da anomalia.',
       objective: 'Enigma 04: Decodifique a Assinatura Hexadecimal do Núcleo',
       xp: 50,
       enigma: {
@@ -817,7 +817,7 @@ window.StoryChapters.ch2 = {
       speaker: 'narrator',
       speakerName: 'FIM DO ATO 2 • ROTA DA LIBERDADE',
       emotion: 'proud',
-      text: 'FINAL ALCANÇADO: "Código Sem Correntes" (Liberdade).\n\nOs 13 artefatos vibram juntos sob o céu estrelado de João Câmara mentre a turma respira dona do próprio destino. Mas, no instante em que vocês emergem no pátio, o verso da Relíquia de Pythos projeta um alerta dourado: "PORTÕES GOV.BR EM SINCRONIA — GUARDIÃO DA PONTE DA MATRÍCULA DESPERTO. SLOT #14: 3 CAPÍTULOS ATÉ O PRIMEIRO COMMIT ETERNO..."',
+      text: 'FINAL ALCANÇADO: "Código Sem Correntes" (Liberdade).\n\nOs 13 artefatos vibram juntos sob o céu estrelado de João Câmara enquanto a turma respira dona do próprio destino. Mas, no instante em que vocês emergem no pátio, o verso da Relíquia de Pythos projeta um alerta dourado: "PORTÕES GOV.BR EM SINCRONIA — GUARDIÃO DA PONTE DA MATRÍCULA DESPERTO. SLOT #14: 3 CAPÍTULOS ATÉ O PRIMEIRO COMMIT ETERNO..."',
       objective: 'Capítulo 2 concluído! Prepare-se para o Capítulo 3: A Ponte da Matrícula',
       xp: 160,
       next: 'END_CHAPTER',

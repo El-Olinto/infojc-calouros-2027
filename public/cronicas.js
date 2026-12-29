@@ -1116,9 +1116,17 @@
     img.classList.toggle('is-speaking', Boolean(speaking));
   }
 
-  function renderPortrait(speakerId, charObj) {
+  function renderPortrait(speakerId, charObj, emotion) {
     const img = dom.storyPortraitImg;
     if (!img) return;
+    const frame = img.closest('.story-portrait-frame');
+    if (frame) {
+      if (emotion) {
+        frame.setAttribute('data-emotion', String(emotion));
+      } else {
+        frame.removeAttribute('data-emotion');
+      }
+    }
     const urls = resolvePortraitUrls(speakerId, charObj);
     img.dataset.gif = urls.gif;
     img.dataset.png = urls.png;
@@ -1220,6 +1228,26 @@
     }
     activeMinigame = false;
     activeEnigma = false;
+  }
+
+  let transitionTimer = null;
+  function showTransitionCard(kicker, title, onDone) {
+    let card = document.getElementById('story-transition-card');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'story-transition-card';
+      card.className = 'story-transition-card';
+      card.innerHTML = '<span class="story-transition-kicker"></span><h2 class="story-transition-title"></h2>';
+      document.body.appendChild(card);
+    }
+    card.querySelector('.story-transition-kicker').textContent = kicker || '';
+    card.querySelector('.story-transition-title').textContent = title || '';
+    card.classList.add('is-visible');
+    if (transitionTimer) clearTimeout(transitionTimer);
+    transitionTimer = setTimeout(() => {
+      card.classList.remove('is-visible');
+      if (typeof onDone === 'function') onDone();
+    }, 1200);
   }
 
   function startChapter(chapterId, startSceneId = null, startIndex = 0) {
@@ -1502,7 +1530,7 @@
       dom.storySpeakerName.textContent =
         scene.speakerName || (charObj && charObj.name) || (speakerId === 'narrator' ? 'Narrador' : speakerId);
     }
-    renderPortrait(speakerId, charObj);
+    renderPortrait(speakerId, charObj, scene.emotion);
     startTypewriter(scene.text || scene.dialogue || '', speakerId);
 
     if (scene.glitch || scene.twist) {
