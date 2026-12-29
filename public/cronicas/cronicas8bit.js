@@ -272,6 +272,7 @@
       state.inventory = data.inventory.filter(it => {
         if (!it || !it.id || LEGACY_ITEM_IDS.has(it.id) || seen.has(it.id)) return false;
         seen.add(it.id);
+        if (it.icon === '🪪') it.icon = '🎫';
         return true;
       }).slice(0, 5);
     }

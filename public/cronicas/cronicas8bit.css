@@ -1564,8 +1564,8 @@ html, body {
 /* ── Fase 1.3: Beta Welcome & Feedback ── */
 .beta-feedback-fab {
   position: fixed;
-  right: 14px;
-  top: 56px;
+  right: 174px;
+  top: 9px;
   bottom: auto;
   z-index: 40;
   display: inline-flex;
@@ -2063,6 +2063,12 @@ html, body {
 
   .frame-dossier-fab {
     top: 10px;
+    right: 10px;
+    bottom: auto;
+  }
+
+  .beta-feedback-fab {
+    top: 56px;
     right: 10px;
     bottom: auto;
   }
