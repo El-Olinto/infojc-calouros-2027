@@ -19,6 +19,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "public/cronicas/assets/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "public/cronicas/*.js",
       "use": "@vercel/static"
     },
@@ -47,6 +51,13 @@
     {
       "src": "^/assets/(.*)$",
       "dest": "/public/assets/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"
+      }
+    },
+    {
+      "src": "^/cronicas/assets/(.*)$",
+      "dest": "/public/cronicas/assets/$1",
       "headers": {
         "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"
       }

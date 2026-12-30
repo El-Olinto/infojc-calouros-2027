@@ -471,7 +471,9 @@ def require_admin(request: Request) -> str:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    global _DB_READY
     db.init_db()
+    _DB_READY = True
     yield
 
 
@@ -1824,7 +1826,10 @@ def _ensure_db() -> None:
     global _DB_READY
     if _DB_READY:
         return
-    db.init_db()
+    try:
+        db.init_db()
+    except Exception:
+        pass
     _DB_READY = True
 
 
