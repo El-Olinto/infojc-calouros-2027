@@ -17,6 +17,30 @@
     {
       "src": "public/assets/**",
       "use": "@vercel/static"
+    },
+    {
+      "src": "public/cronicas/*.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cronicas/*.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/story-*.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cronicas.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cronicas.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "public/cronicas-fx.css",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -27,10 +51,23 @@
         "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"
       }
     },
+    {
+      "src": "^/cronicas/([^/]+\\.(?:js|css))$",
+      "dest": "/public/cronicas/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"
+      }
+    },
+    {
+      "src": "^/(story-.*\\.js|cronicas\\.(?:js|css)|cronicas-fx\\.css)$",
+      "dest": "/public/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400"
+      }
+    },
     { "src": "^/api/(.*)$", "dest": "api/index.py" },
     { "src": "^/(?:quiz|infotermo|termo|arcade|cronicas|historia|admin)/?$", "dest": "api/index.py" },
     { "src": "^/cronicas/.*$", "dest": "api/index.py" },
-    { "src": "^/(?:story-.*|cronicas\\.(?:js|css)|cronicas-fx\\.css)$", "dest": "api/index.py" },
     { "src": "^/$", "dest": "api/index.py" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "api/index.py" }

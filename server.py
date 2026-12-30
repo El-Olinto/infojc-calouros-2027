@@ -1951,7 +1951,7 @@ async def _gate_and_headers(request: Request, call_next):
     path = request.url.path
     preview = os.getenv("STORY_PREVIEW_KEY", "")
     query_pv = request.query_params.get("preview", "")
-    cookie_pv = request.cookies.get("story_preview", "")
+    cookie_pv = (request.cookies.get("story_preview", "") or "").strip('"')
     header_pv = request.headers.get("X-Story-Preview", "")
     bypass = (
         os.getenv("CRONICAS_BETA_MODE", "0") == "1"
@@ -1980,6 +1980,7 @@ async def _gate_and_headers(request: Request, call_next):
     if resp is None:
         resp = await call_next(request)
     if set_pv:
+        resp.headers["Cache-Control"] = "no-store"
         resp.set_cookie(
             "story_preview",
             preview,
