@@ -18,11 +18,150 @@
   const STORAGE_KEY_MUSIC = 'infojc_story_music';
   const STORAGE_KEY_SFX = 'infojc_story_sfx';
   const STORAGE_KEY_VOL = 'infojc_story_volume';
-  const SHARE_URL = 'https://infojc-calouros.cloud.run/cronicas';
+  const STORAGE_KEY_8BIT = 'cronicas_8bit_progress_v3';
+  const STORAGE_KEY_PLAYER_ID = 'cronicas_player_id';
+  const STORAGE_KEY_PREVIEW = 'infojc_story_preview';
+  const SHARE_URL = (typeof window !== 'undefined' && window.location ? window.location.origin : '') + '/cronicas';
   const TOTAL_ARTIFACTS = 13;
   const TOTAL_CHAPTERS = 5;
   const TOTAL_ENIGMAS = 8;
+  const TOTAL_EGGS = 5;
+  const MAX_XP_GOAL = 2000;
   const TYPEWRITER_MS = 22;
+
+  function getPreviewKey() {
+    try {
+      const q = new URLSearchParams(window.location.search).get('preview');
+      if (q) {
+        localStorage.setItem(STORAGE_KEY_PREVIEW, q);
+        return q;
+      }
+      return localStorage.getItem(STORAGE_KEY_PREVIEW) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function buildGameUrl(chapterId) {
+    const ch = chapterId || 'ch0';
+    const pv = getPreviewKey();
+    const params = new URLSearchParams({ chapter: ch });
+    if (pv) params.set('preview', pv);
+    return `/cronicas/index.html?${params.toString()}`;
+  }
+
+  function get8BitPlayerId() {
+    try {
+      return localStorage.getItem(STORAGE_KEY_PLAYER_ID) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function compute8BitXp(raw) {
+    if (!raw || typeof raw !== 'object') return 0;
+    const enigmas = Array.isArray(raw.enigmas_resolvidos) ? raw.enigmas_resolvidos.length : 0;
+    const clues = Array.isArray(raw.pistas) ? raw.pistas.length : 0;
+    const eggs = Array.isArray(raw.easterEggs) ? raw.easterEggs.length : 0;
+    const inv = Array.isArray(raw.inventory) ? raw.inventory.length : 0;
+    const done = Array.isArray(raw.completedChapters) ? raw.completedChapters.length : (Array.isArray(raw.sharedChapters) ? raw.sharedChapters.length : 0);
+    const calc = enigmas * 150 + clues * 35 + eggs * 100 + inv * 80 + done * 250;
+    return Math.max(Number(raw.xp) || 0, calc);
+  }
+
+  let liveEggsCount = 0;
+  function merge8BitProgressIntoState(raw) {
+    if (!raw || typeof raw !== 'object') return false;
+    let changed = false;
+    const enigmas = Array.isArray(raw.enigmas_resolvidos) ? raw.enigmas_resolvidos : [];
+    enigmas.forEach((id) => {
+      if (id && !state.enigmasSolved.includes(id)) {
+        state.enigmasSolved.push(id);
+        changed = true;
+      }
+    });
+    const clues = normalizeClues(Array.isArray(raw.pistas) ? raw.pistas : []);
+    clues.forEach((c) => {
+      if (!state.clues.some((x) => x.id === c.id)) {
+        state.clues.push(c);
+        changed = true;
+      }
+    });
+    const inv = Array.isArray(raw.inventory) ? raw.inventory : [];
+    inv.forEach((it) => {
+      const aid = typeof it === 'string' ? it : (it && it.id);
+      if (aid && !state.artifacts.includes(aid)) {
+        state.artifacts.push(aid);
+        changed = true;
+      }
+    });
+    const eggs = Array.isArray(raw.easterEggs) ? raw.easterEggs : [];
+    if (eggs.length !== liveEggsCount) {
+      liveEggsCount = eggs.length;
+      changed = true;
+    }
+    const shared = Array.isArray(raw.sharedChapters) ? raw.sharedChapters : [];
+    const completed = Array.isArray(raw.completedChapters) ? raw.completedChapters : [];
+    const rooms = Array.isArray(raw.unlockedRooms) ? raw.unlockedRooms : [];
+    const ch0Done = shared.includes('prologo') || completed.includes('ch0') || enigmas.includes('ch0_porta_corredor') || rooms.includes('corridor') || rooms.includes('lab01');
+    const ch1Done = shared.includes('cap1') || completed.includes('ch1') || enigmas.includes('ch1_reles_logicos') || rooms.includes('server');
+    const ch2Done = shared.includes('cap2') || completed.includes('ch2') || enigmas.includes('ch2_assinatura_espelho');
+    if (ch0Done && !state.chaptersCompleted.includes('ch0')) {
+      state.chaptersCompleted.push('ch0');
+      state.tutorialDone = true;
+      changed = true;
+    }
+    if (ch1Done && !state.chaptersCompleted.includes('ch1')) {
+      state.chaptersCompleted.push('ch1');
+      changed = true;
+    }
+    if (ch2Done && !state.chaptersCompleted.includes('ch2')) {
+      state.chaptersCompleted.push('ch2');
+      changed = true;
+    }
+    const newXp = compute8BitXp(raw);
+    if (newXp > state.xp) {
+      state.xp = newXp;
+      changed = true;
+    }
+    if (changed) {
+      saveLocalState();
+    }
+    return changed;
+  }
+
+  function sync8BitLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_8BIT);
+      if (raw) return merge8BitProgressIntoState(JSON.parse(raw));
+    } catch (_) {}
+    return false;
+  }
+
+  async function sync8BitFromServer() {
+    const pid = get8BitPlayerId();
+    if (!pid) return false;
+    const pv = getPreviewKey();
+    const headers = { 'X-Player-Id': pid };
+    if (pv) headers['X-Story-Preview'] = pv;
+    const url = '/api/cronicas/progress?player_id=' + encodeURIComponent(pid) + (pv ? '&preview=' + encodeURIComponent(pv) : '');
+    try {
+      const res = await fetch(url, { headers, cache: 'no-store' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      const prog = data && data.progress;
+      if (prog) {
+        const changed = merge8BitProgressIntoState(prog);
+        if (changed) {
+          updateStats();
+          renderAllTabs();
+          renderDossier(dom.dossierSearch ? dom.dossierSearch.value : '');
+        }
+        return changed;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   const prefersReducedMotion =
     typeof window.matchMedia === 'function' &&
@@ -120,8 +259,11 @@
     },
 
     statXp: $('stat-xp'),
+    statXpLabel: $('stat-xp-label'),
+    statXpFill: $('stat-xp-fill'),
     statArtifacts: $('stat-artifacts'),
     statEnigmas: $('stat-enigmas'),
+    statEggs: $('stat-eggs'),
     statChapters: $('stat-chapters'),
     btnHeroStart: $('btn-hero-start'),
     btnHeroDossier: $('btn-hero-dossier'),
@@ -1055,14 +1197,17 @@
   }
 
   if (dom.btnHeroStart) {
-    dom.btnHeroStart.addEventListener('click', () => {
+    dom.btnHeroStart.addEventListener('click', (e) => {
       const action = getHeroAction();
+      const url = buildGameUrl(action.chapterId);
+      if (dom.btnHeroStart.tagName === 'A') {
+        dom.btnHeroStart.href = url;
+        if (sfxEnabled) safeCall(window.StoryAudio, 'playClick');
+        return;
+      }
+      e.preventDefault();
       if (sfxEnabled) safeCall(window.StoryAudio, 'playClick');
-      startChapter(
-        action.chapterId,
-        action.resume ? state.currentSceneId : null,
-        action.resume ? state.currentSceneIndex : 0
-      );
+      window.open(url, '_blank', 'noopener');
     });
   }
 
@@ -1070,11 +1215,21 @@
   function updateStats() {
     const mainChaptersDone = state.chaptersCompleted.filter((id) => id !== 'ch0').length;
     if (dom.statXp) dom.statXp.textContent = String(state.xp);
+    if (dom.statXpLabel) dom.statXpLabel.textContent = `${state.xp} / ${MAX_XP_GOAL} XP`;
+    if (dom.statXpFill) {
+      const pct = Math.min(100, Math.round((state.xp / MAX_XP_GOAL) * 100));
+      dom.statXpFill.style.width = `${pct}%`;
+    }
     if (dom.statArtifacts) dom.statArtifacts.textContent = `${state.artifacts.length}/${TOTAL_ARTIFACTS}`;
     if (dom.statEnigmas) dom.statEnigmas.textContent = `${state.enigmasSolved.length}/${TOTAL_ENIGMAS}`;
+    if (dom.statEggs) dom.statEggs.textContent = `${liveEggsCount}/${TOTAL_EGGS}`;
     if (dom.statChapters) dom.statChapters.textContent = `${mainChaptersDone}/${TOTAL_CHAPTERS}`;
     if (dom.dossierCountBadge) dom.dossierCountBadge.textContent = String(state.clues.length);
-    if (dom.btnHeroStart) dom.btnHeroStart.textContent = getHeroAction().label;
+    if (dom.btnHeroStart) {
+      const action = getHeroAction();
+      dom.btnHeroStart.textContent = action.label;
+      if (dom.btnHeroStart.tagName === 'A') dom.btnHeroStart.href = buildGameUrl(action.chapterId);
+    }
     if (dom.hudXpLabel) dom.hudXpLabel.textContent = `${state.xp} XP`;
     if (dom.hudChapterLabel && currentChapterData) {
       dom.hudChapterLabel.textContent = currentChapterData.title || currentChapterData.id.toUpperCase();
@@ -1629,7 +1784,7 @@
             <p>${escapeHtml(ch.description || ch.teaser || 'Novos mistérios do IFJC aguardam por você.')}</p>
             ${
               unlocked
-                ? `<button type="button" class="btn btn-gold btn-sm" data-play-ch="${escapeHtml(id)}">${ctaLabel}</button>`
+                ? `<a href="${escapeHtml(buildGameUrl(id))}" target="_blank" rel="noopener" class="btn btn-gold btn-sm" data-play-ch="${escapeHtml(id)}">${ctaLabel} ↗</a>`
                 : ''
             }
           </article>
@@ -1637,11 +1792,13 @@
       })
       .join('');
 
-    dom.chapterGrid.querySelectorAll('[data-play-ch]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const chId = btn.dataset.playCh;
-        const resume = state.currentChapter === chId && state.currentSceneIndex > 0;
-        startChapter(chId, resume ? state.currentSceneId : null, resume ? state.currentSceneIndex : 0);
+    dom.chapterGrid.querySelectorAll('[data-play-ch]').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (el.tagName === 'A') {
+          el.href = buildGameUrl(el.dataset.playCh);
+          return;
+        }
+        window.open(buildGameUrl(el.dataset.playCh), '_blank', 'noopener');
       });
     });
   }
@@ -1853,9 +2010,21 @@
     getShareText: buildShareText,
   };
 
-  // --- Inicialização ---
+  // --- Inicialização + Sincronização em tempo real com a aba do jogo 8-bit ---
+  function refreshLiveProgress() {
+    const changed = sync8BitLocal();
+    if (changed) {
+      updateStats();
+      renderAllTabs();
+      renderDossier(dom.dossierSearch ? dom.dossierSearch.value : '');
+    }
+    sync8BitFromServer();
+  }
+
   function init() {
+    getPreviewKey();
     syncAudioSettings();
+    sync8BitLocal();
     updateStats();
     renderAllTabs();
     renderDossier('');
@@ -1865,6 +2034,23 @@
     if (savedName) {
       syncFromServer(savedName);
     }
+    sync8BitFromServer();
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY_8BIT || e.key === STORAGE_KEY_PROGRESS) {
+        if (e.key === STORAGE_KEY_PROGRESS) {
+          state = loadLocalState();
+        }
+        sync8BitLocal();
+        updateStats();
+        renderAllTabs();
+        renderDossier(dom.dossierSearch ? dom.dossierSearch.value : '');
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshLiveProgress();
+    });
+    window.addEventListener('focus', refreshLiveProgress);
   }
 
   if (document.readyState === 'loading') {

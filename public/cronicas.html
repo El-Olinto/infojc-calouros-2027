@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/seasonal.css?v=202710" />
   <link rel="stylesheet" href="/cronicas.css?v=202712" />
   <link rel="stylesheet" href="/cronicas-fx.css?v=202712" />
+  <link rel="stylesheet" href="/portal-extras.css?v=202701" />
   <script src="/seasonal.js?v=202710"></script>
 </head>
 <body class="cronicas-body">
@@ -41,7 +42,6 @@
         <a href="/infotermo">InfoTermo</a>
         <a href="/arcade">Arcade</a>
         <a href="/cronicas" class="is-active" aria-current="page">Crônicas</a>
-        <a href="/admin" class="nav-admin">Admin</a>
       </nav>
     </div>
   </header>
@@ -132,13 +132,24 @@
             <strong class="story-stat-value" id="stat-enigmas">0/8</strong>
           </div>
           <div class="story-stat-pill">
+            <span class="story-stat-label">Easter Eggs</span>
+            <strong class="story-stat-value" id="stat-eggs">0/5</strong>
+          </div>
+          <div class="story-stat-pill">
             <span class="story-stat-label">Capítulos</span>
             <strong class="story-stat-value" id="stat-chapters">0/5</strong>
           </div>
         </div>
+        <div class="story-xp-bar-wrap" aria-label="Barra de experiência">
+          <div class="story-xp-bar-head">
+            <span>PROGRESSO DA SAGA</span>
+            <span id="stat-xp-label">0 / 2000 XP</span>
+          </div>
+          <div class="wm-bar"><span id="stat-xp-fill" style="width:0%"></span></div>
+        </div>
 
         <div class="story-hero-actions">
-          <button type="button" id="btn-hero-start" class="btn btn-gold">Começar Prólogo →</button>
+          <a id="btn-hero-start" href="/cronicas/index.html?chapter=ch0" target="_blank" rel="noopener" class="btn btn-gold">Começar Prólogo →</a>
           <button type="button" id="btn-hero-dossier" class="btn btn-ghost">📓 Abrir Dossiê</button>
         </div>
       </div>
@@ -312,6 +323,8 @@
   <script src="/story-data-ch0.js?v=202712"></script>
   <script src="/story-data-ch1.js?v=202710"></script>
   <script src="/story-data-ch2.js?v=202710"></script>
-  <script src="/cronicas.js?v=202711"></script>
+  <script src="/cronicas.js?v=202712"></script>
+  <script src="/weekly-missions.js?v=202701" defer></script>
+  <script src="/feedback.js?v=202701" defer></script>
 </body>
 </html>

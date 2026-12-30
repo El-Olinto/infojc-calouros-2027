@@ -525,6 +525,10 @@
     updateShareLinks(score, bugsSquashed, maxCombo);
     gameoverOverlay.hidden = false;
 
+    if (bugsSquashed > 0) {
+      try { window.InfoJCMissions?.emit('arcade:bugs_squashed', bugsSquashed); } catch (_) {}
+    }
+
     submitScore();
   }
 

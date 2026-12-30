@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=202707" />
   <link rel="stylesheet" href="/seasonal.css?v=202707" />
+  <link rel="stylesheet" href="/portal-extras.css?v=202701" />
   <script src="/seasonal.js?v=202706"></script>
 </head>
 <body>
@@ -33,17 +34,11 @@
         <span>INFOJC <strong>2027.1</strong></span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Navegação principal">
-        <a href="#home" data-hub-link="home">Início</a>
-        <a href="#consulta" data-hub-link="consulta">Aprovação &amp; Cotas</a>
-        <a href="/quiz">Quiz do Pythos</a>
+        <a href="/" class="is-active" aria-current="page">Início</a>
+        <a href="/quiz">Quiz</a>
         <a href="/infotermo">InfoTermo</a>
         <a href="/arcade">Arcade</a>
-        <a href="/cronicas/index.html" target="_blank" rel="noopener" class="nav-cronicas-featured"><span class="nav-pulse-dot" aria-hidden="true"></span><span>Crônicas</span><span class="nav-novo-badge">NOVO</span></a>
-        <a href="#personalidades" data-hub-link="personalidades">Mural &amp; Arquétipos</a>
-        <a href="#curso" data-hub-link="curso">O Curso</a>
-        <a href="#comissao" data-hub-link="comissao">Comissão</a>
-        <a href="#faq" data-hub-link="faq">FAQ IFJC</a>
-        <a href="/admin" class="nav-admin">Admin</a>
+        <a href="/cronicas">Crônicas</a>
       </nav>
     </div>
   </header>
@@ -93,7 +88,7 @@
         </div>
 
         <div class="hero-cronicas-wrap">
-          <a href="/cronicas/index.html" target="_blank" rel="noopener" class="hero-cronicas-cta" id="hero-cronicas-cta">
+          <a href="/cronicas" class="hero-cronicas-cta" id="hero-cronicas-cta">
             <span class="hero-cronicas-dot" aria-hidden="true"></span>
             <span class="hero-cronicas-text" id="hero-cronicas-text">Crônicas do IFJC • Estreia 02/01 09h</span>
             <span class="hero-cronicas-arrow" aria-hidden="true">→</span>
@@ -174,7 +169,7 @@
           <span class="hub-btn-cta">Bater recorde →</span>
         </a>
 
-        <a href="/cronicas/index.html" target="_blank" rel="noopener" class="hub-btn-card hub-btn-highlight hub-btn-cronicas-featured" id="cronicas-hub-card">
+        <a href="/cronicas" class="hub-btn-card hub-btn-highlight hub-btn-cronicas-featured" id="cronicas-hub-card">
           <div class="cronicas-card-top">
             <span class="hub-btn-icon" aria-hidden="true">🗺️</span>
             <span class="cronicas-status-badge" id="cronicas-hub-badge">🔴 ESTREIA 02/01 ÀS 09H</span>
@@ -247,28 +242,11 @@
       <aside class="weekly-challenge-card" id="weekly-challenge-card" aria-label="Desafio Semanal">
         <div class="weekly-strip-head">
           <span class="pixel-tag tag-gold-small">⚡ DESAFIO SEMANAL</span>
-          <span class="mono-mini" id="weekly-challenge-progress">0/3</span>
+          <span class="mono-mini" id="weekly-challenge-progress">0/4</span>
         </div>
-        <p class="weekly-challenge-sub" id="weekly-challenge-week">Metas da semana</p>
-        <ul class="weekly-challenge-list" id="weekly-challenge-list">
-          <li>
-            <button type="button" class="weekly-goal-btn" data-goal-id="termo3" aria-pressed="false">
-              <span class="weekly-goal-check" aria-hidden="true">☐</span>
-              <span>3 palavras acertadas no InfoTermo</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="weekly-goal-btn" data-goal-id="arcade500" aria-pressed="false">
-              <span class="weekly-goal-check" aria-hidden="true">☐</span>
-              <span>500 pts no Pythos Bug Hunt</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="weekly-goal-btn" data-goal-id="streak2" aria-pressed="false">
-              <span class="weekly-goal-check" aria-hidden="true">☐</span>
-              <span>2 dias seguidos jogando</span>
-            </button>
-          </li>
+        <p class="weekly-challenge-sub" id="weekly-challenge-week">Missões automáticas da semana</p>
+        <ul class="weekly-challenge-list" id="weekly-challenge-list" aria-live="polite">
+          <li class="weekly-podium-empty">Carregando missões...</li>
         </ul>
       </aside>
     </section>
@@ -457,6 +435,10 @@
         <span>INFOJC • IFRN CAMPUS JOÃO CÂMARA</span>
       </div>
       <div class="footer-links">
+        <a href="#consulta" data-hub-link="consulta">Aprovação &amp; Cotas</a>
+        <a href="#personalidades" data-hub-link="personalidades">Mural</a>
+        <a href="#curso" data-hub-link="curso">O Curso</a>
+        <a href="#faq" data-hub-link="faq">FAQ</a>
         <a id="link-ifrn" href="https://portal.ifrn.edu.br" target="_blank" rel="noopener noreferrer">Portal IFRN</a>
         <a id="link-funcern" href="https://inscricoes.funcern.org" target="_blank" rel="noopener noreferrer">FUNCERN</a>
         <a id="link-insta" href="https://instagram.com/infojc" target="_blank" rel="noopener noreferrer">@infojc</a>
@@ -469,6 +451,8 @@
   <script src="/characters.js?v=202716"></script>
   <script src="/app.js?v=202704"></script>
   <script src="/countdown.js?v=202705" defer></script>
+  <script src="/weekly-missions.js?v=202701" defer></script>
+  <script src="/feedback.js?v=202701" defer></script>
   <script>
     (function () {
       var card = document.getElementById('cronicas-hub-card');
@@ -520,7 +504,14 @@
       }
 
       function fetchRelease() {
-        fetch('/api/games/story/release', { cache: 'no-store' })
+        var pv = '';
+        try {
+          var qpv = new URLSearchParams(location.search).get('preview');
+          if (qpv) localStorage.setItem('infojc_story_preview', qpv);
+          pv = qpv || localStorage.getItem('infojc_story_preview') || '';
+        } catch (_) {}
+        var relUrl = '/api/games/story/release' + (pv ? '?preview=' + encodeURIComponent(pv) : '');
+        fetch(relUrl, { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
             rechecking = false;
@@ -551,9 +542,6 @@
       var termoList = document.getElementById('weekly-termo-top');
       var arcadeList = document.getElementById('weekly-arcade-top');
       var weekLabel = document.getElementById('weekly-podium-week');
-      var challengeWeekEl = document.getElementById('weekly-challenge-week');
-      var challengeProgressEl = document.getElementById('weekly-challenge-progress');
-      var goalBtns = document.querySelectorAll('.weekly-goal-btn');
       if (!termoList || !arcadeList) return;
 
       var medals = ['🥇', '🥈', '🥉'];
@@ -593,46 +581,6 @@
         }).join('');
       }
 
-      function setupChallenge(weekKey) {
-        var key = 'infojc_weekly_challenge_' + (weekKey || 'current');
-        if (challengeWeekEl && weekKey) {
-          challengeWeekEl.textContent = 'Metas • ' + weekKey;
-        }
-        var state = {};
-        try {
-          state = JSON.parse(localStorage.getItem(key) || '{}') || {};
-        } catch (_) {
-          state = {};
-        }
-
-        function syncUI() {
-          var done = 0;
-          goalBtns.forEach(function (btn) {
-            var id = btn.getAttribute('data-goal-id');
-            var checked = Boolean(state[id]);
-            if (checked) done++;
-            btn.classList.toggle('is-done', checked);
-            btn.setAttribute('aria-pressed', String(checked));
-            var box = btn.querySelector('.weekly-goal-check');
-            if (box) box.textContent = checked ? '☑' : '☐';
-          });
-          if (challengeProgressEl) {
-            challengeProgressEl.textContent = done + '/' + goalBtns.length;
-          }
-        }
-
-        goalBtns.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var id = btn.getAttribute('data-goal-id');
-            state[id] = !state[id];
-            try { localStorage.setItem(key, JSON.stringify(state)); } catch (_) {}
-            syncUI();
-          });
-        });
-
-        syncUI();
-      }
-
       Promise.all([
         fetch('/api/games/termo/leaderboard', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
         fetch('/api/games/arcade/leaderboard', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
@@ -645,7 +593,6 @@
         }
         renderPodium(termoList, termoData.weekly_top, 'termo');
         renderPodium(arcadeList, arcadeData.weekly_top, 'arcade');
-        setupChallenge(weekKey);
       });
     })();
   </script>

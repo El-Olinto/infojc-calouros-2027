@@ -135,6 +135,24 @@ body {
   color: var(--gold-light);
 }
 
+.nav-links a.is-active,
+.nav-links a.active {
+  color: var(--gold-light);
+  position: relative;
+}
+
+.nav-links a.is-active::after,
+.nav-links a.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold-light);
+}
+
 .nav-admin {
   padding: 4px 11px;
   border: 1.5px solid var(--gold);
@@ -2248,6 +2266,17 @@ div[id] {
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.06);
     font-size: 0.86rem;
+  }
+
+  .nav-links a.is-active::after,
+  .nav-links a.active::after {
+    display: none;
+  }
+
+  .nav-links a.is-active,
+  .nav-links a.active {
+    background: rgba(230, 182, 65, 0.16);
+    border: 1px solid rgba(230, 182, 65, 0.45);
   }
 
   .page-wrap {

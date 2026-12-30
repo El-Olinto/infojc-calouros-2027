@@ -1,0 +1,214 @@
+/* INFOJC 2027.1 — estilos compartilhados: Desafio Semanal automático, Feedback e toasts */
+
+/* ───────── Desafio Semanal ───────── */
+.wm-item {
+  list-style: none;
+  background: rgba(12, 36, 82, 0.68);
+  border: 1px solid rgba(200, 220, 255, 0.2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.wm-item.is-done {
+  background: rgba(22, 101, 52, 0.35);
+  border-color: rgba(74, 222, 128, 0.55);
+}
+.wm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wm-title { font-size: 0.88rem; color: #fff; }
+.wm-xp { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--gold-light, #f8d872); }
+.wm-badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+}
+.wm-desc { font-size: 0.78rem; line-height: 1.35; color: var(--muted-light, #c8dcff); margin: 0; }
+.wm-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.wm-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #e6b641, #f8d872);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+.wm-item.is-done .wm-bar > span { background: linear-gradient(90deg, #22c55e, #4ade80); }
+.wm-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wm-count { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: #fff; }
+.wm-cta {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--gold-light, #f8d872);
+  text-decoration: none;
+  padding: 3px 0;
+}
+.wm-cta:hover, .wm-cta:focus-visible { text-decoration: underline; }
+.wm-bonus {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(230, 182, 65, 0.5);
+  background: rgba(7, 20, 48, 0.5);
+  font-size: 0.82rem;
+}
+.wm-bonus > span { font-size: 1.3rem; }
+.wm-bonus small { display: block; color: var(--muted-light, #c8dcff); font-size: 0.72rem; margin-top: 2px; }
+.wm-bonus.is-unlocked {
+  border-style: solid;
+  border-color: #f8d872;
+  background: linear-gradient(135deg, rgba(230, 182, 65, 0.25), rgba(7, 20, 48, 0.55));
+}
+.weekly-challenge-card.is-complete { border-color: #f8d872; box-shadow: 0 0 0 2px rgba(248, 216, 114, 0.25); }
+
+/* Toast global de missões */
+.wm-toast-host {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(320px, calc(100vw - 28px));
+  pointer-events: none;
+}
+.wm-toast {
+  background: rgba(7, 23, 56, 0.96);
+  border: 1.5px solid #e6b641;
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: #fff;
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: wm-in 0.25s ease-out;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.wm-toast span { color: #f8d872; font-size: 0.76rem; }
+.wm-toast.is-out { opacity: 0; transform: translateY(8px); }
+@keyframes wm-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ───────── Painel de Feedback ───────── */
+.fb-panel {
+  --fb-gold: #e6b641;
+  --fb-gold-light: #f8d872;
+  --fb-bg: rgba(7, 20, 48, 0.94);
+  width: 100%;
+  font-family: 'Poppins', system-ui, sans-serif;
+  color: #f8faff;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.fb-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(12, 36, 82, 0.8);
+  color: var(--fb-gold-light);
+  border: 1.5px solid rgba(230, 182, 65, 0.55);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: 600 0.82rem 'Poppins', system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.fb-toggle:hover, .fb-toggle:focus-visible { border-color: var(--fb-gold-light); background: rgba(23, 68, 142, 0.9); }
+.fb-form {
+  margin-top: 10px;
+  background: var(--fb-bg);
+  border: 1.5px solid rgba(230, 182, 65, 0.45);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  max-width: 560px;
+}
+.fb-form[hidden] { display: none; }
+.fb-row { display: grid; gap: 4px; }
+.fb-row label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: #c8dcff; }
+.fb-row select, .fb-row input, .fb-row textarea {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(200, 220, 255, 0.3);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #fff;
+  font: 400 0.85rem 'Poppins', system-ui, sans-serif;
+  user-select: text;
+}
+.fb-row select option { color: #091a3d; }
+.fb-row textarea { min-height: 84px; resize: vertical; }
+.fb-row select:focus, .fb-row input:focus, .fb-row textarea:focus { outline: 2px solid var(--fb-gold); outline-offset: 1px; }
+.fb-counter { justify-self: end; font: 400 0.7rem 'Space Mono', monospace; color: #c8dcff; }
+.fb-counter.is-near { color: var(--fb-gold-light); }
+.fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.fb-btn {
+  appearance: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font: 700 0.82rem 'Poppins', system-ui, sans-serif;
+  cursor: pointer;
+  border: 1.5px solid var(--fb-gold);
+  transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.fb-btn:active:not(:disabled) { transform: translateY(1px); }
+.fb-btn:disabled { opacity: 0.6; cursor: progress; }
+.fb-btn-primary { background: linear-gradient(180deg, #f8d872, #e6b641); color: #091a3d; }
+.fb-btn-secondary { background: transparent; color: var(--fb-gold-light); }
+.fb-btn-secondary:hover { background: rgba(230, 182, 65, 0.15); }
+.fb-status { min-height: 1.2em; font-size: 0.78rem; }
+.fb-status.is-ok { color: #4ade80; }
+.fb-status.is-err { color: #fca5a5; }
+.fb-context { font: 400 0.68rem 'Space Mono', monospace; color: #8fb2ee; overflow-wrap: anywhere; }
+
+.footer-feedback { flex: 1 1 100%; }
+
+/* Barra de feedback na página do jogo (rodapé) */
+.game-feedback-bar {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 12px;
+  background: rgba(7, 23, 56, 0.92);
+  border-top: 1.5px solid rgba(230, 182, 65, 0.38);
+}
+.game-feedback-bar .fb-toggle { padding: 3px 12px; font-size: 0.74rem; }
+.game-feedback-bar .fb-panel { width: auto; }
+.game-feedback-bar .fb-form {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: min(520px, calc(100vw - 20px));
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 480px) {
+  .fb-form { max-width: 100%; padding: 12px; }
+  .fb-actions .fb-btn { flex: 1 1 100%; }
+  .wm-toast-host { left: 14px; right: 14px; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm-toast, .wm-bar > span { animation: none; transition: none; }
+}

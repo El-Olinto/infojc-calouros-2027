@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 import db
 
@@ -1684,7 +1684,7 @@ def admin_page():
 
 
 
-_STORY_ASSET_PREFIXES = ("/story-", "/cronicas.js", "/cronicas.css", "/cronicas-fx.css")
+_STORY_ASSET_PREFIXES = ("/story-", "/cronicas.js", "/cronicas.css", "/cronicas-fx.css", "/cronicas/")
 _STORY_PAGES = (
     "/cronicas",
     "/cronicas/",
@@ -1729,6 +1729,8 @@ def _cronicas_player_key(request: Request, player_id: str = "") -> str:
 
 
 class CronicasProgressRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     capitulo: int = Field(default=0, ge=0, le=99)
     sala_atual: str = Field(default="", max_length=120)
     pos_x: float = 0.0
@@ -1749,6 +1751,7 @@ class CronicasFeedbackRequest(BaseModel):
 @app.get("/api/cronicas/progress")
 def get_cronicas_progress_endpoint(request: Request, player_id: str = ""):
     require_cronicas_unlocked(request)
+    _ensure_db()
     key = _cronicas_player_key(request, player_id)
     return {"ok": True, "progress": db.get_cronicas_progress(key)}
 
@@ -1756,6 +1759,7 @@ def get_cronicas_progress_endpoint(request: Request, player_id: str = ""):
 @app.post("/api/cronicas/progress")
 def save_cronicas_progress_endpoint(body: CronicasProgressRequest, request: Request):
     require_cronicas_unlocked(request)
+    _ensure_db()
     key = _cronicas_player_key(request, body.player_id)
     saved = db.save_cronicas_progress(key, body.model_dump())
     return {"ok": True, "progress": saved}
@@ -1783,6 +1787,166 @@ def post_cronicas_feedback(body: CronicasFeedbackRequest, request: Request):
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return {"ok": True}
 
+
+# ───────────────────────── Feedback (Neon/Postgres + e-mail) ─────────────────────────
+FEEDBACK_TO = os.getenv("FEEDBACK_TO", "fabricioguilherme445@gmail.com").strip() or "fabricioguilherme445@gmail.com"
+FEEDBACK_TIPOS = ("Sugestão de Melhoria", "Reportar Bug", "Elogio / Ideia", "Dúvida")
+_FEEDBACK_RATE: dict = {}
+_DB_READY = False
+
+
+def _ensure_db() -> None:
+    """Idempotent lazy init (serverless cold starts may skip FastAPI lifespan)."""
+    global _DB_READY
+    if _DB_READY:
+        return
+    db.init_db()
+    _DB_READY = True
+
+
+class PortalFeedbackRequest(BaseModel):
+    tipo: str = Field(default="Sugestão de Melhoria", max_length=60)
+    autor: str = Field(default="", max_length=60)
+    mensagem: str = Field(..., min_length=1, max_length=800)
+    pagina_origem: str = Field(default="", max_length=200)
+    capitulo_ou_sala: str = Field(default="", max_length=120)
+    dispositivo: str = Field(default="", max_length=200)
+
+
+def _send_feedback_email(subject: str, body: str) -> str:
+    """Returns 'sent', 'skipped' (no provider configured) or 'failed'."""
+    import smtplib
+    import urllib.request
+    from email.message import EmailMessage
+
+    resend_key = os.getenv("RESEND_API_KEY", "").strip()
+    if resend_key:
+        try:
+            payload = json.dumps(
+                {
+                    "from": os.getenv("RESEND_FROM", "INFOJC <onboarding@resend.dev>"),
+                    "to": [FEEDBACK_TO],
+                    "subject": subject,
+                    "text": body,
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return "sent" if 200 <= r.status < 300 else "failed"
+        except Exception:
+            return "failed"
+
+    host = os.getenv("SMTP_HOST", "").strip()
+    if host:
+        try:
+            port = int(os.getenv("SMTP_PORT", "587") or 587)
+            user = os.getenv("SMTP_USER", "").strip()
+            pwd = os.getenv("SMTP_PASS", "") or os.getenv("SMTP_PASSWORD", "")
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = os.getenv("SMTP_FROM", user or FEEDBACK_TO)
+            msg["To"] = FEEDBACK_TO
+            msg.set_content(body)
+            if port == 465:
+                with smtplib.SMTP_SSL(host, port, timeout=8) as s:
+                    if user:
+                        s.login(user, pwd)
+                    s.send_message(msg)
+            else:
+                with smtplib.SMTP(host, port, timeout=8) as s:
+                    s.starttls()
+                    if user:
+                        s.login(user, pwd)
+                    s.send_message(msg)
+            return "sent"
+        except Exception:
+            return "failed"
+    return "skipped"
+
+
+def _clean_line(text: str, limit: int) -> str:
+    return " ".join(str(text or "").split())[:limit]
+
+
+@app.post("/api/feedback")
+def post_portal_feedback(body: PortalFeedbackRequest, request: Request):
+    ip = _client_ip(request)
+    now = time.time()
+    hits = [t for t in _FEEDBACK_RATE.get(ip, []) if now - t < 60]
+    if len(hits) >= 5:
+        raise HTTPException(status_code=429, detail="Muitos envios seguidos. Aguarde um minuto e tente de novo.")
+    hits.append(now)
+    _FEEDBACK_RATE[ip] = hits
+
+    mensagem = str(body.mensagem or "").strip()[:800]
+    if not mensagem:
+        raise HTTPException(status_code=400, detail="Escreva uma mensagem antes de enviar.")
+    tipo = body.tipo if body.tipo in FEEDBACK_TIPOS else FEEDBACK_TIPOS[0]
+    autor = _clean_line(body.autor, 60)
+    pagina = _clean_line(body.pagina_origem, 200) or "/"
+    sala = _clean_line(body.capitulo_ou_sala, 120)
+    disp = _clean_line(body.dispositivo, 200)
+
+    try:
+        _ensure_db()
+        fid = db.save_portal_feedback(tipo, autor, mensagem, pagina, sala, disp)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Não foi possível salvar agora. Use \"Abrir Rascunho no E-mail\".")
+
+    subject = f"[INFOJC Feedback] {tipo} — {pagina}"
+    email_body = (
+        f"Tipo: {tipo}\nAutor: {autor or '(anônimo)'}\nPágina: {pagina}\n"
+        f"Capítulo/Sala: {sala or '-'}\nDispositivo: {disp or '-'}\nID: {fid}\n\n{mensagem}\n"
+    )
+    email_status = _send_feedback_email(subject, email_body)
+    return {"ok": True, "id": fid, "email": email_status}
+
+
+@app.get("/api/admin/feedback")
+def admin_list_feedback(_user: str = Depends(require_admin)):
+    _ensure_db()
+    return {"items": db.list_portal_feedback()}
+
+
+# ───────────────────────── Missões semanais (sync por dispositivo) ─────────────────────────
+_MISSION_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{6,128}$")
+_WEEK_KEY_RE = re.compile(r"^weekly_missions_\d{4}_W\d{2}$")
+
+
+class WeeklyMissionsBody(BaseModel):
+    device_id: str
+    week_key: str
+    state: dict
+
+
+@app.get("/api/missions")
+def get_weekly_missions_endpoint(device_id: str = "", week_key: str = ""):
+    if not _MISSION_ID_RE.match(device_id) or not _WEEK_KEY_RE.match(week_key):
+        raise HTTPException(status_code=400, detail="Parâmetros inválidos.")
+    try:
+        _ensure_db()
+        return {"ok": True, "state": db.get_weekly_missions(device_id, week_key)}
+    except Exception:
+        return {"ok": False, "state": None}
+
+
+@app.post("/api/missions")
+def save_weekly_missions_endpoint(body: WeeklyMissionsBody):
+    if not _MISSION_ID_RE.match(body.device_id) or not _WEEK_KEY_RE.match(body.week_key):
+        raise HTTPException(status_code=400, detail="Parâmetros inválidos.")
+    try:
+        _ensure_db()
+        db.save_weekly_missions(body.device_id, body.week_key, body.state)
+    except ValueError:
+        raise HTTPException(status_code=413, detail="Estado grande demais.")
+    except Exception:
+        return {"ok": False}
+    return {"ok": True}
 
 @app.middleware("http")
 async def _gate_and_headers(request: Request, call_next):
@@ -1818,7 +1982,15 @@ async def _gate_and_headers(request: Request, call_next):
     if resp is None:
         resp = await call_next(request)
     if set_pv:
-        resp.set_cookie("story_preview", preview, httponly=True, samesite="strict")
+        resp.set_cookie(
+            "story_preview",
+            preview,
+            httponly=True,
+            samesite="lax",
+            max_age=60 * 60 * 24 * 14,
+            secure=(request.headers.get("x-forwarded-proto", request.url.scheme) == "https"),
+            path="/",
+        )
     if path.startswith("/assets/"):
         resp.headers.setdefault("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")

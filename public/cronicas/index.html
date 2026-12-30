@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="cronicas8bit.css" />
+  <link rel="stylesheet" href="/portal-extras.css?v=202701" />
 </head>
 <body>
   <div id="game-shell" class="game-shell">
@@ -22,7 +23,33 @@
           <span class="portal-subtitle">Crônicas • Protocolo Espelho</span>
         </div>
       </div>
-      <a href="/" class="portal-back-link" title="Voltar ao Portal INFOJC 2027.1">← Voltar ao Portal</a>
+      <div class="portal-actions-right">
+        <div class="chapter-menu-wrap" id="chapter-menu-wrap">
+          <button id="chapter-menu-btn" class="chapter-menu-btn" type="button" aria-expanded="false" aria-controls="chapter-menu-panel" title="Trocar capítulo ou ver progresso">
+            <span>Capítulos</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="chapter-menu-panel" class="chapter-menu-panel" role="menu" hidden>
+            <div class="chapter-menu-head">
+              <strong>NAVEGAÇÃO DE FASES</strong>
+              <span id="chapter-menu-status">Progresso atual</span>
+            </div>
+            <button type="button" class="chapter-menu-item" data-jump-chapter="ch0" role="menuitem">
+              <strong>Prólogo — Pátio Inicial</strong>
+              <small id="ch-meta-ch0">Rejogar fase inicial</small>
+            </button>
+            <button type="button" class="chapter-menu-item" data-jump-chapter="ch1" role="menuitem">
+              <strong>Capítulo 1 — Laboratório 01</strong>
+              <small id="ch-meta-ch1">3 enigmas • libere o servidor</small>
+            </button>
+            <button type="button" class="chapter-menu-item" data-jump-chapter="ch2" role="menuitem">
+              <strong>Capítulo 2 — Protocolo Espelho</strong>
+              <small id="ch-meta-ch2">Conclua o Cap. 1 para desbloquear</small>
+            </button>
+          </div>
+        </div>
+        <a href="/cronicas" class="portal-back-link" title="Voltar ao Hub de Crônicas">← Hub</a>
+      </div>
     </header>
 
     <!-- Gabinete Central do Jogo -->
@@ -100,6 +127,12 @@
         </div>
       </section>
     </main>
+
+    <!-- Barra de Feedback no rodapé da página do jogo -->
+    <footer class="game-feedback-bar" aria-label="Feedback do jogo">
+      <div id="game-feedback-slot"></div>
+      <a href="/cronicas" class="game-footer-hub-link">Voltar ao Hub</a>
+    </footer>
 
     <!-- Overlay de Seleção de Personagem -->
     <div id="char-select-overlay" class="modal-overlay char-select-overlay" role="dialog" aria-modal="true" aria-labelledby="char-select-title">
@@ -302,10 +335,10 @@
       </div>
     </div>
 
-    <!-- Botão Flutuante Discreto de Feedback (Beta) -->
-    <button id="btn-beta-feedback" class="beta-feedback-fab" type="button" title="Enviar feedback ou dúvida do teste beta" aria-label="Feedback / Dúvida (Beta)">
+    <!-- Feedback movido para o rodapé (.game-feedback-bar via /feedback.js) -->
+    <button id="btn-beta-feedback" class="beta-feedback-fab hidden" type="button" hidden aria-hidden="true">
       <span aria-hidden="true">💬</span>
-      <span>Feedback / Dúvida (Beta)</span>
+      <span>Feedback</span>
     </button>
 
     <!-- Fase 1.3: Overlay de Boas-Vindas Beta (Mayana) -->
@@ -500,5 +533,7 @@
   <script type="module" src="easter-eggs-data.js"></script>
   <script src="audio-engine.js"></script>
   <script type="module" src="cronicas8bit.js"></script>
+  <script src="/weekly-missions.js?v=202701" defer></script>
+  <script src="/feedback.js?v=202701" defer></script>
 </body>
 </html>

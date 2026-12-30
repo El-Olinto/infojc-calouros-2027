@@ -704,6 +704,7 @@ profileForm?.addEventListener('submit', async (e) => {
       personalityBox.classList.remove('hidden');
       personalityBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+    try { window.InfoJCMissions?.emit('quiz:pass_70', 1); } catch (_) {}
 
     profileForm.reset();
     state.psychAnswers = {};

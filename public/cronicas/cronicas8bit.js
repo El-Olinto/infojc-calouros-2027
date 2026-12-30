@@ -8,8 +8,64 @@
   const STORAGE_KEY = 'cronicas_8bit_progress_v3';
   const PLAYER_ID_KEY = 'cronicas_player_id';
   const PLAYER_SPEED = 122;
-  const TOTAL_STEPS = 7;
+  const TOTAL_STEPS = 8;
   const TOTAL_EGGS = 5;
+  const PREVIEW_KEY_STORAGE = 'infojc_story_preview';
+
+  function getPreviewKey() {
+    try {
+      const q = new URLSearchParams(window.location.search).get('preview');
+      if (q) {
+        localStorage.setItem(PREVIEW_KEY_STORAGE, q);
+        return q;
+      }
+      return localStorage.getItem(PREVIEW_KEY_STORAGE) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function buildCompletedChapters() {
+    const out = [];
+    if (state.sharedChapters.includes('prologo') || state.solvedEnigmas.includes('ch0_porta_corredor') || state.unlockedRooms.includes('corridor') || state.unlockedRooms.includes('lab01')) {
+      out.push('ch0');
+    }
+    if (state.sharedChapters.includes('cap1') || state.solvedEnigmas.includes('ch1_reles_logicos') || state.unlockedRooms.includes('server')) {
+      out.push('ch1');
+    }
+    if (state.sharedChapters.includes('cap2') || state.solvedEnigmas.includes('ch2_assinatura_espelho')) {
+      out.push('ch2');
+    }
+    return out;
+  }
+
+  function computeXp(completed) {
+    const doneCount = Array.isArray(completed) ? completed.length : 0;
+    return (
+      state.solvedEnigmas.length * 150 +
+      state.clues.length * 35 +
+      state.easterEggs.length * 100 +
+      state.inventory.length * 80 +
+      doneCount * 250
+    );
+  }
+
+  function currentChapterIdFromRoom(roomId) {
+    if (roomId === 'campus' || roomId === 'corridor') return 'ch0';
+    if (roomId === 'lab01') return 'ch1';
+    return 'ch2';
+  }
+
+  function isCap2Unlocked() {
+    return (
+      state.sharedChapters.includes('cap1') ||
+      state.solvedEnigmas.includes('ch1_reles_logicos') ||
+      state.unlockedRooms.includes('server') ||
+      state.unlockedRooms.includes('gallery') ||
+      state.unlockedRooms.includes('vault') ||
+      state.unlockedRooms.includes('rooftop')
+    );
+  }
 
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
@@ -232,14 +288,19 @@
 
   // Persistência híbrida
   function saveProgress() {
+    const completedChapters = buildCompletedChapters();
+    const xp = computeXp(completedChapters);
     const payload = {
-      capitulo: state.room === 'campus' ? 0 : (state.room === 'lab01' ? 1 : 2),
+      capitulo: state.room === 'campus' || state.room === 'corridor' ? 0 : (state.room === 'lab01' ? 1 : 2),
       sala_atual: state.room,
       pos_x: Math.round(state.player.x),
       pos_y: Math.round(state.player.y),
       pistas: state.clues,
       enigmas_resolvidos: state.solvedEnigmas,
       inventory: state.inventory,
+      artifacts: state.inventory.map(it => it && it.id).filter(Boolean),
+      completedChapters,
+      xp,
       selectedItemId: state.selectedItemId || null,
       unlockedByItem: state.unlockedByItem || [],
       easterEggs: state.easterEggs,
@@ -259,14 +320,18 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (_) {}
-    fetch('/api/cronicas/progress', {
+    const pv = getPreviewKey();
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-Player-Id': getPlayerId(),
+    };
+    if (pv) headers['X-Story-Preview'] = pv;
+    fetch('/api/cronicas/progress' + (pv ? '?preview=' + encodeURIComponent(pv) : ''), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Player-Id': getPlayerId(),
-      },
+      headers,
       body: JSON.stringify(payload),
     }).catch(() => {});
+    if (typeof updateChapterMenu === 'function') updateChapterMenu();
   }
 
   function applyProgress(data) {
@@ -317,12 +382,17 @@
       if (raw) applyProgress(JSON.parse(raw));
     } catch (_) {}
     try {
-      const res = await fetch('/api/cronicas/progress', {
-        headers: { 'X-Player-Id': getPlayerId() },
+      const pv = getPreviewKey();
+      const headers = { 'X-Player-Id': getPlayerId() };
+      if (pv) headers['X-Story-Preview'] = pv;
+      const res = await fetch('/api/cronicas/progress' + (pv ? '?preview=' + encodeURIComponent(pv) : ''), {
+        headers,
+        cache: 'no-store',
       });
       if (res.ok) {
         const data = await res.json();
-        if (data && (data.sala_atual || data.room)) applyProgress(data);
+        const prog = (data && data.progress) || data;
+        if (prog && (prog.sala_atual || prog.room)) applyProgress(prog);
       }
     } catch (_) {}
     if (dossierNotes) dossierNotes.value = state.notes || '';
@@ -333,6 +403,7 @@
     if (state.clues.some(c => c.id === clue.id)) return false;
     state.clues.push({ id: clue.id, title: clue.title || clue.id, text: clue.text || '' });
     playSfx('clue');
+    try { window.InfoJCMissions?.emit('cronicas:clue_or_chapter', 1); } catch (_) {}
     updateHud();
     saveProgress();
     return true;
@@ -1408,6 +1479,7 @@
     if (!chapterShareOverlay) return;
     if (!state.sharedChapters.includes(chapterKey)) {
       state.sharedChapters.push(chapterKey);
+      try { window.InfoJCMissions?.emit('cronicas:clue_or_chapter', 3); } catch (_) {}
       saveProgress();
     }
     if (shareSummary) shareSummary.textContent = buildShareText(chapterLabel);
@@ -1682,13 +1754,112 @@
     });
   }
 
+  // ── Seletor discreto de capítulos + contexto para Feedback ──
+  const chapterMenuBtn = document.getElementById('chapter-menu-btn');
+  const chapterMenuPanel = document.getElementById('chapter-menu-panel');
+  const chapterMenuStatus = document.getElementById('chapter-menu-status');
+  const chMeta0 = document.getElementById('ch-meta-ch0');
+  const chMeta1 = document.getElementById('ch-meta-ch1');
+  const chMeta2 = document.getElementById('ch-meta-ch2');
+  const chapterJumpButtons = Array.from(document.querySelectorAll('[data-jump-chapter]'));
+
+  function updateChapterMenu() {
+    if (!chapterMenuPanel) return;
+    const curCh = currentChapterIdFromRoom(state.room);
+    const ch0Solved = state.solvedEnigmas.includes('ch0_porta_corredor') ? 1 : 0;
+    const ch1List = ['ch1_painel_relogio', 'ch1_cifra_fita', 'ch1_reles_logicos'];
+    const ch1Solved = ch1List.filter(id => state.solvedEnigmas.includes(id)).length;
+    const ch2List = ['ch2_sequencia_arquivos', 'ch2_rota_fantasma', 'ch2_matriz_subpixel', 'ch2_assinatura_espelho'];
+    const ch2Solved = ch2List.filter(id => state.solvedEnigmas.includes(id)).length;
+    const cap2Open = isCap2Unlocked();
+    const xp = computeXp(buildCompletedChapters());
+
+    if (chapterMenuStatus) {
+      chapterMenuStatus.textContent = `${xp} XP • ${state.solvedEnigmas.length}/${TOTAL_STEPS} enigmas • ${state.easterEggs.length}/${TOTAL_EGGS} eggs`;
+    }
+    if (chMeta0) chMeta0.textContent = ch0Solved ? '✓ Concluído — clique para rejogar' : '0/1 enigma • Pátio Inicial';
+    if (chMeta1) chMeta1.textContent = `${ch1Solved}/3 enigmas • ${ch1Solved >= 3 ? 'Concluído — rejogar' : 'Laboratório 01'}`;
+    if (chMeta2) {
+      chMeta2.textContent = cap2Open
+        ? `${ch2Solved}/4 enigmas • Desbloqueado`
+        : `Bloqueado — faltam ${Math.max(0, 3 - ch1Solved)} enigma(s) do Cap. 1`;
+    }
+    chapterJumpButtons.forEach(btn => {
+      const target = btn.getAttribute('data-jump-chapter');
+      btn.classList.toggle('is-current', target === curCh);
+      if (target === 'ch2') btn.disabled = !cap2Open;
+      else btn.disabled = false;
+    });
+  }
+
+  function jumpToChapter(chId) {
+    if (chId === 'ch0') {
+      enterRoom('campus', 84, 176);
+    } else if (chId === 'ch1') {
+      if (!state.unlockedRooms.includes('lab01')) state.unlockedRooms.push('lab01');
+      enterRoom('lab01', 240, 200);
+    } else if (chId === 'ch2') {
+      if (!isCap2Unlocked()) return;
+      if (!state.unlockedRooms.includes('server')) state.unlockedRooms.push('server');
+      enterRoom('server', 240, 196);
+    }
+    if (chapterMenuPanel) {
+      chapterMenuPanel.hidden = true;
+      if (chapterMenuBtn) chapterMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  if (chapterMenuBtn && chapterMenuPanel) {
+    chapterMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = chapterMenuPanel.hidden;
+      if (willOpen) updateChapterMenu();
+      chapterMenuPanel.hidden = !willOpen;
+      chapterMenuBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!chapterMenuPanel.hidden && !chapterMenuPanel.contains(e.target) && e.target !== chapterMenuBtn) {
+        chapterMenuPanel.hidden = true;
+        chapterMenuBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    chapterJumpButtons.forEach(btn => {
+      btn.addEventListener('click', () => jumpToChapter(btn.getAttribute('data-jump-chapter')));
+    });
+  }
+
+  window.CronicasFeedbackContext = function () {
+    const ch = currentChapterIdFromRoom(state.room);
+    const label = ch === 'ch0' ? 'Prólogo' : (ch === 'ch1' ? 'Cap. 1' : 'Cap. 2');
+    return { sala: `${label} / ${state.room}` };
+  };
+
   async function init() {
+    getPreviewKey();
     injectTrapsIntoRooms();
     await loadProgress();
+    const params = new URLSearchParams(window.location.search);
+    const requestedCh = params.get('chapter');
+    if (requestedCh === 'ch0') {
+      state.room = 'campus';
+      state.player.x = 84;
+      state.player.y = 176;
+    } else if (requestedCh === 'ch1') {
+      if (!state.unlockedRooms.includes('lab01')) state.unlockedRooms.push('lab01');
+      state.room = 'lab01';
+      state.player.x = 240;
+      state.player.y = 200;
+    } else if (requestedCh === 'ch2' && isCap2Unlocked()) {
+      if (!state.unlockedRooms.includes('server')) state.unlockedRooms.push('server');
+      state.room = 'server';
+      state.player.x = 240;
+      state.player.y = 196;
+    }
     switchDossierTab('clues');
     updateBgmMode(state.room);
     updateHud();
-    const isBeta = new URLSearchParams(window.location.search).get('beta') === '1';
+    updateChapterMenu();
+    const isBeta = params.get('beta') === '1';
     if (isBeta && !state.betaWelcomeSeen && betaWelcomeOverlay) {
       setHidden(betaWelcomeOverlay, false);
       setHidden(charOverlay, true);

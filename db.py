@@ -411,6 +411,32 @@ def init_db() -> None:
             """
         )
         cur.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS portal_feedback (
+                id {pk_type},
+                tipo TEXT NOT NULL DEFAULT '',
+                autor TEXT NOT NULL DEFAULT '',
+                mensagem TEXT NOT NULL,
+                pagina_origem TEXT NOT NULL DEFAULT '',
+                capitulo_ou_sala TEXT NOT NULL DEFAULT '',
+                dispositivo TEXT NOT NULL DEFAULT '',
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS weekly_missions (
+                device_id TEXT NOT NULL,
+                week_key TEXT NOT NULL,
+                state_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (device_id, week_key)
+            )
+            """
+        )
+        _ensure_column(cur, "cronicas_progress", "extra_json", "TEXT NOT NULL DEFAULT '{}'")
+        cur.execute(
             "CREATE INDEX IF NOT EXISTS idx_used_game_nonces_ts ON used_game_nonces (created_ts)"
         )
 
@@ -1941,7 +1967,8 @@ def get_cronicas_progress(player_key: str) -> dict[str, Any] | None:
         cur = conn.cursor()
         cur.execute(
             f"""
-            SELECT player_key, capitulo, sala_atual, pos_x, pos_y, pistas, enigmas_resolvidos, updated_at
+            SELECT player_key, capitulo, sala_atual, pos_x, pos_y, pistas, enigmas_resolvidos,
+                   extra_json, updated_at
             FROM cronicas_progress
             WHERE player_key = {_ph(1)}
             LIMIT 1
@@ -1951,25 +1978,41 @@ def get_cronicas_progress(player_key: str) -> dict[str, Any] | None:
         row = _fetch_one(cur)
         if not row:
             return None
-        return {
-            "player_key": row["player_key"],
-            "capitulo": int(row["capitulo"] or 1),
-            "sala_atual": str(row["sala_atual"] or ""),
-            "pos_x": float(row["pos_x"] or 0),
-            "pos_y": float(row["pos_y"] or 0),
-            "pistas": _parse_cronicas_json_list(row.get("pistas")),
-            "enigmas_resolvidos": _parse_cronicas_json_list(row.get("enigmas_resolvidos")),
-            "updated_at": str(row["updated_at"]) if row.get("updated_at") is not None else "",
-        }
+        try:
+            extra = json.loads(row.get("extra_json") or "{}")
+            if not isinstance(extra, dict):
+                extra = {}
+        except Exception:
+            extra = {}
+        out: dict[str, Any] = dict(extra)
+        out.update(
+            {
+                "player_key": row["player_key"],
+                "capitulo": int(row["capitulo"] or 0),
+                "sala_atual": str(row["sala_atual"] or ""),
+                "pos_x": float(row["pos_x"] or 0),
+                "pos_y": float(row["pos_y"] or 0),
+                "pistas": _parse_cronicas_json_list(row.get("pistas")),
+                "enigmas_resolvidos": _parse_cronicas_json_list(row.get("enigmas_resolvidos")),
+                "updated_at": str(row["updated_at"]) if row.get("updated_at") is not None else "",
+            }
+        )
+        return out
     finally:
         conn.close()
+
+
+_CRONICAS_EXTRA_MAX_BYTES = 64 * 1024
 
 
 def save_cronicas_progress(player_key: str, data: dict[str, Any]) -> dict[str, Any]:
     key = (player_key or "").strip()
     if not key:
         raise ValueError("player_key is required")
-    capitulo = int(data.get("capitulo") or 1)
+    try:
+        capitulo = int(data.get("capitulo") or 0)
+    except (TypeError, ValueError):
+        capitulo = 0
     sala_atual = str(data.get("sala_atual") or "")
     pos_x = float(data.get("pos_x") or 0)
     pos_y = float(data.get("pos_y") or 0)
@@ -1978,6 +2021,11 @@ def save_cronicas_progress(player_key: str, data: dict[str, Any]) -> dict[str, A
         data.get("enigmas_resolvidos") if isinstance(data.get("enigmas_resolvidos"), list) else [],
         ensure_ascii=False,
     )
+    base_fields = {"capitulo", "sala_atual", "pos_x", "pos_y", "pistas", "enigmas_resolvidos", "player_id", "player_key"}
+    extra = {k: v for k, v in data.items() if k not in base_fields}
+    extra_json = json.dumps(extra, ensure_ascii=False)
+    if len(extra_json.encode("utf-8")) > _CRONICAS_EXTRA_MAX_BYTES:
+        extra_json = "{}"
 
     conn = get_conn()
     try:
@@ -1985,9 +2033,10 @@ def save_cronicas_progress(player_key: str, data: dict[str, Any]) -> dict[str, A
         cur.execute(
             f"""
             INSERT INTO cronicas_progress (
-                player_key, capitulo, sala_atual, pos_x, pos_y, pistas, enigmas_resolvidos, updated_at
+                player_key, capitulo, sala_atual, pos_x, pos_y, pistas, enigmas_resolvidos,
+                extra_json, updated_at
             )
-            VALUES ({_ph(7)}, CURRENT_TIMESTAMP)
+            VALUES ({_ph(8)}, CURRENT_TIMESTAMP)
             ON CONFLICT (player_key) DO UPDATE SET
                 capitulo = EXCLUDED.capitulo,
                 sala_atual = EXCLUDED.sala_atual,
@@ -1995,11 +2044,98 @@ def save_cronicas_progress(player_key: str, data: dict[str, Any]) -> dict[str, A
                 pos_y = EXCLUDED.pos_y,
                 pistas = EXCLUDED.pistas,
                 enigmas_resolvidos = EXCLUDED.enigmas_resolvidos,
+                extra_json = EXCLUDED.extra_json,
                 updated_at = CURRENT_TIMESTAMP
             """,
-            (key, capitulo, sala_atual, pos_x, pos_y, pistas_json, enigmas_json),
+            (key, capitulo, sala_atual, pos_x, pos_y, pistas_json, enigmas_json, extra_json),
         )
         conn.commit()
     finally:
         conn.close()
     return get_cronicas_progress(key) or {}
+
+
+def save_portal_feedback(
+    tipo: str,
+    autor: str,
+    mensagem: str,
+    pagina_origem: str,
+    capitulo_ou_sala: str,
+    dispositivo: str,
+) -> int:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        sql = (
+            "INSERT INTO portal_feedback "
+            "(tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo) "
+            f"VALUES ({_ph(6)})"
+        )
+        if USE_POSTGRES:
+            cur.execute(sql + " RETURNING id", (tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo))
+            new_id = int(cur.fetchone()[0])
+        else:
+            cur.execute(sql, (tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo))
+            new_id = int(cur.lastrowid or 0)
+        conn.commit()
+        return new_id
+    finally:
+        conn.close()
+
+
+def list_portal_feedback(limit: int = 200) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT id, tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo, created_at "
+            f"FROM portal_feedback ORDER BY id DESC LIMIT {int(limit)}"
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            r["created_at"] = str(r.get("created_at") or "")
+        return rows
+    finally:
+        conn.close()
+
+
+def get_weekly_missions(device_id: str, week_key: str) -> dict[str, Any] | None:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"SELECT state_json FROM weekly_missions WHERE device_id = {_ph(1)} AND week_key = {_ph(1)}",
+            (device_id, week_key),
+        )
+        row = _fetch_one(cur)
+        if not row:
+            return None
+        try:
+            val = json.loads(row["state_json"] or "{}")
+            return val if isinstance(val, dict) else None
+        except Exception:
+            return None
+    finally:
+        conn.close()
+
+
+def save_weekly_missions(device_id: str, week_key: str, state: dict[str, Any]) -> None:
+    payload = json.dumps(state, ensure_ascii=False)
+    if len(payload.encode("utf-8")) > 16 * 1024:
+        raise ValueError("state too large")
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            INSERT INTO weekly_missions (device_id, week_key, state_json, updated_at)
+            VALUES ({_ph(3)}, CURRENT_TIMESTAMP)
+            ON CONFLICT (device_id, week_key) DO UPDATE SET
+                state_json = EXCLUDED.state_json,
+                updated_at = CURRENT_TIMESTAMP
+            """,
+            (device_id, week_key, payload),
+        )
+        conn.commit()
+    finally:
+        conn.close()

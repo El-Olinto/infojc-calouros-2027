@@ -1025,21 +1025,104 @@ html[data-season="anonovo"] {
 .achievement-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 14px;
   border-radius: 14px;
   border: 1.5px solid var(--cr-row-border);
   background: var(--cr-row-bg);
   color: var(--cr-ink);
   min-width: 0;
-  transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+  height: 100%;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .artifact-card:hover,
-.codex-card:hover,
 .achievement-card:hover {
-  transform: translateY(-2px);
   border-color: var(--cr-border);
+}
+
+.codex-card:hover {
+  border-color: var(--cr-accent);
+  transform: none;
+  z-index: auto;
+}
+
+.codex-portrait-wrap {
+  width: 100%;
+  height: 112px;
+  flex: 0 0 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 23, 56, 0.55);
+  border: 1px solid rgba(200, 220, 255, 0.18);
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 8px;
+}
+
+.codex-portrait-wrap img {
+  width: 88px;
+  height: 88px;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  transform: none;
+  transition: none;
+}
+
+.codex-card:hover .codex-portrait-wrap img {
+  transform: none;
+}
+
+.codex-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.codex-role {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  color: var(--gold-light, #f8d872);
+  background: rgba(230, 182, 65, 0.14);
+  border: 1px solid rgba(230, 182, 65, 0.35);
+  border-radius: 6px;
+  padding: 2px 7px;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.codex-bio,
+.codex-power {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--cr-muted);
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.codex-power strong {
+  color: var(--cr-ink);
+}
+
+.codex-quote {
+  margin: auto 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(200, 220, 255, 0.18);
+  font-size: 0.74rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: #cfe0ff;
+  overflow-wrap: break-word;
 }
 
 .artifact-card.is-collected,
@@ -1544,13 +1627,16 @@ html[data-season="anonovo"] {
 }
 
 @media (min-width: 1200px) {
-  .artifact-grid,
-  .codex-grid {
+  .artifact-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .codex-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .chapter-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2830,6 +2916,26 @@ body .enigma-hint-box-title {
   color: #cbd5e1;
   font-size: 0.98rem;
   line-height: 1.55;
+}
+
+.story-xp-bar-wrap {
+  width: 100%;
+  max-width: 560px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.story-xp-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--gold-light, #f8d872);
+  letter-spacing: 0.04em;
 }
 
 .story-progress-summary {

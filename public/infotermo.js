@@ -526,6 +526,13 @@
     if (won) {
       bounceRow(game.guesses.length - 1);
       showToast('Palavra descoberta em ' + game.guesses.length + '/' + game.maxAttempts + '!', 'success', 4000);
+      try {
+        const winKey = 'infojc_termo_mission_day_' + (game.dayKey || 'today');
+        if (!localStorage.getItem(winKey)) {
+          localStorage.setItem(winKey, '1');
+          window.InfoJCMissions?.emit('infotermo:win', 1);
+        }
+      } catch (_) {}
     } else {
       showToast('Fim de jogo! Salve para ver a palavra do dia.', 'error', 4000);
     }
