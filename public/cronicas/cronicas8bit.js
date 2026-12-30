@@ -1481,6 +1481,7 @@
       `🔎 Pistas: ${cluePct}%`,
       `🥚 Easter Eggs: ${state.easterEggs.length}/${TOTAL_EGGS}`,
       `❤️ Sobrevivências em armadilhas: ${state.survivals}`,
+      `Jogue em: https://infojc-calouros-2027.vercel.app/cronicas`,
     ].join('\n');
   }
 

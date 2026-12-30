@@ -734,7 +734,7 @@ document.getElementById('copy-pers-btn')?.addEventListener('click', async () => 
   if (!state.lastResult) return;
   const { profile, personality } = state.lastResult;
   const who = profile.apelido ? `${profile.nome} (${profile.apelido})` : profile.nome;
-  const text = `🎓 *INFOJC 2027.1 • Personalidade Oficial*\nSou *${who}* e meu resultado foi: *${personality.title}*!\n\n_${personality.study}_\n\nE a sua, qual deu? Faz lá no site da turma!`;
+  const text = `🎓 *INFOJC 2027.1 • Personalidade Oficial*\nSou *${who}* e meu resultado foi: *${personality.title}*!\n\n_${personality.study}_\n\nE a sua, qual deu? Faz lá no site da turma: https://infojc-calouros-2027.vercel.app`;
   try {
     await navigator.clipboard.writeText(text);
     const btn = document.getElementById('copy-pers-btn');

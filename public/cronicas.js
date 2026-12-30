@@ -23,7 +23,7 @@
   const STORAGE_KEY_PREVIEW = 'infojc_story_preview';
   const STORAGE_KEY_PREVIEW_EXP = 'infojc_story_preview_exp';
   const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
-  const SHARE_URL = (typeof window !== 'undefined' && window.location ? window.location.origin : '') + '/cronicas';
+  const SHARE_URL = 'https://infojc-calouros-2027.vercel.app/cronicas';
   const TOTAL_ARTIFACTS = 13;
   const TOTAL_CHAPTERS = 5;
   const TOTAL_ENIGMAS = 8;
