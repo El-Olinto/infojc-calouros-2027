@@ -13,9 +13,20 @@
           "public/**"
         ]
       }
+    },
+    {
+      "src": "public/assets/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "^/assets/(.*)$",
+      "dest": "/public/assets/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"
+      }
+    },
     { "src": "^/api/(.*)$", "dest": "api/index.py" },
     { "src": "^/(?:quiz|infotermo|termo|arcade|cronicas|historia|admin)/?$", "dest": "api/index.py" },
     { "src": "^/cronicas/.*$", "dest": "api/index.py" },

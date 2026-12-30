@@ -1819,6 +1819,8 @@ async def _gate_and_headers(request: Request, call_next):
         resp = await call_next(request)
     if set_pv:
         resp.set_cookie("story_preview", preview, httponly=True, samesite="strict")
+    if path.startswith("/assets/"):
+        resp.headers.setdefault("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
