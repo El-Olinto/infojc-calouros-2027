@@ -2076,6 +2076,184 @@ def save_cronicas_progress(player_key: str, data: dict[str, Any]) -> dict[str, A
         conn.commit()
     finally:
         conn.close()
+
+
+def clear_player_data(
+    scopes: list[str],
+    player_id: str = "",
+    device_id: str = "",
+    player_name: str = "",
+) -> dict[str, int]:
+    """Remove seletivamente registros do jogador no banco para os escopos escolhidos."""
+    clean_scopes = {str(s).strip().lower() for s in (scopes or [])}
+    pid = str(player_id or "").strip()[:128]
+    did = str(device_id or "").strip()[:128]
+    name_key = normalize_name(str(player_name or "").strip()[:60]) if player_name else ""
+    deleted = {"cronicas": 0, "termo": 0, "arcade": 0, "site": 0}
+    if not clean_scopes:
+        return deleted
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        if "cronicas" in clean_scopes:
+            if pid:
+                cur.execute(f"DELETE FROM cronicas_progress WHERE player_key = {_ph(1)}", (pid,))
+                deleted["cronicas"] += cur.rowcount or 0
+                cur.execute(f"DELETE FROM story_progress WHERE player_key = {_ph(1)}", (pid,))
+                deleted["cronicas"] += cur.rowcount or 0
+                cur.execute(f"DELETE FROM enigma_attempts WHERE session_key = {_ph(1)}", (pid,))
+                deleted["cronicas"] += cur.rowcount or 0
+            if name_key and name_key != pid:
+                cur.execute(f"DELETE FROM story_progress WHERE player_key = {_ph(1)}", (name_key,))
+                deleted["cronicas"] += cur.rowcount or 0
+
+        if "termo" in clean_scopes and name_key:
+            cur.execute(f"DELETE FROM termo_scores WHERE player_key = {_ph(1)}", (name_key,))
+            deleted["termo"] += cur.rowcount or 0
+
+        if "arcade" in clean_scopes and name_key:
+            cur.execute(f"DELETE FROM arcade_scores WHERE player_key = {_ph(1)}", (name_key,))
+            deleted["arcade"] += cur.rowcount or 0
+
+        if "site" in clean_scopes and did:
+            cur.execute(f"DELETE FROM weekly_missions WHERE device_id = {_ph(1)}", (did,))
+            deleted["site"] += cur.rowcount or 0
+
+        conn.commit()
+    finally:
+        conn.close()
+    return deleted
+
+
+def admin_list_termo_scores(limit: int = 120) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+            FROM termo_scores
+            ORDER BY id DESC
+            LIMIT {_ph(1)}
+            """,
+            (max(1, min(500, int(limit))),),
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            if r.get("created_at") is not None:
+                r["created_at"] = str(r["created_at"])
+        return rows
+    finally:
+        conn.close()
+
+
+def admin_delete_termo_score(score_id: int) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM termo_scores WHERE id = {_ph(1)}", (int(score_id),))
+        conn.commit()
+        return (cur.rowcount or 0) > 0
+    finally:
+        conn.close()
+
+
+def admin_list_arcade_scores(limit: int = 120) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, day_key, player_name, player_key, score, bugs_squashed, max_combo, created_at
+            FROM arcade_scores
+            ORDER BY id DESC
+            LIMIT {_ph(1)}
+            """,
+            (max(1, min(500, int(limit))),),
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            if r.get("created_at") is not None:
+                r["created_at"] = str(r["created_at"])
+        return rows
+    finally:
+        conn.close()
+
+
+def admin_delete_arcade_score(score_id: int) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM arcade_scores WHERE id = {_ph(1)}", (int(score_id),))
+        conn.commit()
+        return (cur.rowcount or 0) > 0
+    finally:
+        conn.close()
+
+
+def admin_list_story_players(limit: int = 120) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, player_key, player_name, chapter_unlocked, total_xp, ending_key, updated_at
+            FROM story_progress
+            ORDER BY total_xp DESC, updated_at DESC
+            LIMIT {_ph(1)}
+            """,
+            (max(1, min(500, int(limit))),),
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            if r.get("updated_at") is not None:
+                r["updated_at"] = str(r["updated_at"])
+        return rows
+    finally:
+        conn.close()
+
+
+def admin_delete_story_player(player_key: str) -> bool:
+    key = str(player_key or "").strip()
+    if not key:
+        return False
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM story_progress WHERE player_key = {_ph(1)}", (key,))
+        cnt = cur.rowcount or 0
+        cur.execute(f"DELETE FROM cronicas_progress WHERE player_key = {_ph(1)}", (key,))
+        cnt += cur.rowcount or 0
+        conn.commit()
+        return cnt > 0
+    finally:
+        conn.close()
+
+
+def admin_approve_all_profiles() -> int:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        true_val = "TRUE" if USE_POSTGRES else "1"
+        false_val = "FALSE" if USE_POSTGRES else "0"
+        cur.execute(f"UPDATE freshman_profiles SET approved = {true_val} WHERE approved = {false_val}")
+        conn.commit()
+        return cur.rowcount or 0
+    finally:
+        conn.close()
+
+
+def export_admin_backup() -> dict[str, Any]:
+    return {
+        "schemaVersion": 1,
+        "exportedAt": datetime.now(timezone.utc).isoformat(),
+        "settings": get_settings(),
+        "faq": list_faq(),
+        "students": list_approved_students(),
+        "commission": list_commission(),
+        "profiles": list_profiles(include_unapproved=True),
+    }
     return get_cronicas_progress(key) or {}
 
 
@@ -2163,3 +2341,181 @@ def save_weekly_missions(device_id: str, week_key: str, state: dict[str, Any]) -
         conn.commit()
     finally:
         conn.close()
+
+
+def clear_player_data(
+    scopes: list[str],
+    player_id: str = "",
+    device_id: str = "",
+    player_name: str = "",
+) -> dict[str, int]:
+    """Remove seletivamente registros do jogador no banco para os escopos escolhidos."""
+    clean_scopes = {str(s).strip().lower() for s in (scopes or [])}
+    pid = str(player_id or "").strip()[:128]
+    did = str(device_id or "").strip()[:128]
+    name_key = normalize_name(str(player_name or "").strip()[:60]) if player_name else ""
+    deleted = {"cronicas": 0, "termo": 0, "arcade": 0, "site": 0}
+    if not clean_scopes:
+        return deleted
+
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        if "cronicas" in clean_scopes:
+            if pid:
+                cur.execute(f"DELETE FROM cronicas_progress WHERE player_key = {_ph(1)}", (pid,))
+                deleted["cronicas"] += cur.rowcount or 0
+                cur.execute(f"DELETE FROM story_progress WHERE player_key = {_ph(1)}", (pid,))
+                deleted["cronicas"] += cur.rowcount or 0
+                cur.execute(f"DELETE FROM enigma_attempts WHERE session_key = {_ph(1)}", (pid,))
+                deleted["cronicas"] += cur.rowcount or 0
+            if name_key and name_key != pid:
+                cur.execute(f"DELETE FROM story_progress WHERE player_key = {_ph(1)}", (name_key,))
+                deleted["cronicas"] += cur.rowcount or 0
+
+        if "termo" in clean_scopes and name_key:
+            cur.execute(f"DELETE FROM termo_scores WHERE player_key = {_ph(1)}", (name_key,))
+            deleted["termo"] += cur.rowcount or 0
+
+        if "arcade" in clean_scopes and name_key:
+            cur.execute(f"DELETE FROM arcade_scores WHERE player_key = {_ph(1)}", (name_key,))
+            deleted["arcade"] += cur.rowcount or 0
+
+        if "site" in clean_scopes and did:
+            cur.execute(f"DELETE FROM weekly_missions WHERE device_id = {_ph(1)}", (did,))
+            deleted["site"] += cur.rowcount or 0
+
+        conn.commit()
+    finally:
+        conn.close()
+    return deleted
+
+
+def admin_list_termo_scores(limit: int = 120) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, day_key, puzzle_number, player_name, player_key, won, attempts, elapsed_ms, created_at
+            FROM termo_scores
+            ORDER BY id DESC
+            LIMIT {_ph(1)}
+            """,
+            (max(1, min(500, int(limit))),),
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            if r.get("created_at") is not None:
+                r["created_at"] = str(r["created_at"])
+        return rows
+    finally:
+        conn.close()
+
+
+def admin_delete_termo_score(score_id: int) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM termo_scores WHERE id = {_ph(1)}", (int(score_id),))
+        conn.commit()
+        return (cur.rowcount or 0) > 0
+    finally:
+        conn.close()
+
+
+def admin_list_arcade_scores(limit: int = 120) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, day_key, player_name, player_key, score, bugs_squashed, max_combo, created_at
+            FROM arcade_scores
+            ORDER BY id DESC
+            LIMIT {_ph(1)}
+            """,
+            (max(1, min(500, int(limit))),),
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            if r.get("created_at") is not None:
+                r["created_at"] = str(r["created_at"])
+        return rows
+    finally:
+        conn.close()
+
+
+def admin_delete_arcade_score(score_id: int) -> bool:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM arcade_scores WHERE id = {_ph(1)}", (int(score_id),))
+        conn.commit()
+        return (cur.rowcount or 0) > 0
+    finally:
+        conn.close()
+
+
+def admin_list_story_players(limit: int = 120) -> list[dict[str, Any]]:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"""
+            SELECT id, player_key, player_name, chapter_unlocked, total_xp, ending_key, updated_at
+            FROM story_progress
+            ORDER BY total_xp DESC, updated_at DESC
+            LIMIT {_ph(1)}
+            """,
+            (max(1, min(500, int(limit))),),
+        )
+        rows = _fetch_all(cur)
+        for r in rows:
+            if r.get("updated_at") is not None:
+                r["updated_at"] = str(r["updated_at"])
+        return rows
+    finally:
+        conn.close()
+
+
+def admin_delete_story_player(player_key: str) -> bool:
+    key = str(player_key or "").strip()
+    if not key:
+        return False
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM story_progress WHERE player_key = {_ph(1)}", (key,))
+        cnt = cur.rowcount or 0
+        cur.execute(f"DELETE FROM cronicas_progress WHERE player_key = {_ph(1)}", (key,))
+        cnt += cur.rowcount or 0
+        conn.commit()
+        return cnt > 0
+    finally:
+        conn.close()
+
+
+def admin_approve_all_profiles() -> int:
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        true_val = "TRUE" if USE_POSTGRES else "1"
+        false_val = "FALSE" if USE_POSTGRES else "0"
+        cur.execute(f"UPDATE freshman_profiles SET approved = {true_val} WHERE approved = {false_val}")
+        conn.commit()
+        return cur.rowcount or 0
+    finally:
+        conn.close()
+
+
+def export_admin_backup() -> dict[str, Any]:
+    return {
+        "schemaVersion": 1,
+        "exportedAt": datetime.now(timezone.utc).isoformat(),
+        "settings": get_settings(),
+        "faq": list_faq(),
+        "students": list_approved_students(),
+        "commission": list_commission(),
+        "profiles": list_profiles(include_unapproved=True),
+    }

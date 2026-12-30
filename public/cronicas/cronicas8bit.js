@@ -11,13 +11,22 @@
   const TOTAL_STEPS = 8;
   const TOTAL_EGGS = 5;
   const PREVIEW_KEY_STORAGE = 'infojc_story_preview';
+  const PREVIEW_EXP_STORAGE = 'infojc_story_preview_exp';
+  const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
 
   function getPreviewKey() {
     try {
       const q = new URLSearchParams(window.location.search).get('preview');
       if (q) {
         localStorage.setItem(PREVIEW_KEY_STORAGE, q);
+        localStorage.setItem(PREVIEW_EXP_STORAGE, String(Date.now() + PREVIEW_TTL_MS));
         return q;
+      }
+      const exp = Number(localStorage.getItem(PREVIEW_EXP_STORAGE) || 0);
+      if (!exp || Date.now() > exp) {
+        localStorage.removeItem(PREVIEW_KEY_STORAGE);
+        localStorage.removeItem(PREVIEW_EXP_STORAGE);
+        return '';
       }
       return localStorage.getItem(PREVIEW_KEY_STORAGE) || '';
     } catch (_) {

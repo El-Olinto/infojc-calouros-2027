@@ -21,6 +21,8 @@
   const STORAGE_KEY_8BIT = 'cronicas_8bit_progress_v3';
   const STORAGE_KEY_PLAYER_ID = 'cronicas_player_id';
   const STORAGE_KEY_PREVIEW = 'infojc_story_preview';
+  const STORAGE_KEY_PREVIEW_EXP = 'infojc_story_preview_exp';
+  const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
   const SHARE_URL = (typeof window !== 'undefined' && window.location ? window.location.origin : '') + '/cronicas';
   const TOTAL_ARTIFACTS = 13;
   const TOTAL_CHAPTERS = 5;
@@ -35,7 +37,14 @@
       const q = new URLSearchParams(window.location.search).get('preview');
       if (q) {
         localStorage.setItem(STORAGE_KEY_PREVIEW, q);
+        localStorage.setItem(STORAGE_KEY_PREVIEW_EXP, String(Date.now() + PREVIEW_TTL_MS));
         return q;
+      }
+      const exp = Number(localStorage.getItem(STORAGE_KEY_PREVIEW_EXP) || 0);
+      if (!exp || Date.now() > exp) {
+        localStorage.removeItem(STORAGE_KEY_PREVIEW);
+        localStorage.removeItem(STORAGE_KEY_PREVIEW_EXP);
+        return '';
       }
       return localStorage.getItem(STORAGE_KEY_PREVIEW) || '';
     } catch (_) {

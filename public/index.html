@@ -443,6 +443,7 @@
         <a id="link-funcern" href="https://inscricoes.funcern.org" target="_blank" rel="noopener noreferrer">FUNCERN</a>
         <a id="link-insta" href="https://instagram.com/infojc" target="_blank" rel="noopener noreferrer">@infojc</a>
         <a href="/admin">Painel Admin</a>
+        <button type="button" id="footer-reset-data-btn" class="footer-reset-btn">Reiniciar meus dados</button>
       </div>
     </footer>
   </main>
@@ -453,6 +454,7 @@
   <script src="/countdown.js?v=202705" defer></script>
   <script src="/weekly-missions.js?v=202701" defer></script>
   <script src="/feedback.js?v=202701" defer></script>
+  <script src="/reset-data.js?v=202701" defer></script>
   <script>
     (function () {
       var card = document.getElementById('cronicas-hub-card');
@@ -507,8 +509,20 @@
         var pv = '';
         try {
           var qpv = new URLSearchParams(location.search).get('preview');
-          if (qpv) localStorage.setItem('infojc_story_preview', qpv);
-          pv = qpv || localStorage.getItem('infojc_story_preview') || '';
+          if (qpv) {
+            localStorage.setItem('infojc_story_preview', qpv);
+            localStorage.setItem('infojc_story_preview_exp', String(Date.now() + 86400000));
+            pv = qpv;
+          } else {
+            var exp = Number(localStorage.getItem('infojc_story_preview_exp') || 0);
+            if (exp && Date.now() <= exp) {
+              pv = localStorage.getItem('infojc_story_preview') || '';
+            } else {
+              localStorage.removeItem('infojc_story_preview');
+              localStorage.removeItem('infojc_story_preview_exp');
+              localStorage.removeItem('infojc_story_released_v1');
+            }
+          }
         } catch (_) {}
         var relUrl = '/api/games/story/release' + (pv ? '?preview=' + encodeURIComponent(pv) : '');
         fetch(relUrl, { cache: 'no-store' })

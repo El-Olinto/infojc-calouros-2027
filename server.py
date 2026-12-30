@@ -732,6 +732,47 @@ def admin_logout(response: Response):
     return {"ok": True}
 
 
+@app.post("/api/admin/profiles/approve-all")
+def admin_approve_all_profiles(_user: str = Depends(require_admin)):
+    _ensure_db()
+    count = db.admin_approve_all_profiles()
+    return {"ok": True, "approved_count": count}
+
+
+@app.delete("/api/admin/games/termo/{score_id}")
+def admin_delete_termo(score_id: int, _user: str = Depends(require_admin)):
+    _ensure_db()
+    if not db.admin_delete_termo_score(score_id):
+        raise HTTPException(status_code=404, detail="Registro do InfoTermo não encontrado.")
+    return {"ok": True}
+
+
+@app.delete("/api/admin/games/arcade/{score_id}")
+def admin_delete_arcade(score_id: int, _user: str = Depends(require_admin)):
+    _ensure_db()
+    if not db.admin_delete_arcade_score(score_id):
+        raise HTTPException(status_code=404, detail="Registro do InfoArcade não encontrado.")
+    return {"ok": True}
+
+
+@app.delete("/api/admin/games/story/{player_key}")
+def admin_delete_story(player_key: str, _user: str = Depends(require_admin)):
+    _ensure_db()
+    if not db.admin_delete_story_player(player_key):
+        raise HTTPException(status_code=404, detail="Jogador do Crônicas não encontrado.")
+    return {"ok": True}
+
+
+@app.get("/api/admin/backup")
+def admin_backup(_user: str = Depends(require_admin)):
+    _ensure_db()
+    payload = db.export_admin_backup()
+    return JSONResponse(
+        content=payload,
+        headers={"Content-Disposition": 'attachment; filename="infojc-calouros-2027-backup.json"'},
+    )
+
+
 @app.get("/api/admin/dashboard")
 def admin_dashboard(_user: str = Depends(require_admin)):
     return {
@@ -740,6 +781,11 @@ def admin_dashboard(_user: str = Depends(require_admin)):
         "students": db.list_approved_students(),
         "commission": db.list_commission(),
         "profiles": db.list_profiles(include_unapproved=True),
+        "termo_scores": db.admin_list_termo_scores(),
+        "arcade_scores": db.admin_list_arcade_scores(),
+        "story_players": db.admin_list_story_players(),
+        "feedback": db.list_portal_feedback(),
+        "cronicas_status": get_cronicas_release_status(),
     }
 
 
@@ -1967,6 +2013,32 @@ def save_weekly_missions_endpoint(body: WeeklyMissionsBody):
         return {"ok": False}
     return {"ok": True}
 
+
+class SessionClearBody(BaseModel):
+    scopes: list[str] = Field(default_factory=list)
+    player_id: str = Field(default="", max_length=128)
+    device_id: str = Field(default="", max_length=128)
+    player_name: str = Field(default="", max_length=80)
+
+
+@app.post("/api/session/clear")
+def clear_user_session(body: SessionClearBody, response: Response):
+    scopes = [str(s).strip().lower() for s in (body.scopes or []) if str(s).strip()]
+    deleted = {"cronicas": 0, "termo": 0, "arcade": 0, "site": 0}
+    try:
+        _ensure_db()
+        deleted = db.clear_player_data(
+            scopes=scopes,
+            player_id=body.player_id,
+            device_id=body.device_id,
+            player_name=body.player_name,
+        )
+    except Exception:
+        pass
+    if "cronicas" in scopes or "site" in scopes:
+        response.delete_cookie("story_preview", path="/")
+    return {"ok": True, "deleted": deleted}
+
 @app.middleware("http")
 async def _gate_and_headers(request: Request, call_next):
     path = request.url.path
@@ -2006,7 +2078,7 @@ async def _gate_and_headers(request: Request, call_next):
             preview,
             httponly=True,
             samesite="lax",
-            max_age=60 * 60 * 24 * 14,
+            max_age=60 * 60 * 24,
             secure=(request.headers.get("x-forwarded-proto", request.url.scheme) == "https"),
             path="/",
         )

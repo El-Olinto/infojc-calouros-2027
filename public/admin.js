@@ -1,6 +1,20 @@
 const loginSection = document.getElementById('login-section');
 const dashSection = document.getElementById('dash-section');
 const logoutBtn = document.getElementById('logout-btn');
+const refreshBtn = document.getElementById('refresh-dashboard-btn');
+
+const adminCache = {
+  faq: [],
+  profiles: [],
+  students: [],
+  commission: [],
+  termo_scores: [],
+  arcade_scores: [],
+  story_players: [],
+  feedback: [],
+  cronicas_status: null,
+  profileFilter: 'all',
+};
 
 const SETTING_KEYS = [
   'hero_badge',
@@ -23,6 +37,15 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
+function switchAdminTab(tabName) {
+  document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.adminTab === tabName);
+  });
+  document.querySelectorAll('.admin-tab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+  });
+}
+
 async function api(url, opts = {}) {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
@@ -33,6 +56,167 @@ async function api(url, opts = {}) {
   return data;
 }
 
+function renderOverviewKpis() {
+  const grid = document.getElementById('admin-kpi-grid');
+  if (!grid) return;
+  const pendingProfiles = adminCache.profiles.filter((p) => !p.approved).length;
+  const st = adminCache.cronicas_status;
+  const banner = document.getElementById('admin-release-banner');
+  if (banner && st) {
+    banner.textContent = st.unlocked
+      ? 'Crônicas do IFJC: LIBERADO • Portal ativo'
+      : 'Crônicas do IFJC: TRAVADO até 02/01/2027 às 09h00 (BRT)';
+  }
+  const cards = [
+    { label: 'Aprovados', val: adminCache.students.length, sub: 'Lista oficial' },
+    { label: 'Mural da Turma', val: adminCache.profiles.length, sub: `${pendingProfiles} pendente(s)` },
+    { label: 'InfoTermo', val: adminCache.termo_scores.length, sub: 'Registros no ranking' },
+    { label: 'InfoArcade', val: adminCache.arcade_scores.length, sub: 'Recordes salvos' },
+    { label: 'Crônicas', val: adminCache.story_players.length, sub: 'Jogadores no banco' },
+    { label: 'FAQ', val: adminCache.faq.length, sub: 'Perguntas ativas' },
+    { label: 'Comissão', val: adminCache.commission.length, sub: 'Integrantes' },
+    { label: 'Feedbacks', val: adminCache.feedback.length, sub: 'Mensagens recebidas' },
+  ];
+  grid.innerHTML = cards
+    .map(
+      (c) => `
+      <div class="admin-kpi">
+        <span class="admin-kpi-label">${esc(c.label)}</span>
+        <strong class="admin-kpi-val">${c.val}</strong>
+        <span class="admin-kpi-sub">${esc(c.sub)}</span>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function renderGameModeration() {
+  const termoQ = (document.getElementById('termo-search')?.value || '').trim().toLowerCase();
+  const termoItems = adminCache.termo_scores.filter(
+    (r) => !termoQ || String(r.player_name).toLowerCase().includes(termoQ) || String(r.day_key).includes(termoQ)
+  );
+  const termoCount = document.getElementById('termo-count');
+  if (termoCount) termoCount.textContent = String(termoItems.length);
+  const termoBox = document.getElementById('admin-termo-list');
+  if (termoBox) {
+    termoBox.innerHTML = termoItems.length
+      ? termoItems
+          .map(
+            (r) => `
+          <div class="admin-row">
+            <div class="admin-row-info">
+              <strong>${esc(r.player_name)}</strong>
+              <span class="mono-mini">• ${esc(r.day_key)} • ${r.won ? `${r.attempts} tent.` : 'X/7'} • ${Math.round((r.elapsed_ms || 0) / 1000)}s</span>
+            </div>
+            <div class="admin-row-actions">
+              <button type="button" class="btn btn-sm btn-danger" data-del-termo="${r.id}">Excluir</button>
+            </div>
+          </div>
+        `
+          )
+          .join('')
+      : '<p class="muted-small">Nenhum registro encontrado.</p>';
+    termoBox.querySelectorAll('[data-del-termo]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/admin/games/termo/${btn.dataset.delTermo}`, { method: 'DELETE' });
+        loadDashboard();
+      });
+    });
+  }
+
+  const arcadeQ = (document.getElementById('arcade-search')?.value || '').trim().toLowerCase();
+  const arcadeItems = adminCache.arcade_scores.filter(
+    (r) => !arcadeQ || String(r.player_name).toLowerCase().includes(arcadeQ) || String(r.day_key).includes(arcadeQ)
+  );
+  const arcadeCount = document.getElementById('arcade-count');
+  if (arcadeCount) arcadeCount.textContent = String(arcadeItems.length);
+  const arcadeBox = document.getElementById('admin-arcade-list');
+  if (arcadeBox) {
+    arcadeBox.innerHTML = arcadeItems.length
+      ? arcadeItems
+          .map(
+            (r) => `
+          <div class="admin-row">
+            <div class="admin-row-info">
+              <strong>${esc(r.player_name)}</strong>
+              <span class="mono-mini">• ${r.score} pts • ${r.bugs_squashed} bugs • combo ${r.max_combo} • ${esc(r.day_key)}</span>
+            </div>
+            <div class="admin-row-actions">
+              <button type="button" class="btn btn-sm btn-danger" data-del-arcade="${r.id}">Excluir</button>
+            </div>
+          </div>
+        `
+          )
+          .join('')
+      : '<p class="muted-small">Nenhum recorde encontrado.</p>';
+    arcadeBox.querySelectorAll('[data-del-arcade]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/admin/games/arcade/${btn.dataset.delArcade}`, { method: 'DELETE' });
+        loadDashboard();
+      });
+    });
+  }
+
+  const storyQ = (document.getElementById('story-search')?.value || '').trim().toLowerCase();
+  const storyItems = adminCache.story_players.filter(
+    (r) =>
+      !storyQ ||
+      String(r.player_name).toLowerCase().includes(storyQ) ||
+      String(r.player_key).toLowerCase().includes(storyQ)
+  );
+  const storyCount = document.getElementById('story-count');
+  if (storyCount) storyCount.textContent = String(storyItems.length);
+  const storyBox = document.getElementById('admin-story-list');
+  if (storyBox) {
+    storyBox.innerHTML = storyItems.length
+      ? storyItems
+          .map(
+            (r) => `
+          <div class="admin-row">
+            <div class="admin-row-info">
+              <strong>${esc(r.player_name || '(Sem nome)')}</strong>
+              <span class="mono-mini">• Cap. ${r.chapter_unlocked} • ${r.total_xp} XP • id: ${esc(r.player_key)}</span>
+            </div>
+            <div class="admin-row-actions">
+              <button type="button" class="btn btn-sm btn-danger" data-del-story="${esc(r.player_key)}">Remover</button>
+            </div>
+          </div>
+        `
+          )
+          .join('')
+      : '<p class="muted-small">Nenhum jogador encontrado.</p>';
+    storyBox.querySelectorAll('[data-del-story]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await api(`/api/admin/games/story/${encodeURIComponent(btn.dataset.delStory)}`, { method: 'DELETE' });
+        loadDashboard();
+      });
+    });
+  }
+}
+
+function renderFeedbackList() {
+  const count = document.getElementById('feedback-count');
+  const box = document.getElementById('admin-feedback-list');
+  if (count) count.textContent = String(adminCache.feedback.length);
+  if (!box) return;
+  box.innerHTML = adminCache.feedback.length
+    ? adminCache.feedback
+        .map(
+          (f) => `
+        <div class="admin-row">
+          <div class="admin-row-info">
+            <strong>${esc(f.autor || 'Anônimo')}</strong>
+            <span class="admin-badge-warn">${esc(f.tipo || 'geral')}</span>
+            <span class="mono-mini">${esc(f.pagina_origem || '')}</span>
+            <p class="muted-small" style="margin-top:4px;color:#fff;">${esc(f.mensagem)}</p>
+          </div>
+        </div>
+      `
+        )
+        .join('')
+    : '<p class="muted-small">Nenhum feedback recebido ainda.</p>';
+}
+
 async function loadDashboard() {
   const data = await api('/api/admin/dashboard');
 
@@ -41,23 +225,40 @@ async function loadDashboard() {
     if (el) el.value = data.settings[k] || '';
   });
 
-  renderAdminFaq(data.faq || []);
-  renderAdminProfiles(data.profiles || []);
-  renderAdminStudents(data.students || []);
-  renderAdminCommission(data.commission || []);
+  adminCache.faq = data.faq || [];
+  adminCache.profiles = data.profiles || [];
+  adminCache.students = data.students || [];
+  adminCache.commission = data.commission || [];
+  adminCache.termo_scores = data.termo_scores || [];
+  adminCache.arcade_scores = data.arcade_scores || [];
+  adminCache.story_players = data.story_players || [];
+  adminCache.feedback = data.feedback || [];
+  adminCache.cronicas_status = data.cronicas_status || null;
+
+  renderOverviewKpis();
+  renderAdminFaq(adminCache.faq);
+  renderAdminProfiles(adminCache.profiles);
+  renderAdminStudents(adminCache.students);
+  renderAdminCommission(adminCache.commission);
+  renderGameModeration();
+  renderFeedbackList();
 }
 
 function renderAdminFaq(items) {
+  const count = document.getElementById('faq-count');
+  if (count) count.textContent = String(items.length);
   const box = document.getElementById('admin-faq-list');
   box.innerHTML = items
     .map(
       (item) => `
       <div class="admin-row">
-        <div style="flex:1;">
+        <div class="admin-row-info">
           <strong>${esc(item.question)}</strong>
           <p class="muted-small" style="margin-top:4px;">${esc(item.answer)}</p>
         </div>
-        <button type="button" class="btn btn-sm btn-danger" data-del-faq="${item.id}">Excluir</button>
+        <div class="admin-row-actions">
+          <button type="button" class="btn btn-sm btn-danger" data-del-faq="${item.id}">Excluir</button>
+        </div>
       </div>
     `
     )
@@ -72,21 +273,36 @@ function renderAdminFaq(items) {
 }
 
 function renderAdminProfiles(items) {
+  const q = (document.getElementById('profiles-search')?.value || '').trim().toLowerCase();
+  const filtered = items.filter((p) => {
+    if (adminCache.profileFilter === 'pending' && p.approved) return false;
+    if (adminCache.profileFilter === 'approved' && !p.approved) return false;
+    if (!q) return true;
+    return (
+      String(p.nome || '').toLowerCase().includes(q) ||
+      String(p.cidade || '').toLowerCase().includes(q) ||
+      String(p.apelido || '').toLowerCase().includes(q)
+    );
+  });
+  const count = document.getElementById('profiles-count');
+  if (count) count.textContent = String(filtered.length);
   const box = document.getElementById('admin-profiles-list');
-  if (!items.length) {
-    box.innerHTML = '<p class="muted-small">Nenhuma apresentação enviada pelos calouros ainda.</p>';
+  if (!filtered.length) {
+    box.innerHTML = '<p class="muted-small">Nenhuma apresentação encontrada neste filtro.</p>';
     return;
   }
-  box.innerHTML = items
+  box.innerHTML = filtered
     .map(
       (p) => `
       <div class="admin-row">
-        <div style="flex:1;">
-          <strong>${esc(p.nome)}</strong> <span class="mono-mini">(${esc(p.personalidade || p.area_interesse)})</span>
+        <div class="admin-row-info">
+          <strong>${esc(p.nome)}</strong>
+          <span class="${p.approved ? 'admin-badge-ok' : 'admin-badge-warn'}">${p.approved ? 'Aprovado' : 'Pendente'}</span>
+          <span class="mono-mini">(${esc(p.personalidade || p.area_interesse)})</span>
           <p class="muted-small">${esc(p.cidade)} ${p.apelido ? '• ' + esc(p.apelido) : ''}</p>
           ${p.recado ? `<p class="muted-small" style="color:#fff;">“${esc(p.recado)}”</p>` : ''}
         </div>
-        <div style="display:flex;gap:8px;">
+        <div class="admin-row-actions">
           <button type="button" class="btn btn-sm ${p.approved ? 'btn-muted' : 'btn-gold'}" data-toggle-prof="${p.id}" data-next="${!p.approved}">
             ${p.approved ? 'Ocultar' : 'Aprovar'}
           </button>
@@ -116,10 +332,12 @@ function renderAdminProfiles(items) {
 }
 
 function renderAdminStudents(items) {
+  const q = (document.getElementById('students-search')?.value || '').trim().toLowerCase();
+  const filtered = items.filter((s) => !q || String(s.nome || '').toLowerCase().includes(q));
   const count = document.getElementById('admin-students-count');
   const box = document.getElementById('admin-students-list');
-  count.textContent = String(items.length);
-  box.innerHTML = items
+  count.textContent = String(filtered.length);
+  box.innerHTML = filtered
     .map(
       (s) => `
       <div class="admin-row">
@@ -392,13 +610,44 @@ async function checkSession() {
     loginSection.classList.add('hidden');
     dashSection.classList.remove('hidden');
     logoutBtn.classList.remove('hidden');
+    refreshBtn?.classList.remove('hidden');
     await loadDashboard();
   } catch {
     loginSection.classList.remove('hidden');
     dashSection.classList.add('hidden');
     logoutBtn.classList.add('hidden');
+    refreshBtn?.classList.add('hidden');
   }
 }
+
+document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+});
+
+document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => switchAdminTab(btn.dataset.jumpTab));
+});
+
+refreshBtn?.addEventListener('click', () => loadDashboard());
+
+document.getElementById('termo-search')?.addEventListener('input', renderGameModeration);
+document.getElementById('arcade-search')?.addEventListener('input', renderGameModeration);
+document.getElementById('story-search')?.addEventListener('input', renderGameModeration);
+document.getElementById('profiles-search')?.addEventListener('input', () => renderAdminProfiles(adminCache.profiles));
+document.getElementById('students-search')?.addEventListener('input', () => renderAdminStudents(adminCache.students));
+
+document.querySelectorAll('[data-prof-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    adminCache.profileFilter = btn.dataset.profFilter;
+    document.querySelectorAll('[data-prof-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderAdminProfiles(adminCache.profiles);
+  });
+});
+
+document.getElementById('approve-all-profiles-btn')?.addEventListener('click', async () => {
+  await api('/api/admin/profiles/approve-all', { method: 'POST' });
+  loadDashboard();
+});
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -412,22 +661,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         password: document.getElementById('login-pass').value,
       }),
     });
-    await document.getElementById('commission-form')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  await api('/api/admin/commission', {
-    method: 'POST',
-    body: JSON.stringify({
-      nome: document.getElementById('comm-nome').value,
-      cargo: document.getElementById('comm-cargo').value,
-      photo_url: '',
-      sort_order: 99,
-    }),
-  });
-  e.target.reset();
-  loadDashboard();
-});
-
-checkSession();
+    checkSession();
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -436,22 +670,7 @@ checkSession();
 
 logoutBtn.addEventListener('click', async () => {
   await api('/api/admin/logout', { method: 'POST' });
-  document.getElementById('commission-form')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  await api('/api/admin/commission', {
-    method: 'POST',
-    body: JSON.stringify({
-      nome: document.getElementById('comm-nome').value,
-      cargo: document.getElementById('comm-cargo').value,
-      photo_url: '',
-      sort_order: 99,
-    }),
-  });
-  e.target.reset();
-  loadDashboard();
-});
-
-checkSession();
+  checkSession();
 });
 
 document.getElementById('settings-form').addEventListener('submit', async (e) => {

@@ -72,6 +72,8 @@
   var RELEASE_AT_MS = Date.UTC(2027, 0, 2, 12, 0, 0); // 02/01/2027 09:00 BRT
   var DEVICE_KEY = 'infojc_device_id';
   var PREVIEW_KEY = 'infojc_story_preview';
+  var PREVIEW_EXP_KEY = 'infojc_story_preview_exp';
+  var PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
   var RELEASED_CACHE = 'infojc_story_released_v1';
   var CRONICAS_MISSION_ID = 'mission_cronicas_clue';
 
@@ -119,22 +121,38 @@
     return id;
   }
 
+  function getValidPreview() {
+    var exp = Number(lsGet(PREVIEW_EXP_KEY) || 0);
+    if (!exp || Date.now() > exp) {
+      try {
+        localStorage.removeItem(PREVIEW_KEY);
+        localStorage.removeItem(PREVIEW_EXP_KEY);
+        localStorage.removeItem(RELEASED_CACHE);
+      } catch (_) {}
+      return '';
+    }
+    return lsGet(PREVIEW_KEY) || '';
+  }
+
   // ───────── Lançamento do Crônicas (afeta quantas missões estão ativas) ─────────
   var releasedFlag = (function () {
     if (Date.now() >= RELEASE_AT_MS) return true;
-    return lsGet(RELEASED_CACHE) === '1' && Boolean(lsGet(PREVIEW_KEY));
+    return lsGet(RELEASED_CACHE) === '1' && Boolean(getValidPreview());
   })();
 
   function captureAndStorePreview() {
     try {
       var p = new URLSearchParams(location.search).get('preview');
-      if (p) lsSet(PREVIEW_KEY, p);
+      if (p) {
+        lsSet(PREVIEW_KEY, p);
+        lsSet(PREVIEW_EXP_KEY, String(Date.now() + PREVIEW_TTL_MS));
+      }
     } catch (_) {}
   }
   captureAndStorePreview();
 
   function refreshRelease() {
-    var preview = lsGet(PREVIEW_KEY) || '';
+    var preview = getValidPreview();
     var url = '/api/games/story/release' + (preview ? '?preview=' + encodeURIComponent(preview) : '');
     return fetch(url, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
