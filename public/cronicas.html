@@ -47,46 +47,6 @@
   </header>
 
   <main class="page-wrap cronicas-page-wrap">
-    <!-- Barra compacta de Áudio + Nome do Explorador -->
-    <section class="story-toolbar card-section" aria-label="Controles de áudio e explorador">
-      <div class="story-audio-bar">
-        <button type="button" id="btn-music-toggle" class="story-tool-btn" aria-pressed="true" title="Ligar/desligar trilha sonora">
-          <span aria-hidden="true">🎵</span>
-          <span>Música</span>
-        </button>
-        <button type="button" id="btn-sfx-toggle" class="story-tool-btn" aria-pressed="true" title="Ligar/desligar efeitos sonoros">
-          <span aria-hidden="true">🔊</span>
-          <span>SFX</span>
-        </button>
-        <label class="story-volume-wrap" for="audio-volume">
-          <span class="sr-only">Volume do áudio</span>
-          <input type="range" id="audio-volume" min="0" max="100" value="65" aria-label="Volume do áudio" />
-        </label>
-        <button type="button" id="btn-open-dossier" class="story-tool-btn story-dossier-trigger" title="Abrir Dossiê de Pistas">
-          <span aria-hidden="true">📓</span>
-          <span>Dossiê</span>
-          <span id="dossier-count-badge" class="dossier-count-badge" aria-live="polite">0</span>
-        </button>
-      </div>
-
-      <div class="story-player-bar">
-        <label for="player-name-input" class="story-player-label">
-          <span aria-hidden="true">🧭</span> Explorador:
-        </label>
-        <div class="story-player-controls">
-          <input
-            type="text"
-            id="player-name-input"
-            maxlength="28"
-            autocomplete="nickname"
-            placeholder="Seu nome na saga"
-            aria-label="Nome do explorador"
-          />
-          <button type="button" id="btn-save-player" class="btn btn-gold btn-sm">Salvar</button>
-        </div>
-      </div>
-    </section>
-
     <!-- Painel de Abas Principais -->
     <nav class="story-tabs" role="tablist" aria-label="Seções de Crônicas do IFJC">
       <button type="button" role="tab" class="story-tab is-active" data-tab="hub" aria-selected="true" aria-controls="view-hub">
