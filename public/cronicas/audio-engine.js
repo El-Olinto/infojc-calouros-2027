@@ -77,17 +77,11 @@
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (typeof parsed.volume === 'number' && Number.isFinite(parsed.volume)) {
-        volume = clamp01(parsed.volume);
+        volume = Math.max(0.25, clamp01(parsed.volume));
       }
-      if (typeof parsed.muted === 'boolean') {
-        muted = parsed.muted;
-      }
-      if (typeof parsed.silentMode === 'boolean') {
-        silentMode = parsed.silentMode;
-      }
-      if (typeof parsed.speechEnabled === 'boolean') {
-        speechEnabled = parsed.speechEnabled;
-      }
+      // Nunca iniciar mudo ou em modo silencioso por estado antigo salvo no localStorage
+      muted = false;
+      silentMode = false;
       if (typeof parsed.speechSpeed === 'number' && Number.isFinite(parsed.speechSpeed)) {
         speechSpeed = Math.max(0.75, Math.min(2.5, parsed.speechSpeed));
       }
@@ -718,6 +712,14 @@
     showCaption,
     hideCaption,
     getCaptionForSfx,
+    playSfx: (name) => {
+      triggerAutoCaptionForSfx(name);
+      if (isEffectivelyMuted()) return;
+      const sound = window.CronicasSound;
+      if (sound && typeof sound.__cronicasOrigPlaySfx === 'function') {
+        return sound.__cronicasOrigPlaySfx(name);
+      }
+    },
     speak,
     stopSpeech,
     setSpeechEnabled,

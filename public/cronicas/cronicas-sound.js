@@ -33,11 +33,10 @@
     if (raw) {
       const parsed = JSON.parse(raw);
       if (typeof parsed.volume === 'number' && Number.isFinite(parsed.volume)) {
-        volume = Math.max(0, Math.min(1, parsed.volume));
+        volume = Math.max(0.35, Math.min(1, parsed.volume));
       }
-      if (typeof parsed.muted === 'boolean') {
-        muted = parsed.muted;
-      }
+      // Nunca iniciar mudo por estado antigo salvo no localStorage
+      muted = false;
     }
   } catch (_) {
     // Ignora erros de storage em modo privado/sandbox
@@ -121,7 +120,7 @@
       bgmGain.connect(masterGain);
 
       sfxGain = ctx.createGain();
-      sfxGain.gain.value = 0.9;
+      sfxGain.gain.value = 1.35;
       sfxGain.connect(masterGain);
 
       ensureNoiseBuffer(ctx);
@@ -135,15 +134,15 @@
       bpm: 102,
       cutoff: 1380,
       q: 1.6,
-      bgmLevel: 0.34,
+      bgmLevel: 0.72,
       bassWave: 'triangle',
       arpWave: 'square',
       leadWave: 'triangle',
-      padLevel: 0.085,
-      arpLevel: 0.052,
-      bassLevel: 0.19,
-      leadLevel: 0.068,
-      percLevel: 0.04,
+      padLevel: 0.15,
+      arpLevel: 0.12,
+      bassLevel: 0.34,
+      leadLevel: 0.16,
+      percLevel: 0.09,
       // Progressão: Dm9 - Bbmaj7 - Gm7 - A7sus4 (em MIDI)
       bass: [
         38, 38, 50, 38,  38, 45, 38, 50,
@@ -174,15 +173,15 @@
       bpm: 124,
       cutoff: 960,
       q: 3.1,
-      bgmLevel: 0.36,
+      bgmLevel: 0.74,
       bassWave: 'sawtooth',
       arpWave: 'square',
       leadWave: 'sawtooth',
-      padLevel: 0.06,
-      arpLevel: 0.048,
-      bassLevel: 0.16,
-      leadLevel: 0.046,
-      percLevel: 0.095,
+      padLevel: 0.12,
+      arpLevel: 0.11,
+      bassLevel: 0.28,
+      leadLevel: 0.11,
+      percLevel: 0.14,
       // Progressão mais tensa (D frígio / menor)
       bass: [
         38, 38, 38, 39,  38, 38, 45, 38,
@@ -213,15 +212,15 @@
       bpm: 88,
       cutoff: 2250,
       q: 1.0,
-      bgmLevel: 0.35,
+      bgmLevel: 0.74,
       bassWave: 'triangle',
       arpWave: 'sine',
       leadWave: 'triangle',
-      padLevel: 0.115,
-      arpLevel: 0.06,
-      bassLevel: 0.15,
-      leadLevel: 0.075,
-      percLevel: 0.025,
+      padLevel: 0.19,
+      arpLevel: 0.13,
+      bassLevel: 0.28,
+      leadLevel: 0.17,
+      percLevel: 0.06,
       // Atmosfera aberta e noturna: Fmaj7 - Dm9 - Am7 - Em7/G
       bass: [
         41, 41, 53, 41,  41, 48, 41, 53,

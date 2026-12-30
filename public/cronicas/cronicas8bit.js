@@ -188,12 +188,26 @@
   }
 
   function unlockAudio() {
+    if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.unlock === 'function') {
+      window.CronicasAudioEngine.unlock();
+    }
     if (window.CronicasSound) {
       window.CronicasSound.unlock();
-      if (state.audioEnabled) window.CronicasSound.startBgm();
+      if (state.audioEnabled && !state.silentMode) {
+        window.CronicasSound.setMuted(false);
+        window.CronicasSound.startBgm();
+      }
     }
     if (window.CronicasVoices) window.CronicasVoices.unlock();
   }
+
+  // Garante desbloqueio automático do áudio e BGM no PRIMEIRO toque/clique/tecla em qualquer lugar
+  ['pointerdown', 'click', 'touchstart', 'keydown'].forEach(evt => {
+    window.addEventListener(evt, function firstAudioUnlock() {
+      unlockAudio();
+      window.removeEventListener(evt, firstAudioUnlock, true);
+    }, { capture: true, passive: true });
+  });
 
   function updateBgmMode(roomId) {
     if (!window.CronicasSound || typeof window.CronicasSound.setMode !== 'function') return;
@@ -1048,8 +1062,16 @@
   }
 
   if (volumeSlider) {
+    if (window.CronicasSound && typeof window.CronicasSound.getState === 'function') {
+      const st = window.CronicasSound.getState();
+      if (typeof st.volume === 'number') volumeSlider.value = String(Math.round(Math.min(1, st.volume) * 100));
+    }
     volumeSlider.addEventListener('input', () => {
+      unlockAudio();
       const v = Math.max(0, Math.min(1, Number(volumeSlider.value) / 100));
+      if (window.CronicasAudioEngine && typeof window.CronicasAudioEngine.setVolume === 'function') {
+        window.CronicasAudioEngine.setVolume(v);
+      }
       if (window.CronicasSound) window.CronicasSound.setVolume(v);
     });
   }
