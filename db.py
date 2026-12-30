@@ -75,7 +75,7 @@ def _compute_streaks(day_keys: set[str] | list[str], today_key: str | None = Non
     return current_streak, best_streak
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path("/tmp/infojc_data") if os.getenv("VERCEL") else BASE_DIR / "data"
 SQLITE_PATH = DATA_DIR / "local.db"
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 

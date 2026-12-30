@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/index.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "server.py",
+          "db.py",
+          "aprovados-publico.json",
+          "aprovados-enc.json",
+          "public/**"
+        ]
+      }
+    }
+  ],
+  "routes": [
+    { "src": "^/api/(.*)$", "dest": "api/index.py" },
+    { "src": "^/(?:quiz|infotermo|termo|arcade|cronicas|historia|admin)/?$", "dest": "api/index.py" },
+    { "src": "^/cronicas/.*$", "dest": "api/index.py" },
+    { "src": "^/(?:story-.*|cronicas\\.(?:js|css)|cronicas-fx\\.css)$", "dest": "api/index.py" },
+    { "src": "^/$", "dest": "api/index.py" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "api/index.py" }
+  ]
+}

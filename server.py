@@ -1614,7 +1614,11 @@ def arcade_page():
 BRT = timezone(timedelta(hours=-3))
 CRONICAS_RELEASE_AT = datetime(2027, 1, 2, 9, 0, 0, tzinfo=BRT)
 STORY_RELEASE_AT = CRONICAS_RELEASE_AT
-CRONICAS_FEEDBACK_LOG = BASE_DIR / "data" / "cronicas_beta_feedback.jsonl"
+CRONICAS_FEEDBACK_LOG = (
+    Path("/tmp/cronicas_beta_feedback.jsonl")
+    if os.getenv("VERCEL")
+    else BASE_DIR / "data" / "cronicas_beta_feedback.jsonl"
+)
 
 
 def get_cronicas_release_status() -> dict:
@@ -1769,9 +1773,14 @@ def post_cronicas_feedback(body: CronicasFeedbackRequest, request: Request):
     }
     if not entry["mensagem"]:
         raise HTTPException(status_code=400, detail="Mensagem de feedback vazia.")
-    CRONICAS_FEEDBACK_LOG.parent.mkdir(parents=True, exist_ok=True)
-    with CRONICAS_FEEDBACK_LOG.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    try:
+        CRONICAS_FEEDBACK_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with CRONICAS_FEEDBACK_LOG.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        fallback_log = Path("/tmp/cronicas_beta_feedback.jsonl")
+        with fallback_log.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return {"ok": True}
 
 
@@ -1802,7 +1811,7 @@ async def _gate_and_headers(request: Request, call_next):
         elif path.startswith(_STORY_ASSET_PREFIXES):
             from fastapi.responses import JSONResponse
             resp = JSONResponse(
-                {"detail": "Em breve — estreia em 01/02/2027 às 08h00 (horário de Brasília)."},
+                {"detail": "Em breve — estreia em 02/01/2027 às 09h00 (horário de Brasília)."},
                 status_code=403,
                 headers={"Cache-Control": "no-store"},
             )
