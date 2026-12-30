@@ -1191,13 +1191,8 @@
     );
     if (e.key === 'Escape') {
       const inspectEl = document.getElementById('item-inspect-overlay');
-      const fbEl = document.getElementById('feedback-overlay');
       if (inspectEl && !isHidden(inspectEl)) {
         setHidden(inspectEl, true);
-        return;
-      }
-      if (fbEl && !isHidden(fbEl)) {
-        setHidden(fbEl, true);
         return;
       }
       if (!isHidden(dossierOverlay)) {
@@ -1462,15 +1457,6 @@
   }
   const betaWelcomeOverlay = document.getElementById('beta-welcome-overlay');
   const btnBetaStart = document.getElementById('btn-beta-start');
-  const btnBetaFeedback = document.getElementById('btn-beta-feedback');
-  const feedbackOverlay = document.getElementById('feedback-overlay');
-  const feedbackCategory = document.getElementById('feedback-category');
-  const feedbackText = document.getElementById('feedback-text');
-  const feedbackContext = document.getElementById('feedback-context');
-  const feedbackStatus = document.getElementById('feedback-status');
-  const feedbackClose = document.getElementById('feedback-close');
-  const btnFeedbackSend = document.getElementById('btn-feedback-send');
-  const btnFeedbackWhatsapp = document.getElementById('btn-feedback-whatsapp');
 
   function buildShareText(chapterLabel) {
     const elapsed = formatDuration(Date.now() - (state.startedAt || Date.now()));
@@ -1666,46 +1652,6 @@
     });
   }
 
-  function openFeedbackModal() {
-    if (!feedbackOverlay) return;
-    const cap = state.room === 'campus' ? 'Prólogo' : (state.room === 'lab01' ? 'Cap. 1' : 'Cap. 2');
-    const dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-    if (feedbackContext) feedbackContext.textContent = `${cap} • ${state.room} • ${dev}`;
-    if (feedbackStatus) feedbackStatus.textContent = '';
-    setHidden(feedbackOverlay, false);
-  }
-  if (btnBetaFeedback) btnBetaFeedback.addEventListener('click', openFeedbackModal);
-  if (feedbackClose) feedbackClose.addEventListener('click', () => setHidden(feedbackOverlay, true));
-  if (btnFeedbackSend) {
-    btnFeedbackSend.addEventListener('click', async () => {
-      const dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-      const body = {
-        capitulo: state.room === 'campus' ? 0 : (state.room === 'lab01' ? 1 : 2),
-        sala_atual: state.room,
-        dispositivo: dev,
-        categoria: feedbackCategory ? feedbackCategory.value : 'Sugestão',
-        mensagem: feedbackText ? feedbackText.value.trim() : '',
-      };
-      try {
-        await fetch('/api/cronicas/feedback', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (feedbackStatus) feedbackStatus.textContent = '✓ Feedback enviado!';
-      } catch (_) {
-        if (feedbackStatus) feedbackStatus.textContent = 'Sem rede — use "Copiar resumo para WhatsApp".';
-      }
-    });
-  }
-  if (btnFeedbackWhatsapp) {
-    btnFeedbackWhatsapp.addEventListener('click', () => {
-      const txt = `[Beta Crônicas IFJC]\nSala: ${state.room}\nCategoria: ${feedbackCategory ? feedbackCategory.value : ''}\n${feedbackText ? feedbackText.value.trim() : ''}`;
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-      if (feedbackStatus) feedbackStatus.textContent = '✓ Resumo copiado para WhatsApp!';
-    });
-  }
-
   if (btnBetaStart) {
     btnBetaStart.addEventListener('click', () => {
       state.betaWelcomeSeen = true;
@@ -1837,12 +1783,6 @@
       btn.addEventListener('click', () => jumpToChapter(btn.getAttribute('data-jump-chapter')));
     });
   }
-
-  window.CronicasFeedbackContext = function () {
-    const ch = currentChapterIdFromRoom(state.room);
-    const label = ch === 'ch0' ? 'Prólogo' : (ch === 'ch1' ? 'Cap. 1' : 'Cap. 2');
-    return { sala: `${label} / ${state.room}` };
-  };
 
   // ── Preloader (Assets + Fontes + Sync Neon PostgreSQL) ──
   const loadingOverlay = document.getElementById('game-loading-overlay');
