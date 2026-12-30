@@ -11,7 +11,6 @@ const adminCache = {
   termo_scores: [],
   arcade_scores: [],
   story_players: [],
-  feedback: [],
   cronicas_status: null,
   profileFilter: 'all',
 };
@@ -75,7 +74,6 @@ function renderOverviewKpis() {
     { label: 'Crônicas', val: adminCache.story_players.length, sub: 'Jogadores no banco' },
     { label: 'FAQ', val: adminCache.faq.length, sub: 'Perguntas ativas' },
     { label: 'Comissão', val: adminCache.commission.length, sub: 'Integrantes' },
-    { label: 'Feedbacks', val: adminCache.feedback.length, sub: 'Mensagens recebidas' },
   ];
   grid.innerHTML = cards
     .map(
@@ -194,29 +192,6 @@ function renderGameModeration() {
   }
 }
 
-function renderFeedbackList() {
-  const count = document.getElementById('feedback-count');
-  const box = document.getElementById('admin-feedback-list');
-  if (count) count.textContent = String(adminCache.feedback.length);
-  if (!box) return;
-  box.innerHTML = adminCache.feedback.length
-    ? adminCache.feedback
-        .map(
-          (f) => `
-        <div class="admin-row">
-          <div class="admin-row-info">
-            <strong>${esc(f.autor || 'Anônimo')}</strong>
-            <span class="admin-badge-warn">${esc(f.tipo || 'geral')}</span>
-            <span class="mono-mini">${esc(f.pagina_origem || '')}</span>
-            <p class="muted-small" style="margin-top:4px;color:#fff;">${esc(f.mensagem)}</p>
-          </div>
-        </div>
-      `
-        )
-        .join('')
-    : '<p class="muted-small">Nenhum feedback recebido ainda.</p>';
-}
-
 async function loadDashboard() {
   const data = await api('/api/admin/dashboard');
 
@@ -232,7 +207,6 @@ async function loadDashboard() {
   adminCache.termo_scores = data.termo_scores || [];
   adminCache.arcade_scores = data.arcade_scores || [];
   adminCache.story_players = data.story_players || [];
-  adminCache.feedback = data.feedback || [];
   adminCache.cronicas_status = data.cronicas_status || null;
 
   renderOverviewKpis();
@@ -241,7 +215,6 @@ async function loadDashboard() {
   renderAdminStudents(adminCache.students);
   renderAdminCommission(adminCache.commission);
   renderGameModeration();
-  renderFeedbackList();
 }
 
 function renderAdminFaq(items) {

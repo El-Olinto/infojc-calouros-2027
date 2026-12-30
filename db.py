@@ -2257,50 +2257,6 @@ def export_admin_backup() -> dict[str, Any]:
     return get_cronicas_progress(key) or {}
 
 
-def save_portal_feedback(
-    tipo: str,
-    autor: str,
-    mensagem: str,
-    pagina_origem: str,
-    capitulo_ou_sala: str,
-    dispositivo: str,
-) -> int:
-    conn = get_conn()
-    try:
-        cur = conn.cursor()
-        sql = (
-            "INSERT INTO portal_feedback "
-            "(tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo) "
-            f"VALUES ({_ph(6)})"
-        )
-        if USE_POSTGRES:
-            cur.execute(sql + " RETURNING id", (tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo))
-            new_id = int(cur.fetchone()[0])
-        else:
-            cur.execute(sql, (tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo))
-            new_id = int(cur.lastrowid or 0)
-        conn.commit()
-        return new_id
-    finally:
-        conn.close()
-
-
-def list_portal_feedback(limit: int = 200) -> list[dict[str, Any]]:
-    conn = get_conn()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            "SELECT id, tipo, autor, mensagem, pagina_origem, capitulo_ou_sala, dispositivo, created_at "
-            f"FROM portal_feedback ORDER BY id DESC LIMIT {int(limit)}"
-        )
-        rows = _fetch_all(cur)
-        for r in rows:
-            r["created_at"] = str(r.get("created_at") or "")
-        return rows
-    finally:
-        conn.close()
-
-
 def get_weekly_missions(device_id: str, week_key: str) -> dict[str, Any] | None:
     conn = get_conn()
     try:

@@ -784,7 +784,6 @@ def admin_dashboard(_user: str = Depends(require_admin)):
         "termo_scores": db.admin_list_termo_scores(),
         "arcade_scores": db.admin_list_arcade_scores(),
         "story_players": db.admin_list_story_players(),
-        "feedback": db.list_portal_feedback(),
         "cronicas_status": get_cronicas_release_status(),
     }
 
@@ -1679,11 +1678,6 @@ def arcade_page():
 BRT = timezone(timedelta(hours=-3))
 CRONICAS_RELEASE_AT = datetime(2027, 1, 2, 9, 0, 0, tzinfo=BRT)
 STORY_RELEASE_AT = CRONICAS_RELEASE_AT
-CRONICAS_FEEDBACK_LOG = (
-    Path("/tmp/cronicas_beta_feedback.jsonl")
-    if os.getenv("VERCEL")
-    else BASE_DIR / "data" / "cronicas_beta_feedback.jsonl"
-)
 
 
 def get_cronicas_release_status() -> dict:
@@ -1805,14 +1799,6 @@ class CronicasProgressRequest(BaseModel):
     player_id: str = Field(default="", max_length=128)
 
 
-class CronicasFeedbackRequest(BaseModel):
-    capitulo: int | str = Field(default=0)
-    sala_atual: str = Field(default="", max_length=120)
-    dispositivo: str = Field(default="", max_length=200)
-    categoria: str = Field(default="geral", max_length=60)
-    mensagem: str = Field(..., min_length=1, max_length=2000)
-
-
 @app.get("/api/cronicas/progress")
 def get_cronicas_progress_endpoint(request: Request, player_id: str = ""):
     require_cronicas_unlocked(request)
@@ -1830,33 +1816,6 @@ def save_cronicas_progress_endpoint(body: CronicasProgressRequest, request: Requ
     return {"ok": True, "progress": saved}
 
 
-@app.post("/api/cronicas/feedback")
-def post_cronicas_feedback(body: CronicasFeedbackRequest, request: Request):
-    entry = {
-        "timestamp_brt": datetime.now(BRT).isoformat(),
-        "capitulo": body.capitulo,
-        "sala_atual": str(body.sala_atual or "").strip()[:120],
-        "dispositivo": str(body.dispositivo or "").strip()[:200],
-        "categoria": str(body.categoria or "geral").strip()[:60],
-        "mensagem": str(body.mensagem or "").strip()[:2000],
-    }
-    if not entry["mensagem"]:
-        raise HTTPException(status_code=400, detail="Mensagem de feedback vazia.")
-    try:
-        CRONICAS_FEEDBACK_LOG.parent.mkdir(parents=True, exist_ok=True)
-        with CRONICAS_FEEDBACK_LOG.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except OSError:
-        fallback_log = Path("/tmp/cronicas_beta_feedback.jsonl")
-        with fallback_log.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    return {"ok": True}
-
-
-# ───────────────────────── Feedback (Neon/Postgres + e-mail) ─────────────────────────
-FEEDBACK_TO = os.getenv("FEEDBACK_TO", "fabricioguilherme445@gmail.com").strip() or "fabricioguilherme445@gmail.com"
-FEEDBACK_TIPOS = ("Sugestão de Melhoria", "Reportar Bug", "Elogio / Ideia", "Dúvida")
-_FEEDBACK_RATE: dict = {}
 _DB_READY = False
 
 
@@ -1867,115 +1826,6 @@ def _ensure_db() -> None:
         return
     db.init_db()
     _DB_READY = True
-
-
-class PortalFeedbackRequest(BaseModel):
-    tipo: str = Field(default="Sugestão de Melhoria", max_length=60)
-    autor: str = Field(default="", max_length=60)
-    mensagem: str = Field(..., min_length=1, max_length=800)
-    pagina_origem: str = Field(default="", max_length=200)
-    capitulo_ou_sala: str = Field(default="", max_length=120)
-    dispositivo: str = Field(default="", max_length=200)
-
-
-def _send_feedback_email(subject: str, body: str) -> str:
-    """Returns 'sent', 'skipped' (no provider configured) or 'failed'."""
-    import smtplib
-    import urllib.request
-    from email.message import EmailMessage
-
-    resend_key = os.getenv("RESEND_API_KEY", "").strip()
-    if resend_key:
-        try:
-            payload = json.dumps(
-                {
-                    "from": os.getenv("RESEND_FROM", "INFOJC <onboarding@resend.dev>"),
-                    "to": [FEEDBACK_TO],
-                    "subject": subject,
-                    "text": body,
-                }
-            ).encode("utf-8")
-            req = urllib.request.Request(
-                "https://api.resend.com/emails",
-                data=payload,
-                headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=8) as r:
-                return "sent" if 200 <= r.status < 300 else "failed"
-        except Exception:
-            return "failed"
-
-    host = os.getenv("SMTP_HOST", "").strip()
-    if host:
-        try:
-            port = int(os.getenv("SMTP_PORT", "587") or 587)
-            user = os.getenv("SMTP_USER", "").strip()
-            pwd = os.getenv("SMTP_PASS", "") or os.getenv("SMTP_PASSWORD", "")
-            msg = EmailMessage()
-            msg["Subject"] = subject
-            msg["From"] = os.getenv("SMTP_FROM", user or FEEDBACK_TO)
-            msg["To"] = FEEDBACK_TO
-            msg.set_content(body)
-            if port == 465:
-                with smtplib.SMTP_SSL(host, port, timeout=8) as s:
-                    if user:
-                        s.login(user, pwd)
-                    s.send_message(msg)
-            else:
-                with smtplib.SMTP(host, port, timeout=8) as s:
-                    s.starttls()
-                    if user:
-                        s.login(user, pwd)
-                    s.send_message(msg)
-            return "sent"
-        except Exception:
-            return "failed"
-    return "skipped"
-
-
-def _clean_line(text: str, limit: int) -> str:
-    return " ".join(str(text or "").split())[:limit]
-
-
-@app.post("/api/feedback")
-def post_portal_feedback(body: PortalFeedbackRequest, request: Request):
-    ip = _client_ip(request)
-    now = time.time()
-    hits = [t for t in _FEEDBACK_RATE.get(ip, []) if now - t < 60]
-    if len(hits) >= 5:
-        raise HTTPException(status_code=429, detail="Muitos envios seguidos. Aguarde um minuto e tente de novo.")
-    hits.append(now)
-    _FEEDBACK_RATE[ip] = hits
-
-    mensagem = str(body.mensagem or "").strip()[:800]
-    if not mensagem:
-        raise HTTPException(status_code=400, detail="Escreva uma mensagem antes de enviar.")
-    tipo = body.tipo if body.tipo in FEEDBACK_TIPOS else FEEDBACK_TIPOS[0]
-    autor = _clean_line(body.autor, 60)
-    pagina = _clean_line(body.pagina_origem, 200) or "/"
-    sala = _clean_line(body.capitulo_ou_sala, 120)
-    disp = _clean_line(body.dispositivo, 200)
-
-    try:
-        _ensure_db()
-        fid = db.save_portal_feedback(tipo, autor, mensagem, pagina, sala, disp)
-    except Exception:
-        raise HTTPException(status_code=503, detail="Não foi possível salvar agora. Use \"Abrir Rascunho no E-mail\".")
-
-    subject = f"[INFOJC Feedback] {tipo} — {pagina}"
-    email_body = (
-        f"Tipo: {tipo}\nAutor: {autor or '(anônimo)'}\nPágina: {pagina}\n"
-        f"Capítulo/Sala: {sala or '-'}\nDispositivo: {disp or '-'}\nID: {fid}\n\n{mensagem}\n"
-    )
-    email_status = _send_feedback_email(subject, email_body)
-    return {"ok": True, "id": fid, "email": email_status}
-
-
-@app.get("/api/admin/feedback")
-def admin_list_feedback(_user: str = Depends(require_admin)):
-    _ensure_db()
-    return {"items": db.list_portal_feedback()}
 
 
 # ───────────────────────── Missões semanais (sync por dispositivo) ─────────────────────────

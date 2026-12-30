@@ -165,7 +165,7 @@
         <button type="button" class="admin-tab-btn" data-admin-tab="profiles">Mural da Turma</button>
         <button type="button" class="admin-tab-btn" data-admin-tab="students">Aprovados</button>
         <button type="button" class="admin-tab-btn" data-admin-tab="faq_comm">FAQ &amp; Comissão</button>
-        <button type="button" class="admin-tab-btn" data-admin-tab="feedback_sys">Feedbacks &amp; Backup</button>
+        <button type="button" class="admin-tab-btn" data-admin-tab="feedback_sys">Backup</button>
       </div>
 
       <!-- TAB 1: VISÃO GERAL -->
@@ -179,7 +179,7 @@
             <button type="button" class="btn btn-gold btn-sm" data-jump-tab="games">Moderar Rankings (Termo / Arcade / Crônicas)</button>
             <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="profiles">Moderar Mural da Turma</button>
             <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="settings">Editar Textos e Links</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="feedback_sys">Ver Feedbacks &amp; Backup</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-jump-tab="feedback_sys">Baixar Backup JSON</button>
           </div>
         </div>
       </div>
@@ -361,7 +361,7 @@
         </div>
       </div>
 
-      <!-- TAB 7: FEEDBACKS & BACKUP -->
+      <!-- TAB 7: BACKUP -->
       <div class="admin-tab-panel" id="tab-feedback_sys">
         <div class="admin-card">
           <div class="admin-card-head">
@@ -369,11 +369,6 @@
             <a href="/api/admin/backup" class="btn btn-gold btn-sm" download>⬇ Baixar Backup Completo (JSON)</a>
           </div>
           <p class="muted-small" style="margin:0;">Exporta configurações, FAQ, lista de aprovados, comissão e perfis do mural.</p>
-        </div>
-
-        <div class="admin-card">
-          <h2>Feedbacks Enviados pelo Portal (<span id="feedback-count">0</span>)</h2>
-          <div class="admin-list" id="admin-feedback-list"></div>
         </div>
       </div>
     </section>
