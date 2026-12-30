@@ -1872,7 +1872,7 @@ class SessionClearBody(BaseModel):
 
 
 @app.post("/api/session/clear")
-def clear_user_session(body: SessionClearBody, response: Response):
+def clear_user_session(body: SessionClearBody, request: Request, response: Response):
     scopes = [str(s).strip().lower() for s in (body.scopes or []) if str(s).strip()]
     deleted = {"cronicas": 0, "termo": 0, "arcade": 0, "site": 0}
     try:
@@ -1885,9 +1885,66 @@ def clear_user_session(body: SessionClearBody, response: Response):
         )
     except Exception:
         pass
+    is_https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
     if "cronicas" in scopes or "site" in scopes:
-        response.delete_cookie("story_preview", path="/")
+        response.delete_cookie(
+            "story_preview",
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=is_https,
+        )
+    if "site" in scopes:
+        response.delete_cookie(
+            "infojc_consent",
+            path="/",
+            samesite="lax",
+            secure=is_https,
+        )
     return {"ok": True, "deleted": deleted}
+
+
+class CookieConsentBody(BaseModel):
+    essential: bool = True
+    preferences: bool = True
+    games: bool = True
+
+
+@app.get("/api/consent")
+def get_cookie_consent(request: Request):
+    raw = request.cookies.get("infojc_consent", "")
+    if not raw:
+        return {"decided": False, "essential": True, "preferences": True, "games": True}
+    try:
+        data = json.loads(raw)
+        return {
+            "decided": True,
+            "essential": True,
+            "preferences": bool(data.get("preferences", True)),
+            "games": bool(data.get("games", True)),
+        }
+    except Exception:
+        return {"decided": False, "essential": True, "preferences": True, "games": True}
+
+
+@app.post("/api/consent")
+def set_cookie_consent(body: CookieConsentBody, request: Request, response: Response):
+    payload = {
+        "essential": True,
+        "preferences": bool(body.preferences),
+        "games": bool(body.games),
+    }
+    is_https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    response.set_cookie(
+        "infojc_consent",
+        json.dumps(payload, separators=(",", ":")),
+        max_age=60 * 60 * 24 * 180,
+        httponly=False,
+        samesite="lax",
+        secure=is_https,
+        path="/",
+    )
+    return {"ok": True, "decided": True, **payload}
 
 @app.middleware("http")
 async def _gate_and_headers(request: Request, call_next):

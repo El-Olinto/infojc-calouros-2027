@@ -105,6 +105,7 @@
         ls.removeItem('infojc_story_preview');
         ls.removeItem('infojc_story_preview_exp');
         ls.removeItem('infojc_story_released_v1');
+        ls.removeItem('infojc_cookie_consent_v1');
         var missionKeys = [];
         for (var m = 0; m < ls.length; m++) {
           var mk = ls.key(m);
