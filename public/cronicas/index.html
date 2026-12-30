@@ -9,10 +9,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="cronicas8bit.css" />
+  <link rel="stylesheet" href="cronicas8bit.css?v=202702" />
   <link rel="stylesheet" href="/portal-extras.css?v=202701" />
 </head>
 <body>
+  <!-- Tela de Carregamento (aguarda assets, fontes e sync com Neon/Vercel) -->
+  <div id="game-loading-overlay" class="game-loading-overlay" role="status" aria-live="polite" aria-label="Carregando Crônicas do IFJC">
+    <div class="game-loading-card">
+      <img src="/assets/logo-info.svg" alt="INFOJC" class="game-loading-logo" />
+      <strong class="game-loading-title">CRÔNICAS DO IFJC</strong>
+      <span class="game-loading-sub">Protocolo Espelho • Preparando campus...</span>
+      <div class="game-loading-bar-track" aria-hidden="true">
+        <div id="game-loading-bar" class="game-loading-bar-fill" style="width: 6%"></div>
+      </div>
+      <div class="game-loading-meta">
+        <span id="game-loading-text">Iniciando sistemas...</span>
+        <span id="game-loading-pct">6%</span>
+      </div>
+      <button id="game-loading-skip" type="button" class="pixel-btn game-loading-skip" hidden>
+        Continuar mesmo assim →
+      </button>
+    </div>
+  </div>
+
   <div id="game-shell" class="game-shell">
     <!-- Portal Header INFOJC 2027.1 -->
     <header class="portal-bar">
@@ -532,7 +551,7 @@
   <script type="module" src="survival-quiz-data.js"></script>
   <script type="module" src="easter-eggs-data.js"></script>
   <script src="audio-engine.js"></script>
-  <script type="module" src="cronicas8bit.js"></script>
+  <script type="module" src="cronicas8bit.js?v=202702"></script>
   <script src="/weekly-missions.js?v=202701" defer></script>
   <script src="/feedback.js?v=202701" defer></script>
 </body>

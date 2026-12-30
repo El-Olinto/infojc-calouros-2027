@@ -61,6 +61,105 @@ html, body {
   user-select: none;
 }
 
+/* ── Tela de Carregamento (Assets + Fontes + Neon PostgreSQL) ── */
+.game-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: var(--grid-blue-dark);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 50% 25%, #1d4ed8 0%, var(--grid-blue-deep) 55%, var(--grid-blue-dark) 100%);
+  background-size: 38px 38px, 38px 38px, 100% 100%;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.game-loading-overlay.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.game-loading-card {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px;
+  background: rgba(7, 23, 56, 0.92);
+  border: 2px solid rgba(230, 182, 65, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.game-loading-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  animation: crLoadingPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes crLoadingPulse {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.game-loading-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: var(--gold-light);
+}
+
+.game-loading-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-light);
+}
+
+.game-loading-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.game-loading-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e6b641, #f8d872, #34d399);
+  border-radius: inherit;
+  transition: width 0.25s ease;
+}
+
+.game-loading-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-light);
+}
+
+.game-loading-skip {
+  margin-top: 6px;
+  font-size: 11px;
+  padding: 6px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-loading-logo { animation: none; }
+  .game-loading-bar-fill, .game-loading-overlay { transition: none; }
+}
+
 /* Blueprint Technical Grid Shell */
 .game-shell {
   width: 100%;

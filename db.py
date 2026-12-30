@@ -1673,7 +1673,21 @@ def get_story_progress(player_name: str) -> dict[str, Any] | None:
         conn.close()
 
 
-def get_story_leaderboard(limit: int = 15) -> list[dict[str, Any]]:
+def _parse_row_ts_utc(raw: Any):
+    from datetime import datetime, timezone
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00").replace(" ", "T", 1))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def get_story_leaderboard(limit: int = 15, min_updated_at=None) -> list[dict[str, Any]]:
     max_rows = max(1, min(100, int(limit)))
 
     conn = get_conn()
@@ -1688,6 +1702,16 @@ def get_story_leaderboard(limit: int = 15) -> list[dict[str, Any]]:
         rows = [_format_story_progress(r) for r in _fetch_all(cur)]
     finally:
         conn.close()
+
+    if min_updated_at is not None:
+        from datetime import timezone
+        cutoff = min_updated_at.astimezone(timezone.utc)
+        filtered = []
+        for r in rows:
+            ts = _parse_row_ts_utc(r.get("updated_at"))
+            if ts is not None and ts >= cutoff:
+                filtered.append(r)
+        rows = filtered
 
     rows.sort(
         key=lambda r: (

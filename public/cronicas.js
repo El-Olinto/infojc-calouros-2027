@@ -26,7 +26,8 @@
   const TOTAL_CHAPTERS = 5;
   const TOTAL_ENIGMAS = 8;
   const TOTAL_EGGS = 5;
-  const MAX_XP_GOAL = 2000;
+  const TOTAL_SAGA_PHASES = 6; // Prólogo (ch0) + Capítulos 1 a 5
+  const XP_PER_LEVEL = 500;
   const TYPEWRITER_MS = 22;
 
   function getPreviewKey() {
@@ -69,14 +70,40 @@
     return Math.max(Number(raw.xp) || 0, calc);
   }
 
+  const ITEM_TO_CODEX_ARTIFACT = {
+    cracha_lab: 'chave_lab01',
+    bilhete_cifra: 'fita_dourada',
+    chave_armario: 'xicara_obsidiana',
+    cabo_rede: 'antena_turma',
+    cartao_hex: 'prisma_logico',
+    egg_infojc_cafe: 'xicara_obsidiana',
+    egg_infojc_css: 'pincel_neon',
+    ch0_porta_corredor: 'bussola_livre',
+    ch1_reles_logicos: 'xadrez_real',
+    ch2_matriz_subpixel: 'regua_prata',
+    ch2_assinatura_espelho: 'reliquia_pythos',
+  };
+
   let liveEggsCount = 0;
   function merge8BitProgressIntoState(raw) {
     if (!raw || typeof raw !== 'object') return false;
     let changed = false;
+    const validArtifactIds = new Set(getArtifactsList().map((a) => a.id));
+    const mapArtifact = (rawId) => {
+      if (!rawId) return null;
+      if (validArtifactIds.has(rawId)) return rawId;
+      return ITEM_TO_CODEX_ARTIFACT[rawId] || null;
+    };
+
     const enigmas = Array.isArray(raw.enigmas_resolvidos) ? raw.enigmas_resolvidos : [];
     enigmas.forEach((id) => {
       if (id && !state.enigmasSolved.includes(id)) {
         state.enigmasSolved.push(id);
+        changed = true;
+      }
+      const artId = mapArtifact(id);
+      if (artId && !state.artifacts.includes(artId)) {
+        state.artifacts.push(artId);
         changed = true;
       }
     });
@@ -90,12 +117,21 @@
     const inv = Array.isArray(raw.inventory) ? raw.inventory : [];
     inv.forEach((it) => {
       const aid = typeof it === 'string' ? it : (it && it.id);
-      if (aid && !state.artifacts.includes(aid)) {
-        state.artifacts.push(aid);
+      const mapped = mapArtifact(aid);
+      if (mapped && !state.artifacts.includes(mapped)) {
+        state.artifacts.push(mapped);
         changed = true;
       }
     });
     const eggs = Array.isArray(raw.easterEggs) ? raw.easterEggs : [];
+    eggs.forEach((eg) => {
+      const eid = typeof eg === 'string' ? eg : (eg && eg.id);
+      const mapped = mapArtifact(eid);
+      if (mapped && !state.artifacts.includes(mapped)) {
+        state.artifacts.push(mapped);
+        changed = true;
+      }
+    });
     if (eggs.length !== liveEggsCount) {
       liveEggsCount = eggs.length;
       changed = true;
@@ -119,12 +155,21 @@
       state.chaptersCompleted.push('ch2');
       changed = true;
     }
+    // Remove quaisquer IDs legados crus não mapeados no Codex para manter contador == cards acesos
+    if (validArtifactIds.size > 0) {
+      const cleaned = state.artifacts.filter((id) => validArtifactIds.has(id));
+      if (cleaned.length !== state.artifacts.length) {
+        state.artifacts = cleaned;
+        changed = true;
+      }
+    }
     const newXp = compute8BitXp(raw);
     if (newXp > state.xp) {
       state.xp = newXp;
       changed = true;
     }
     if (changed) {
+      checkAchievements('sync_8bit');
       saveLocalState();
     }
     return changed;
@@ -259,8 +304,11 @@
     },
 
     statXp: $('stat-xp'),
+    statLevelLabel: $('stat-level-label'),
     statXpLabel: $('stat-xp-label'),
     statXpFill: $('stat-xp-fill'),
+    statSagaLabel: $('stat-saga-label'),
+    statSagaFill: $('stat-saga-fill'),
     statArtifacts: $('stat-artifacts'),
     statEnigmas: $('stat-enigmas'),
     statEggs: $('stat-eggs'),
@@ -1213,17 +1261,23 @@
 
   // --- HUD & Stats ---
   function updateStats() {
-    const mainChaptersDone = state.chaptersCompleted.filter((id) => id !== 'ch0').length;
+    const sagaIds = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'];
+    const donePhases = sagaIds.filter((id) => state.chaptersCompleted.includes(id) || (id === 'ch0' && state.tutorialDone)).length;
+    const sagaPct = Math.min(100, Math.round((donePhases / TOTAL_SAGA_PHASES) * 100));
+    const level = Math.floor(state.xp / XP_PER_LEVEL) + 1;
+    const xpInLevel = state.xp % XP_PER_LEVEL;
+    const xpPct = Math.min(100, Math.round((xpInLevel / XP_PER_LEVEL) * 100));
+
     if (dom.statXp) dom.statXp.textContent = String(state.xp);
-    if (dom.statXpLabel) dom.statXpLabel.textContent = `${state.xp} / ${MAX_XP_GOAL} XP`;
-    if (dom.statXpFill) {
-      const pct = Math.min(100, Math.round((state.xp / MAX_XP_GOAL) * 100));
-      dom.statXpFill.style.width = `${pct}%`;
-    }
+    if (dom.statSagaLabel) dom.statSagaLabel.textContent = `${donePhases}/${TOTAL_SAGA_PHASES} fases • ${sagaPct}%`;
+    if (dom.statSagaFill) dom.statSagaFill.style.width = `${sagaPct}%`;
+    if (dom.statLevelLabel) dom.statLevelLabel.textContent = `NÍVEL ${level} • XP`;
+    if (dom.statXpLabel) dom.statXpLabel.textContent = `${xpInLevel} / ${XP_PER_LEVEL} XP (total: ${state.xp})`;
+    if (dom.statXpFill) dom.statXpFill.style.width = `${xpPct}%`;
     if (dom.statArtifacts) dom.statArtifacts.textContent = `${state.artifacts.length}/${TOTAL_ARTIFACTS}`;
     if (dom.statEnigmas) dom.statEnigmas.textContent = `${state.enigmasSolved.length}/${TOTAL_ENIGMAS}`;
     if (dom.statEggs) dom.statEggs.textContent = `${liveEggsCount}/${TOTAL_EGGS}`;
-    if (dom.statChapters) dom.statChapters.textContent = `${mainChaptersDone}/${TOTAL_CHAPTERS}`;
+    if (dom.statChapters) dom.statChapters.textContent = `${donePhases}/${TOTAL_SAGA_PHASES}`;
     if (dom.dossierCountBadge) dom.dossierCountBadge.textContent = String(state.clues.length);
     if (dom.btnHeroStart) {
       const action = getHeroAction();
@@ -1868,13 +1922,40 @@
       { id: 'legend_ifjc', icon: '🏆', title: 'Lenda 2027.1', desc: 'Entre no Top 3 do Ranking da Turma.' },
     ];
     const items = list.length ? list : fallback;
+    const unlockedCount = items.filter((a) => state.achievements.includes(a.id)).length;
+    const achPct = items.length ? Math.round((unlockedCount / items.length) * 100) : 0;
+
+    let summaryEl = document.getElementById('ach-summary-bar');
+    if (!summaryEl && dom.achievementsGrid.parentNode) {
+      summaryEl = document.createElement('div');
+      summaryEl.id = 'ach-summary-bar';
+      summaryEl.className = 'ach-summary-bar';
+      dom.achievementsGrid.parentNode.insertBefore(summaryEl, dom.achievementsGrid);
+    }
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="ach-summary-head">
+          <strong>🏅 ${unlockedCount}/${items.length} conquistas desbloqueadas</strong>
+          <span>${achPct}%</span>
+        </div>
+        <div class="wm-bar"><span style="width:${achPct}%"></span></div>
+      `;
+    }
+
     dom.achievementsGrid.innerHTML = items
       .map((a) => {
         const unlocked = state.achievements.includes(a.id);
+        const xpVal = Number(a.xp) || 50;
         return `
-          <article class="ach-card ${unlocked ? 'is-unlocked' : 'is-locked'}">
-            <span class="ach-icon" aria-hidden="true">${unlocked ? escapeHtml(a.icon || '🏅') : '🔒'}</span>
-            <div>
+          <article class="ach-card achievement-card ${unlocked ? 'is-unlocked' : 'is-locked'}">
+            <div class="ach-icon-wrap" aria-hidden="true">
+              <span class="ach-icon">${unlocked ? escapeHtml(a.icon || '🏅') : '🔒'}</span>
+            </div>
+            <div class="ach-body">
+              <div class="ach-top-row">
+                <span class="ach-status-pill ${unlocked ? 'is-open' : 'is-closed'}">${unlocked ? 'DESBLOQUEADA' : 'BLOQUEADA'}</span>
+                <span class="ach-xp-pill">+${xpVal} XP</span>
+              </div>
               <h4>${escapeHtml(a.title || a.name || a.id)}</h4>
               <p>${escapeHtml(a.desc || a.description || '')}</p>
             </div>
@@ -1907,7 +1988,9 @@
         ? data.entries
         : [];
       if (!rows.length) {
-        dom.storyRankList.innerHTML = '<li class="rank-empty">Nenhum explorador no ranking ainda. Seja o primeiro!</li>';
+        dom.storyRankList.innerHTML = data.ranking_locked
+          ? '<li class="rank-empty">🔒 Ranking oficial zerado! Abre na estreia em <strong>02/01/2027 às 09h00 (BRT)</strong> — testes antecipados não entram no placar.</li>'
+          : '<li class="rank-empty">Nenhum explorador no ranking ainda. Seja o primeiro!</li>';
         return;
       }
       const medals = ['🥇', '🥈', '🥉'];

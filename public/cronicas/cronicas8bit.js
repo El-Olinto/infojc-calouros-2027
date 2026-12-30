@@ -1834,10 +1834,107 @@
     return { sala: `${label} / ${state.room}` };
   };
 
+  // ── Preloader (Assets + Fontes + Sync Neon PostgreSQL) ──
+  const loadingOverlay = document.getElementById('game-loading-overlay');
+  const loadingBar = document.getElementById('game-loading-bar');
+  const loadingText = document.getElementById('game-loading-text');
+  const loadingPct = document.getElementById('game-loading-pct');
+  const loadingSkipBtn = document.getElementById('game-loading-skip');
+
+  const PRELOAD_ASSETS = [
+    '/assets/logo-info.svg',
+    'assets/pythos-snake.png',
+    'assets/avatars/cafe_e_foco_anim.gif',
+    'assets/avatars/comunicador_anim.gif',
+    'assets/avatars/criativo_madrugada_anim.gif',
+    'assets/avatars/curioso_sem_freio_anim.gif',
+    'assets/avatars/diplomata_anim.gif',
+    'assets/avatars/espirito_livre_anim.gif',
+    'assets/avatars/estrategista_anim.gif',
+    'assets/avatars/guardiao_empatico_anim.gif',
+    'assets/avatars/mente_analitica_anim.gif',
+    'assets/avatars/perfeccionista_anim.gif',
+    'assets/avatars/pythos_anim.gif',
+    'assets/avatars/resolvedor_bo_anim.gif',
+    'assets/avatars/visionario_anim.gif',
+  ];
+
+  function setLoadingProgress(pct, label) {
+    const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+    if (loadingBar) loadingBar.style.width = `${safePct}%`;
+    if (loadingPct) loadingPct.textContent = `${safePct}%`;
+    if (loadingText && label) loadingText.textContent = label;
+  }
+
+  function preloadImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const done = () => resolve(src);
+      img.onload = done;
+      img.onerror = done;
+      img.src = src;
+    });
+  }
+
+  function hideLoadingOverlay() {
+    if (!loadingOverlay || loadingOverlay.classList.contains('is-done')) return;
+    setLoadingProgress(100, 'Tudo pronto!');
+    setTimeout(() => {
+      loadingOverlay.classList.add('is-done');
+      setTimeout(() => {
+        if (loadingOverlay) loadingOverlay.hidden = true;
+      }, 380);
+    }, 180);
+  }
+
+  async function waitForAllResources() {
+    const totalSteps = PRELOAD_ASSETS.length + 2; // +1 banco/progresso, +1 fontes
+    let completed = 0;
+    const bump = (label) => {
+      completed += 1;
+      setLoadingProgress((completed / totalSteps) * 100, label);
+    };
+
+    const skipTimer = setTimeout(() => {
+      if (loadingSkipBtn) loadingSkipBtn.hidden = false;
+      if (loadingText) loadingText.textContent = 'Conexão lenta — você pode continuar.';
+    }, 6500);
+
+    const raceWithTimeout = (promise, ms) =>
+      Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
+
+    const loadDbTask = loadProgress()
+      .catch(() => {})
+      .then(() => bump('Progresso sincronizado'));
+
+    const loadFontsTask = (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve())
+      .catch(() => {})
+      .then(() => bump('Fontes carregadas'));
+
+    const loadAssetsTask = Promise.all(
+      PRELOAD_ASSETS.map((src) =>
+        preloadImage(src).then(() => bump('Carregando sprites e cenários...'))
+      )
+    );
+
+    const releaseEarly = new Promise((resolve) => {
+      if (loadingSkipBtn) {
+        loadingSkipBtn.addEventListener('click', resolve, { once: true });
+      }
+    });
+
+    await Promise.race([
+      Promise.all([loadDbTask, loadFontsTask, loadAssetsTask]),
+      raceWithTimeout(releaseEarly, 9500),
+    ]);
+    clearTimeout(skipTimer);
+  }
+
   async function init() {
+    setLoadingProgress(6, 'Sincronizando com o servidor...');
     getPreviewKey();
     injectTrapsIntoRooms();
-    await loadProgress();
+    await waitForAllResources();
     const params = new URLSearchParams(window.location.search);
     const requestedCh = params.get('chapter');
     if (requestedCh === 'ch0') {
@@ -1868,6 +1965,7 @@
     } else {
       setHidden(charOverlay, true);
     }
+    hideLoadingOverlay();
     requestAnimationFrame(loop);
   }
 

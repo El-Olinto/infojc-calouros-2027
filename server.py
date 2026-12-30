@@ -1511,6 +1511,15 @@ def games_story_progress(player_name: str = ""):
 
 @app.post("/api/games/story/save")
 def games_story_save(body: StoryProgressSaveRequest):
+    if not _story_released():
+        return {
+            "ok": True,
+            "progress": None,
+            "leaderboard": [],
+            "ranking_locked": True,
+            "release_at": STORY_RELEASE_AT.isoformat(),
+        }
+
     player_name = _sanitize_player_name(body.player_name)
     if len(player_name) < 2:
         raise HTTPException(
@@ -1581,13 +1590,23 @@ def games_story_save(body: StoryProgressSaveRequest):
     return {
         "ok": True,
         "progress": saved,
-        "leaderboard": db.get_story_leaderboard(15),
+        "leaderboard": db.get_story_leaderboard(15, min_updated_at=STORY_RELEASE_AT),
     }
 
 
 @app.get("/api/games/story/leaderboard")
 def games_story_leaderboard():
-    return {"ok": True, "leaderboard": db.get_story_leaderboard(15)}
+    if not _story_released():
+        return {
+            "ok": True,
+            "leaderboard": [],
+            "ranking_locked": True,
+            "release_at": STORY_RELEASE_AT.isoformat(),
+        }
+    return {
+        "ok": True,
+        "leaderboard": db.get_story_leaderboard(15, min_updated_at=STORY_RELEASE_AT),
+    }
 
 
 # --- Static & Page Routes ---

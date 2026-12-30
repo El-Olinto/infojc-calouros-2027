@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Kaushan+Script&family=Poppins:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=202710" />
   <link rel="stylesheet" href="/seasonal.css?v=202710" />
-  <link rel="stylesheet" href="/cronicas.css?v=202712" />
+  <link rel="stylesheet" href="/cronicas.css?v=202713" />
   <link rel="stylesheet" href="/cronicas-fx.css?v=202712" />
   <link rel="stylesheet" href="/portal-extras.css?v=202701" />
   <script src="/seasonal.js?v=202710"></script>
@@ -137,15 +137,26 @@
           </div>
           <div class="story-stat-pill">
             <span class="story-stat-label">Capítulos</span>
-            <strong class="story-stat-value" id="stat-chapters">0/5</strong>
+            <strong class="story-stat-value" id="stat-chapters">0/6</strong>
           </div>
         </div>
-        <div class="story-xp-bar-wrap" aria-label="Barra de experiência">
-          <div class="story-xp-bar-head">
-            <span>PROGRESSO DA SAGA</span>
-            <span id="stat-xp-label">0 / 2000 XP</span>
+        <div class="story-progress-bars" aria-label="Progresso da saga e experiência">
+          <div class="story-xp-bar-wrap" aria-label="Progresso dos capítulos da saga">
+            <div class="story-xp-bar-head">
+              <span>PROGRESSO DA SAGA (CAPÍTULOS)</span>
+              <span id="stat-saga-label">0/6 fases • 0%</span>
+            </div>
+            <div class="wm-bar story-bar-saga"><span id="stat-saga-fill" style="width:0%"></span></div>
+            <small class="story-bar-hint">Prólogo (Cap. 0) até Cap. 5 — 6 fases (~16,7% por fase concluída)</small>
           </div>
-          <div class="wm-bar"><span id="stat-xp-fill" style="width:0%"></span></div>
+          <div class="story-xp-bar-wrap" aria-label="Progresso de nível e XP">
+            <div class="story-xp-bar-head">
+              <span id="stat-level-label">NÍVEL 1 • XP</span>
+              <span id="stat-xp-label">0 / 500 XP (total: 0)</span>
+            </div>
+            <div class="wm-bar"><span id="stat-xp-fill" style="width:0%"></span></div>
+            <small class="story-bar-hint">Sobe de nível a cada 500 XP ganhos com enigmas, pistas, eggs e artefatos</small>
+          </div>
         </div>
 
         <div class="story-hero-actions">
@@ -323,7 +334,7 @@
   <script src="/story-data-ch0.js?v=202712"></script>
   <script src="/story-data-ch1.js?v=202710"></script>
   <script src="/story-data-ch2.js?v=202710"></script>
-  <script src="/cronicas.js?v=202712"></script>
+  <script src="/cronicas.js?v=202713"></script>
   <script src="/weekly-missions.js?v=202701" defer></script>
   <script src="/feedback.js?v=202701" defer></script>
 </body>
