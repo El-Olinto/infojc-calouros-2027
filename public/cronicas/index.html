@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="cronicas8bit.css?v=202702" />
+  <link rel="stylesheet" href="cronicas8bit.css?v=202703" />
   <link rel="stylesheet" href="/portal-extras.css?v=202701" />
 </head>
 <body>
@@ -120,15 +120,15 @@
             <span class="fab-label">Dossiê</span>
             <span id="mobile-clue-count" class="fab-badge">0</span>
           </button>
-
-          <!-- Botão contextual estilo Among Us (mobile-first) -->
-          <button id="btn-use-context" class="btn-use-context hidden" type="button" hidden aria-label="Investigar ou usar objeto próximo">
-            INVESTIGAR / USAR
-          </button>
         </div>
 
         <!-- Barra Inferior do Gabinete -->
         <div class="cabinet-bottom">
+          <!-- Botão contextual fora da tela de jogo para não cobrir o mapa -->
+          <button id="btn-use-context" class="btn-use-context hidden" type="button" hidden aria-label="Investigar ou usar objeto próximo">
+            INVESTIGAR / USAR
+          </button>
+
           <div id="hud-objective" class="hud-objective">
             <span class="obj-label">OBJETIVO:</span>
             <span id="hud-objective-text">Clique no chão para andar e fale com Pythos.</span>
@@ -490,7 +490,7 @@
   <script src="../story-data-ch2.js"></script>
   <script src="../story-audio.js"></script>
   <!-- Dados das Salas, Pathfinding, Arte Pixel & Motor -->
-  <script src="rooms-data-ch01.js"></script>
+  <script src="rooms-data-ch01.js?v=202703"></script>
   <script src="rooms-data-ch2.js?v=202703"></script>
   <script src="cronicas-pathfinding.js"></script>
   <script src="cronicas-art.js"></script>

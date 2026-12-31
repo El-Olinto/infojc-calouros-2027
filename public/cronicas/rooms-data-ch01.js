@@ -24,11 +24,19 @@
       entryNarration: [
         {
           speaker: 'Narrador',
-          text: '23h57. A chuva bate nas telhas do IFRN Campus João Câmara e quase todo o bloco está apagado.',
+          text: '23h57 — Véspera da chegada da turma INFOJC 2027.1. Uma tempestade apagou o IFRN Campus João Câmara inteiro… menos o Laboratório 01, onde um clarão azul pulsa sem parar.',
         },
         {
           speaker: 'Narrador',
-          text: 'Um clarão azul pulsa atrás das janelas do Laboratório 01. Algo aqui pede atenção antes de seguir adiante.',
+          text: 'Você é um(a) calouro(a) recém-aprovado(a) chamado(a) às pressas: um sinal misterioso — batizado de PROTOCOLO_ESPELHO — travou os sistemas do campus e selou cada sala com enigmas.',
+        },
+        {
+          speaker: 'Narrador',
+          text: 'Seu objetivo nesta jornada é investigar pista por pista, despertar os arquétipos da sua turma e descobrir quem disparou o PROTOCOLO_ESPELHO — e por qual motivo.',
+        },
+        {
+          speaker: 'Pythos',
+          text: 'Toque no chão para andar e venha falar comigo (a serpente verde aqui no pátio). Tudo o que você descobrir vai para o 📓 Dossiê e abre o próximo passo!',
         },
       ],
       defaultSpawn: { x: 84, y: 176 },
@@ -50,7 +58,7 @@
           label: 'Pythos',
           icon: '🐍',
           color: '#34d399',
-          pythosHint: 'O pátio guarda pequenos registros desta noite. Vale olhar cada canto com calma.',
+          pythosHint: 'Investigue a Plaquinha do Portão e a Caixa de Energia no pátio para montar a senha da porta.',
           clue: {
             id: 'c0_pythos_intro',
             title: 'Aviso de Pythos — 23h57',
@@ -67,7 +75,11 @@
             },
             {
               speaker: 'Pythos',
-              text: 'Não costumo entregar respostas de graça — nem o campus entrega. Explore o pátio, anote o que encontrar no seu Dossiê e cruze as pistas.',
+              text: 'Ele trancou o campus inteiro em camadas. Para chegar ao núcleo e descobrir a verdade por trás desse sinal, você precisa resolver cada sala na ordem certa.',
+            },
+            {
+              speaker: 'Pythos',
+              text: 'Comece aqui no pátio: investigue a Plaquinha do Portão e a Caixa de Energia. Junte as duas pistas no seu 📓 Dossiê e digite a senha na porta à direita!',
             },
           ],
         },
@@ -644,11 +656,15 @@
       entryNarration: [
         {
           speaker: 'Narrador',
-          text: 'O ar-condicionado do Laboratório 01 está gelado. Monitores mortos refletem o brilho ciano do Rack B.',
+          text: 'Você entrou no Laboratório 01 — o epicentro do clarão azul. Monitores mortos refletem a luz ciano que pulsa no Rack B.',
         },
         {
           speaker: 'Narrador',
-          text: 'Um zumbido grave vibra no quadro elétrico ao fundo. Quarentena ativa.',
+          text: 'O PROTOCOLO_ESPELHO isolou este laboratório em quarentena. Três travas protegem a assinatura oculta de quem iniciou tudo.',
+        },
+        {
+          speaker: 'Pythos',
+          text: 'Fale comigo e com os colegas da turma aqui dentro: cada pista desbloqueia uma trava até liberarmos a passagem para os Servidores!',
         },
       ],
       defaultSpawn: { x: 240, y: 200 },

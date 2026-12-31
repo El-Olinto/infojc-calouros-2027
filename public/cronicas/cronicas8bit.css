@@ -542,31 +542,26 @@ html, body {
   text-align: center;
 }
 
-/* Botão contextual "INVESTIGAR / USAR" (estilo Among Us, mobile-first) */
+/* Botão contextual "INVESTIGAR / USAR" abaixo da tela de jogo */
 .btn-use-context {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 14;
-  min-height: 44px;
-  min-width: 148px;
-  padding: 10px 16px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   background: linear-gradient(180deg, #ffe285 0%, var(--gold) 58%, #d99b18 100%);
   border: 2px solid #fff3c4;
   box-shadow:
-    0 4px 0 var(--gold-shadow),
+    0 3px 0 var(--gold-shadow),
     0 0 0 2px var(--ink-dark),
-    0 8px 20px rgba(0, 0, 0, 0.58),
-    0 0 18px rgba(248, 216, 114, 0.48);
+    0 4px 12px rgba(0, 0, 0, 0.45);
   color: var(--ink-dark);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
@@ -2308,12 +2303,12 @@ html, body {
   }
 
   .btn-use-context {
-    right: 10px;
-    bottom: 10px;
-    min-height: 46px;
-    min-width: 140px;
-    padding: 10px 14px;
-    font-size: 12px;
+    align-self: center;
+    width: auto;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 11px;
   }
 
   .item-inspect-card {
