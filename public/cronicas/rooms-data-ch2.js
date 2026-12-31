@@ -128,7 +128,7 @@
             terminalHint: '03  07  15  31  63  [ ? ]  +  TURMA HUMANA',
             placeholder: 'Digite o código numérico...',
             hint: 'Observe quanto o passo cresce a cada salto (4, 8, 16, 32...) e some o total de arquétipos humanos.',
-            answers: ['139', '127'],
+            answer: '139',
             unlockRoom: 'gallery',
             rewardArtifact: 'prisma_logico',
             nextObjective: 'A Galeria Óptica foi destravada! Investigue também o sinal à direita.'
