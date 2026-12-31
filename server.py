@@ -1343,7 +1343,9 @@ def games_story_enigma_solve(body: StoryEnigmaSolveRequest, request: Request):
     if not cfg:
         raise HTTPException(status_code=404, detail="Enigma desconhecido.")
     if not _story_released() and not _story_preview_authorized(request) and os.getenv("CRONICAS_BETA_MODE", "0") != "1":
-        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera em 01/02/2027 às 08h00 (horário de Brasília).")
+        raise HTTPException(status_code=403, detail="Crônicas do IFJC libera em 02/01/2027 às 09h00 (horário de Brasília).")
+    if eid.startswith("ch2_") and not _ch2_released() and not _story_preview_authorized(request) and os.getenv("CRONICAS_BETA_MODE", "0") != "1":
+        raise HTTPException(status_code=403, detail="Capítulo 2 libera em 09/01/2027 às 09h00 (horário de Brasília).")
 
     sk = _enigma_session_key(body.session_id, request)
     now_ts = int(time.time())
@@ -1679,17 +1681,22 @@ def arcade_page():
 
 BRT = timezone(timedelta(hours=-3))
 CRONICAS_RELEASE_AT = datetime(2027, 1, 2, 9, 0, 0, tzinfo=BRT)
+CH2_RELEASE_AT = datetime(2027, 1, 9, 9, 0, 0, tzinfo=BRT)
 STORY_RELEASE_AT = CRONICAS_RELEASE_AT
 
 
 def get_cronicas_release_status() -> dict:
     now_brt = datetime.now(BRT)
     remaining = max(0, int((CRONICAS_RELEASE_AT - now_brt).total_seconds()))
+    ch2_remaining = max(0, int((CH2_RELEASE_AT - now_brt).total_seconds()))
     return {
         "unlocked": now_brt >= CRONICAS_RELEASE_AT,
         "server_time_brt": now_brt.isoformat(),
         "release_at_brt": CRONICAS_RELEASE_AT.isoformat(),
         "remaining_seconds": remaining,
+        "ch2_unlocked": now_brt >= CH2_RELEASE_AT,
+        "ch2_release_at_brt": CH2_RELEASE_AT.isoformat(),
+        "ch2_remaining_seconds": ch2_remaining,
     }
 
 
@@ -1721,12 +1728,18 @@ def story_release(preview: str = ""):
     key = os.environ.get("STORY_PREVIEW_KEY", "")
     now = datetime.now(BRT)
     left = max(0, int((STORY_RELEASE_AT - now).total_seconds()))
-    released = (
-        left == 0
-        or os.getenv("CRONICAS_BETA_MODE", "0") == "1"
-        or bool(key and hmac.compare_digest(preview, key))
-    )
-    return {"release_at": STORY_RELEASE_AT.isoformat(), "released": released, "seconds_left": left}
+    ch2_left = max(0, int((CH2_RELEASE_AT - now).total_seconds()))
+    has_bypass = os.getenv("CRONICAS_BETA_MODE", "0") == "1" or bool(key and hmac.compare_digest(preview, key))
+    released = left == 0 or has_bypass
+    ch2_released = ch2_left == 0 or has_bypass
+    return {
+        "release_at": STORY_RELEASE_AT.isoformat(),
+        "released": released,
+        "seconds_left": left,
+        "ch2_release_at": CH2_RELEASE_AT.isoformat(),
+        "ch2_released": ch2_released,
+        "ch2_seconds_left": ch2_left,
+    }
 
 
 @app.get("/cronicas")
@@ -1758,6 +1771,10 @@ _STORY_PAGES = (
 
 def _story_released() -> bool:
     return datetime.now(BRT) >= STORY_RELEASE_AT
+
+
+def _ch2_released() -> bool:
+    return datetime.now(BRT) >= CH2_RELEASE_AT
 
 
 def _story_preview_authorized(request: Request | None) -> bool:

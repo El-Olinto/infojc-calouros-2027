@@ -65,7 +65,53 @@
     return 'ch2';
   }
 
+  const CH2_RELEASE_MS = Date.parse('2027-01-09T09:00:00-03:00');
+  let ch2ServerReleased = null;
+  let ch2ServerOffsetMs = 0;
+
+  function isCh2Released() {
+    if (ch2ServerReleased === true) return true;
+    const nowMs = Date.now() + ch2ServerOffsetMs;
+    if (ch2ServerReleased === false) return nowMs >= CH2_RELEASE_MS;
+    return Date.now() >= CH2_RELEASE_MS;
+  }
+
+  function formatCh2Countdown() {
+    const rem = Math.max(0, Math.floor((CH2_RELEASE_MS - (Date.now() + ch2ServerOffsetMs)) / 1000));
+    const d = Math.floor(rem / 86400);
+    const h = Math.floor((rem % 86400) / 3600);
+    const m = Math.floor((rem % 3600) / 60);
+    const s = rem % 60;
+    const pad = n => String(n).padStart(2, '0');
+    return d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s` : `${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+  }
+
+  async function syncCh2ReleaseStatus() {
+    try {
+      const pv = getPreviewKey();
+      const url = '/api/games/story/release' + (pv ? `?preview=${encodeURIComponent(pv)}` : '');
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return;
+      ch2ServerReleased = Boolean(data.ch2_released);
+      if (typeof data.ch2_seconds_left === 'number') {
+        ch2ServerOffsetMs = CH2_RELEASE_MS - data.ch2_seconds_left * 1000 - Date.now();
+      }
+    } catch (_) {}
+  }
+
+  function isCap1Unlocked() {
+    return (
+      state.solvedEnigmas.includes('ch0_porta_corredor') ||
+      state.sharedChapters.includes('prologo') ||
+      state.unlockedRooms.includes('corridor') ||
+      state.unlockedRooms.includes('lab01')
+    );
+  }
+
   function isCap2Unlocked() {
+    if (!isCh2Released()) return false;
     return (
       state.sharedChapters.includes('cap1') ||
       state.solvedEnigmas.includes('ch1_reles_logicos') ||
@@ -443,7 +489,7 @@
     if (!id || state.solvedEnigmas.includes(id)) return;
     state.solvedEnigmas.push(id);
     playSfx('unlock');
-    if (id === 'ch1_reles_logicos' && !state.unlockedRooms.includes('server')) {
+    if (id === 'ch1_reles_logicos' && isCh2Released() && !state.unlockedRooms.includes('server')) {
       state.unlockedRooms.push('server');
     }
     if (id === 'ch2_sequencia_arquivos' && !state.unlockedRooms.includes('gallery')) {
@@ -583,6 +629,24 @@
 
   function enterRoom(roomId, spawnX, spawnY) {
     if (!ROOMS[roomId] || state.isTransitioning) return;
+    if (ROOMS[roomId].chapter === 'ch2' && !isCh2Released()) {
+      const msg = `A Sala dos Servidores (Capítulo 2) ainda está bloqueada. Liberação no dia 09/01/2027 às 09h00 (Brasília) — faltam ${formatCh2Countdown()}.`;
+      state.activeDlg = {
+        obj: { label: 'CAPÍTULO 2 BLOQUEADO' },
+        lines: [{ speaker: 'Pythos', text: msg }],
+        idx: 0,
+        showEnigmaAtEnd: false,
+        triggerFinale: false,
+      };
+      setHidden(dlgOverlay, false);
+      setHidden(dlgEnigma, true);
+      setHidden(dlgChoices, true);
+      if (dlgNext) dlgNext.hidden = false;
+      showLine('Pythos', msg, 'EM BREVE');
+      playSfx('doorLocked');
+      triggerShake(0.24, 4);
+      return;
+    }
     state.isTransitioning = true;
     playSfx('door');
     if (roomFade) roomFade.classList.add('is-active');
@@ -1730,6 +1794,7 @@
     const ch1Solved = ch1List.filter(id => state.solvedEnigmas.includes(id)).length;
     const ch2List = ['ch2_sequencia_arquivos', 'ch2_rota_fantasma', 'ch2_matriz_subpixel', 'ch2_assinatura_espelho'];
     const ch2Solved = ch2List.filter(id => state.solvedEnigmas.includes(id)).length;
+    const cap1Open = isCap1Unlocked();
     const cap2Open = isCap2Unlocked();
     const xp = computeXp(buildCompletedChapters());
 
@@ -1737,16 +1802,23 @@
       chapterMenuStatus.textContent = `${xp} XP • ${state.solvedEnigmas.length}/${TOTAL_STEPS} enigmas • ${state.easterEggs.length}/${TOTAL_EGGS} eggs`;
     }
     if (chMeta0) chMeta0.textContent = ch0Solved ? '✓ Concluído — clique para rejogar' : '0/1 enigma • Pátio Inicial';
-    if (chMeta1) chMeta1.textContent = `${ch1Solved}/3 enigmas • ${ch1Solved >= 3 ? 'Concluído — rejogar' : 'Laboratório 01'}`;
+    if (chMeta1) {
+      chMeta1.textContent = cap1Open
+        ? `${ch1Solved}/3 enigmas • ${ch1Solved >= 3 ? 'Concluído — rejogar' : 'Laboratório 01'}`
+        : 'Bloqueado — conclua o Prólogo primeiro';
+    }
     if (chMeta2) {
-      chMeta2.textContent = cap2Open
-        ? `${ch2Solved}/4 enigmas • Desbloqueado`
-        : `Bloqueado — faltam ${Math.max(0, 3 - ch1Solved)} enigma(s) do Cap. 1`;
+      chMeta2.textContent = !isCh2Released()
+        ? `Libera em 09/01 às 09h00 (${formatCh2Countdown()})`
+        : cap2Open
+          ? `${ch2Solved}/4 enigmas • Desbloqueado`
+          : `Bloqueado — faltam ${Math.max(0, 3 - ch1Solved)} enigma(s) do Cap. 1`;
     }
     chapterJumpButtons.forEach(btn => {
       const target = btn.getAttribute('data-jump-chapter');
       btn.classList.toggle('is-current', target === curCh);
-      if (target === 'ch2') btn.disabled = !cap2Open;
+      if (target === 'ch1') btn.disabled = !cap1Open;
+      else if (target === 'ch2') btn.disabled = !cap2Open;
       else btn.disabled = false;
     });
   }
@@ -1755,6 +1827,7 @@
     if (chId === 'ch0') {
       enterRoom('campus', 84, 176);
     } else if (chId === 'ch1') {
+      if (!isCap1Unlocked()) return;
       if (!state.unlockedRooms.includes('lab01')) state.unlockedRooms.push('lab01');
       enterRoom('lab01', 240, 200);
     } else if (chId === 'ch2') {
@@ -1887,14 +1960,14 @@
     setLoadingProgress(6, 'Sincronizando com o servidor...');
     getPreviewKey();
     injectTrapsIntoRooms();
-    await waitForAllResources();
+    await Promise.all([waitForAllResources(), syncCh2ReleaseStatus()]);
     const params = new URLSearchParams(window.location.search);
     const requestedCh = params.get('chapter');
     if (requestedCh === 'ch0') {
       state.room = 'campus';
       state.player.x = 84;
       state.player.y = 176;
-    } else if (requestedCh === 'ch1') {
+    } else if (requestedCh === 'ch1' && isCap1Unlocked()) {
       if (!state.unlockedRooms.includes('lab01')) state.unlockedRooms.push('lab01');
       state.room = 'lab01';
       state.player.x = 240;
@@ -1904,6 +1977,11 @@
       state.room = 'server';
       state.player.x = 240;
       state.player.y = 196;
+    }
+    if (ROOMS[state.room]?.chapter === 'ch2' && !isCh2Released()) {
+      state.room = 'corridor';
+      state.player.x = 268;
+      state.player.y = 110;
     }
     switchDossierTab('clues');
     updateBgmMode(state.room);

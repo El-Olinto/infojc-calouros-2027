@@ -60,6 +60,64 @@
     return `/cronicas/index.html?${params.toString()}`;
   }
 
+  const CH2_RELEASE_MS = Date.parse('2027-01-09T09:00:00-03:00');
+  let ch2ServerReleased = null;
+  let ch2ServerOffsetMs = 0;
+  let ch2CountdownTimer = null;
+
+  function isCh2Released() {
+    if (ch2ServerReleased === true) return true;
+    const nowMs = Date.now() + ch2ServerOffsetMs;
+    if (ch2ServerReleased === false) return nowMs >= CH2_RELEASE_MS;
+    return Date.now() >= CH2_RELEASE_MS;
+  }
+
+  function formatCh2Countdown() {
+    const rem = Math.max(0, Math.floor((CH2_RELEASE_MS - (Date.now() + ch2ServerOffsetMs)) / 1000));
+    const d = Math.floor(rem / 86400);
+    const h = Math.floor((rem % 86400) / 3600);
+    const m = Math.floor((rem % 3600) / 60);
+    const s = rem % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s` : `${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+  }
+
+  function updateCh2CountdownEls() {
+    const text = isCh2Released() ? 'Liberado!' : formatCh2Countdown();
+    document.querySelectorAll('[data-ch2-countdown]').forEach((el) => {
+      el.textContent = text;
+    });
+  }
+
+  function syncCh2ReleaseStatus() {
+    const pv = getPreviewKey();
+    const url = '/api/games/story/release' + (pv ? `?preview=${encodeURIComponent(pv)}` : '');
+    fetch(url, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || typeof data !== 'object') return;
+        ch2ServerReleased = Boolean(data.ch2_released);
+        if (typeof data.ch2_seconds_left === 'number') {
+          ch2ServerOffsetMs = CH2_RELEASE_MS - data.ch2_seconds_left * 1000 - Date.now();
+        }
+        updateCh2CountdownEls();
+        renderMapTab();
+        updateStats();
+      })
+      .catch(() => {});
+
+    if (!ch2CountdownTimer) {
+      ch2CountdownTimer = setInterval(() => {
+        updateCh2CountdownEls();
+        if (!ch2ServerReleased && isCh2Released()) {
+          ch2ServerReleased = true;
+          renderMapTab();
+          updateStats();
+        }
+      }, 1000);
+    }
+  }
+
   function get8BitPlayerId() {
     try {
       return localStorage.getItem(STORAGE_KEY_PLAYER_ID) || '';
@@ -652,8 +710,7 @@
   }
 
   function getChapterUnlocked() {
-    if (state.chaptersCompleted.includes('ch2')) return 2;
-    if (state.chaptersCompleted.includes('ch1')) return 2;
+    if (isCh2Released() && (state.chaptersCompleted.includes('ch2') || state.chaptersCompleted.includes('ch1'))) return 2;
     if (state.tutorialDone || state.chaptersCompleted.includes('ch0') || hasVeteranProgress(state)) return 1;
     return 0;
   }
@@ -661,6 +718,7 @@
   function isChapterUnlocked(chId) {
     if (chId === 'ch0') return true;
     if (!getChapterData(chId)) return false;
+    if (chId === 'ch2' && !isCh2Released()) return false;
     if (hasVeteranProgress(state)) return true;
     if (chId === 'ch1') return Boolean(state.tutorialDone || state.chaptersCompleted.includes('ch0'));
     if (chId === 'ch2') return state.chaptersCompleted.includes('ch1') || state.chaptersCompleted.includes('ch2');
@@ -1237,7 +1295,7 @@
         resume: resumeCh1,
       };
     }
-    if (!ch2Done && getChapterData('ch2')) {
+    if (!ch2Done && getChapterData('ch2') && isCh2Released()) {
       const resumeCh2 = state.currentChapter === 'ch2' && state.currentSceneIndex > 0;
       return {
         label: resumeCh2 ? 'Continuar Capítulo 2 →' : 'Iniciar Capítulo 2 →',
@@ -1247,8 +1305,8 @@
     }
     const sampleOnly = !getChapterData('ch1') && !getChapterData('ch2');
     return {
-      label: sampleOnly ? 'Rejogar Amostra (Prólogo) →' : 'Explorar Novamente →',
-      chapterId: 'ch0',
+      label: sampleOnly ? 'Rejogar Amostra (Prólogo) →' : ch1Done && !isCh2Released() ? 'Rejogar Capítulo 1 →' : 'Explorar Novamente →',
+      chapterId: ch1Done && !isCh2Released() ? 'ch1' : 'ch0',
       resume: false,
     };
   }
@@ -1543,7 +1601,8 @@
 
     const defaultNext = chId === 'ch0' ? 'ch1' : chId === 'ch1' ? 'ch2' : null;
     const nextChapter = explicitNext || defaultNext;
-    const hasNext = Boolean(nextChapter && getChapterData(nextChapter));
+    const nextLockedByDate = nextChapter === 'ch2' && !isCh2Released();
+    const hasNext = Boolean(nextChapter && getChapterData(nextChapter) && !nextLockedByDate);
 
     const nextBtnLabel =
       nextChapter === 'ch1'
@@ -1561,13 +1620,15 @@
           : 'CAPÍTULO CONCLUÍDO',
       title: (currentChapterData && currentChapterData.title) || `${chId.toUpperCase()} Completo!`,
       desc: isSampleComplete
-        ? 'Você concluiu o Tutorial / Amostra! Seu progresso e suas pistas já estão salvos. Os Capítulos 1 e 2 chegam sábado (02/01) às 09h00 (Brasília).'
+        ? 'Você concluiu o Tutorial / Amostra! Seu progresso e suas pistas já estão salvos.'
         : hasNext
           ? chId === 'ch0'
             ? 'Calibração concluída! As portas do Laboratório 01 estão abertas para o Capítulo 1.'
             : 'Excelente jornada! Você está pronto para avançar para o próximo capítulo da saga.'
-          : 'Você concluiu todos os capítulos disponíveis! Os Capítulos 3 a 5 chegam em breve.',
-      rewardHtml: `<p><strong>+${xpReward} XP</strong> • Artefatos: ${state.artifacts.length}/${TOTAL_ARTIFACTS} • Pistas: ${state.clues.length}</p>`,
+          : nextLockedByDate
+            ? 'Capítulo 1 concluído! O Capítulo 2 (O Labirinto dos Dados) será liberado no dia 09/01/2027 às 09h00 (horário de Brasília).'
+            : 'Você concluiu todos os capítulos disponíveis! Os Capítulos 3 a 5 chegam em breve.',
+      rewardHtml: `<p><strong>+${xpReward} XP</strong> • Artefatos: ${state.artifacts.length}/${TOTAL_ARTIFACTS} • Pistas: ${state.clues.length}</p>${nextLockedByDate ? `<p>⏳ Liberação do Cap. 2: <strong data-ch2-countdown>${formatCh2Countdown()}</strong></p>` : ''}`,
       nextChapterId: hasNext ? nextChapter : null,
       nextBtnLabel,
     });
@@ -1818,17 +1879,20 @@
         const id = ch.id || `ch${ch.number}`;
         const completed = state.chaptersCompleted.includes(id) || (id === 'ch0' && state.tutorialDone);
         const playable = Boolean(getChapterData(id));
+        const ch2Waiting = id === 'ch2' && !isCh2Released();
         const unlocked = playable && isChapterUnlocked(id);
         const isCurrent = state.currentChapter === id && state.currentSceneIndex > 0;
-        const badge = completed
-          ? '✅ Concluído'
-          : unlocked
-            ? isCurrent
-              ? '▶️ Em andamento'
-              : '🔓 Disponível'
-            : playable
-              ? '🔒 Conclua o Prólogo'
-              : '🔒 Em breve';
+        const badge = ch2Waiting
+          ? '⏳ Libera em 09/01'
+          : completed
+            ? '✅ Concluído'
+            : unlocked
+              ? isCurrent
+                ? '▶️ Em andamento'
+                : '🔓 Disponível'
+              : playable
+                ? '🔒 Conclua o Prólogo'
+                : '🔒 Em breve';
         const numLabel = id === 'ch0' ? 'PRÓLOGO' : `CAPÍTULO ${escapeHtml(ch.number ?? id.replace('ch', ''))}`;
         const ctaLabel = isCurrent
           ? 'Continuar'
@@ -1838,7 +1902,7 @@
               ? 'Começar Prólogo'
               : 'Jogar';
         return `
-          <article class="chapter-card ${completed ? 'is-done' : ''} ${unlocked ? 'is-playable' : 'is-locked'}">
+          <article class="chapter-card ${completed && !ch2Waiting ? 'is-done' : ''} ${unlocked ? 'is-playable' : 'is-locked'}">
             <div class="chapter-card-head">
               <span class="chapter-num">${numLabel}</span>
               <span class="chapter-status">${badge}</span>
@@ -1846,9 +1910,11 @@
             <h3>${escapeHtml(ch.title || id)}</h3>
             <p>${escapeHtml(ch.description || ch.teaser || 'Novos mistérios do IFJC aguardam por você.')}</p>
             ${
-              unlocked
-                ? `<a href="${escapeHtml(buildGameUrl(id))}" target="_blank" rel="noopener" class="btn btn-gold btn-sm" data-play-ch="${escapeHtml(id)}">${ctaLabel} ↗</a>`
-                : ''
+              ch2Waiting
+                ? `<p class="chapter-countdown-note" style="margin-top:8px;font-size:.85rem;color:#fbbf24;">🔒 Libera em 09/01/2027 às 09h00: <strong data-ch2-countdown>${formatCh2Countdown()}</strong></p>`
+                : unlocked
+                  ? `<a href="${escapeHtml(buildGameUrl(id))}" target="_blank" rel="noopener" class="btn btn-gold btn-sm" data-play-ch="${escapeHtml(id)}">${ctaLabel} ↗</a>`
+                  : ''
             }
           </article>
         `;
@@ -2115,6 +2181,7 @@
 
   function init() {
     getPreviewKey();
+    syncCh2ReleaseStatus();
     syncAudioSettings();
     sync8BitLocal();
     updateStats();
