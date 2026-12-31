@@ -933,16 +933,19 @@
     if (!state.activeDlg || !state.activeDlg.obj || !state.activeDlg.obj.enigma) return;
     const en = state.activeDlg.obj.enigma;
     const raw = (enigmaInput ? enigmaInput.value : '').trim().toUpperCase();
-    const expected = String(en.answer || '').trim().toUpperCase();
-    const alts = Array.isArray(en.altAnswers)
-      ? en.altAnswers.map(a => String(a).trim().toUpperCase())
-      : [];
+    const accepted = [
+      ...(en.answer !== undefined && en.answer !== null ? [en.answer] : []),
+      ...(Array.isArray(en.altAnswers) ? en.altAnswers : []),
+      ...(Array.isArray(en.answers) ? en.answers : []),
+    ]
+      .map(a => String(a).trim().toUpperCase())
+      .filter(Boolean);
 
     if (!raw) {
       if (enigmaFeedback) enigmaFeedback.textContent = 'Digite uma resposta.';
       return;
     }
-    if (raw === expected || alts.includes(raw)) {
+    if (accepted.includes(raw)) {
       markEnigmaSolved(en.id);
       if (en.rewardClue) addClue(en.rewardClue);
       if (enigmaFeedback) enigmaFeedback.textContent = '✓ Código aceito!';
